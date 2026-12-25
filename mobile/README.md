@@ -14,7 +14,11 @@ lib/
 │   ├── screen_keys.dart      # 各畫面根節點 key（測試用）
 │   └── theme/                # AppTheme、PoseGoPalette、PoseGoType（ThemeExtension）與間距／圓角／陰影 token
 ├── core/
+│   ├── api/                  # PoseGoApiClient（收藏、session）與 dart:io 的 HTTP 實作
+│   ├── auth/                 # AuthSession：登入狀態與 token 來源（目前只有記憶體實作）
 │   ├── camera/               # CameraService、CameraPermissionGateway 與 stub
+│   ├── collection/           # PoseCollectionStore（本機）與 SyncedPoseCollectionStore（登入後同步）
+│   ├── sync/                 # 拍攝 session 記錄與補送 queue
 │   ├── capture/              # CaptureOnboardingStore（是否走完過拍攝教學）
 │   ├── pose/                 # PoseEstimator 與 stub
 │   └── di/                   # AppServices 與 AppServicesScope
@@ -28,6 +32,22 @@ assets/
 └── poses/                    # AI 合成示範照，見 assets/poses/README.md
 tool/fonts/build_fonts.py     # 重建字型子集
 ```
+
+## 帳號同步（#39）
+
+- 未登入：收藏只存本機，不碰網路。
+- 登入後：收藏雙向同步（衝突以伺服器時間較新者為準，規則見 `synced_pose_collection_store.dart`）；拍攝結束上傳 session metadata（姿勢、場景、時間、張數、是否用自動倒數，不含照片與關鍵點），失敗時留在本機 queue，下次啟動補送。
+- 目前沒有登入畫面。開發時用 `--dart-define` 指定 API 位址與假 token（release build 會忽略 token）：
+
+```bash
+cd mobile
+fvm flutter run \
+  --dart-define=POSEGO_API_BASE_URL=http://10.0.2.2:8000/api/v1 \
+  --dart-define=POSEGO_DEV_TOKEN="$(cd ../backend && uv run python -m scripts.dev_auth token --sub alice)"
+```
+
+  token 的簽發方式見 `backend/scripts/dev_auth.py`。沒有 `POSEGO_API_BASE_URL` 就完全不同步。
+- 之後接 OIDC 登入畫面時，實作 `AuthSession`（token 放 Keychain／Keystore、處理 refresh）注入 `AppServices` 即可，同步與上傳程式不用改。
 
 視覺規則（色票、字型、貼紙元件、狀態色）見 repo 根目錄 [DESIGN.md](../DESIGN.md)。
 

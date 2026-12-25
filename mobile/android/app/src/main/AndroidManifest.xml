@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- 腳架拍攝取景與裝置端姿勢辨識；畫面不會上傳 -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- 登入後同步收藏、上傳拍攝 session 的 metadata（#39）；未設定 API 位址時不會連線。
+         不上傳畫面、照片或關鍵點 -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="姿拍"
         android:name="${applicationName}"

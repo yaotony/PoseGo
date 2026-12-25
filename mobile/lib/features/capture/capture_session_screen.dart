@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,8 @@ import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
 import '../../core/di/app_services.dart';
+import '../../core/sync/capture_session_record.dart';
+import '../../core/sync/capture_session_recorder.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose_catalog.dart';
 import '../../shared/poses/pose_copy.dart';
@@ -52,6 +55,52 @@ class CaptureSessionScreen extends StatefulWidget {
 class _CaptureSessionScreenState extends State<CaptureSessionScreen> {
   int _seconds = 5;
   bool _autoCountdown = true;
+
+  // 這次拍攝的 metadata（離開畫面時上傳，見 [dispose]）。
+  final _startedAt = DateTime.now();
+  int _photoCount = 0;
+  bool _usedCountdown = false;
+  CaptureSessionRecorder? _recorder;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _recorder = AppServicesScope.of(context).captureSessions;
+  }
+
+  @override
+  void dispose() {
+    // 拍了至少一張才算一次拍攝。記錄失敗（或未登入）不影響離開畫面。
+    if (_photoCount > 0) {
+      final pose = PoseCatalog.byIdOrDefault(widget.poseId);
+      final recorder = _recorder;
+      if (recorder != null) {
+        unawaited(
+          recorder
+              .record(
+                CaptureSessionRecord(
+                  clientSessionId: CaptureSessionRecord.newClientSessionId(),
+                  poseSlug: pose.slug,
+                  sceneSlug: pose.scene.slug,
+                  startedAt: _startedAt,
+                  endedAt: DateTime.now(),
+                  photoCount: _photoCount,
+                  usedCountdown: _usedCountdown,
+                ),
+              )
+              .catchError((Object e) => debugPrint('記錄拍攝 session 失敗：$e')),
+        );
+      }
+    }
+    super.dispose();
+  }
+
+  /// 快門：目前相機是 stub，按下快門算拍一張；接上相機後改成實際存檔的張數。
+  void _onShutter() {
+    _photoCount++;
+    _usedCountdown = _usedCountdown || _autoCountdown;
+    _showDemoNotice();
+  }
 
   void _showDemoNotice() {
     final l10n = AppLocalizations.of(context);
@@ -146,7 +195,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen> {
                         autoCountdown: _autoCountdown,
                         onAutoCountdownChanged: (v) =>
                             setState(() => _autoCountdown = v),
-                        onShutter: _showDemoNotice,
+                        onShutter: _onShutter,
                         onFlip: _showDemoNotice,
                       ),
                     ],
