@@ -32,6 +32,8 @@ posego/
 │   ├── PRODUCT_SPEC.md
 │   ├── TECHNICAL_DECISIONS.md
 │   ├── DATA_PRIVACY_SECURITY.md
+│   ├── THREAT_MODEL.md         # 威脅模型、相機／媒體資料流圖、控制對照表
+│   ├── BUILD_MATRIX.md         # 實測工具與套件版本
 │   ├── PHASE0_PLAN.md
 │   ├── API_CONVENTIONS.md
 │   ├── CONTRIBUTING.md         # Conventional Commits 與 SemVer
@@ -57,7 +59,40 @@ posego/
     └── tests/
 ```
 
-CI workflow（`.github/workflows/`）尚未建立，由後續 issue 補上。
+## CI
+
+CI 在 `.github/workflows/`，所有 action 都以完整 commit SHA pin（後面註解版本號），不使用任何正式環境 secret。
+
+### 後端：`backend-ci.yml`
+
+pull request 與 push 到 main；只在 `backend/`、`openapi/`、`Makefile`、`redocly.yaml` 或此 workflow 有變動時觸發。
+
+| Job | 內容 |
+| --- | --- |
+| `quality` | Python 3.12、`uv sync --locked`、`ruff check`、`ruff format --check`、`mypy app scripts` |
+| `test` | 以 service container 啟動 `postgres:17` 與 `redis:7.4`，設 `TEST_DATABASE_URL` 後跑 `pytest -q -rs`（含 migration 與 seed 測試）；輸出出現任何 `SKIPPED` 即失敗，確保 PostgreSQL 測試不會被默默略過 |
+| `openapi` | Node 20，`make openapi-lint` 與 `make openapi-check` |
+| `docker` | `docker build backend/`，只建置不推送 |
+| `requirements-sync` | `uv export --no-dev --no-hashes --no-emit-project` 的結果必須與 `backend/requirements.txt` 一致；不一致時依訊息重新匯出 |
+
+`security.yml`（所有 pull request 與 push 到 main，不受路徑限制）：
+
+- `dependency-review`：`actions/dependency-review-action` 檢查 PR 帶入的依賴變更（僅 pull request）。
+- `secret-scan`：gitleaks 掃描完整 git 歷史。
+
+### Mobile：`mobile-ci.yml`
+
+pull request 與 push 到 main；只在 `mobile/` 或此 workflow 有變動時觸發。Flutter 版本須與 `mobile/.fvmrc` 一致（每個 job 會檢查）。
+
+| Job | 內容 |
+| --- | --- |
+| `analyze-test` | `dart format --set-exit-if-changed`、`flutter analyze --fatal-infos --fatal-warnings`、`flutter test` |
+| `build-android` | Temurin 17、`flutter build apk --debug`，上傳 debug APK artifact |
+| `build-ios` | macos-15、`flutter build ios --no-codesign --debug` |
+
+細節見 `mobile/README.md` 的 CI 段落。
+
+本機重現請見下方「Local development」的品質檢查指令。
 
 ## Local development
 
@@ -99,7 +134,7 @@ CI workflow（`.github/workflows/`）尚未建立，由後續 issue 補上。
 
    OpenAPI 合約檢查（在 repo 根目錄）：`make openapi-lint` 與 `make openapi-check`，說明見 [openapi/README.md](openapi/README.md)。
 
-   API 測試以假依賴取代資料庫。`tests/test_migrations.py`（upgrade／downgrade、schema 與原 SQL 比對、ORM 與 migration 一致、seed 重跑）需要 PostgreSQL：預設用 testcontainers 自動起 `postgres:17`（需要 Docker，使用隨機埠）；也可設定 `TEST_DATABASE_URL`（`postgresql+psycopg://`，帳號需有 CREATE DATABASE 權限）指向自備的伺服器。兩者都沒有時這些測試會 skip。
+   API 測試以假依賴取代資料庫。`tests/test_migrations.py`（upgrade／downgrade、schema 與原 SQL 比對、ORM 與 migration 一致、seed 重跑）需要 PostgreSQL：預設用 testcontainers 自動起 `postgres:17`（需要 Docker，使用隨機埠）；也可設定 `TEST_DATABASE_URL`（`postgresql+psycopg://`，帳號需有 CREATE DATABASE 權限）指向自備的伺服器。兩者都沒有時這些測試會 skip（本機可以，CI 不允許，見上方 CI 段落）。
 
    更新依賴後請重新匯出 Docker 用的 requirements：`uv export --no-dev --no-hashes --no-emit-project -o requirements.txt`。
 
@@ -146,13 +181,15 @@ App 原始碼在 `mobile/`（package `posego`，iOS bundle id 與 Android applic
 - 主題：集中在 `mobile/lib/app/theme/`，品牌色票用 `PoseGoPalette`（ThemeExtension），目前是中性灰階，視覺方向由 #2 套用。
 - 相機與姿勢辨識：畫面只依賴 `CameraService` 與 `PoseEstimator` 兩個抽象介面，app shell 只注入 stub，尚未接 camera 套件與 MediaPipe。
 - iOS 外掛以 Swift Package Manager 整合（沒有 Podfile）。permission_handler 會依 `Info.plist` 的 `NSCameraUsageDescription` 自動啟用相機權限；若從 Xcode.app 直接建置，需設定環境變數 `PERMISSION_HANDLER_INFO_PLIST` 指向 `mobile/ios/Runner/Info.plist`（見 permission_handler_apple 的 Package.swift 說明）。
-- Android：本機以 Homebrew 的 Android command line tools 建置成功；CI 尚未建立，CI 上的 Android／iOS 建置待後續 issue 驗證。Release APK 目前仍用 debug 簽章，正式簽章屬部署工作。
+- Android：本機以 Homebrew 的 Android command line tools 建置成功；CI 的 `build-android`（debug APK）與 `build-ios`（`--no-codesign`）見 `.github/workflows/mobile-ci.yml`。Release APK 目前仍用 debug 簽章，正式簽章屬部署工作。
 
 ## Version policy
 
 The compose file uses major-version-pinned service images (`postgres:17`, `redis:7.4`) and the backend uses Python 3.12. Before production, pin container images by immutable digest, lock Python dependencies with hashes, pin Flutter through FVM, and pin GitHub Actions to full commit SHAs. Upgrade through pull requests and CI, not floating production tags.
 
 ## Important engineering constraints
+
+隱私與資安的威脅模型、資料流圖與各項控制的實作狀態見 [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)。
 
 - Camera frames and live pose landmarks stay on-device by default.
 - No original photo is uploaded unless the user explicitly initiates an upload and consents.
