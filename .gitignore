@@ -29,6 +29,7 @@ media/
 user_media/
 # 例外：既有文件與資產中的示範圖
 !assets/**
+!mobile/assets/**
 !docs/**
 !.impeccable/**
 !PRODUCT.md
