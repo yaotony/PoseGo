@@ -57,7 +57,40 @@ posego/
     └── tests/
 ```
 
-CI：`.github/workflows/mobile-ci.yml` 在 `mobile/` 變更的 pull request 與 push to main 執行 Flutter 檢查與 unsigned build（見下方「Mobile app」段落）。後端 CI 由其他 workflow 負責。所有 actions 以完整 commit SHA pin，且不使用任何 secrets。
+## CI
+
+CI 在 `.github/workflows/`，所有 action 都以完整 commit SHA pin（後面註解版本號），不使用任何正式環境 secret。
+
+### 後端：`backend-ci.yml`
+
+pull request 與 push 到 main；只在 `backend/`、`openapi/`、`Makefile`、`redocly.yaml` 或此 workflow 有變動時觸發。
+
+| Job | 內容 |
+| --- | --- |
+| `quality` | Python 3.12、`uv sync --locked`、`ruff check`、`ruff format --check`、`mypy app scripts` |
+| `test` | 以 service container 啟動 `postgres:17` 與 `redis:7.4`，設 `TEST_DATABASE_URL` 後跑 `pytest -q -rs`（含 migration 與 seed 測試）；輸出出現任何 `SKIPPED` 即失敗，確保 PostgreSQL 測試不會被默默略過 |
+| `openapi` | Node 20，`make openapi-lint` 與 `make openapi-check` |
+| `docker` | `docker build backend/`，只建置不推送 |
+| `requirements-sync` | `uv export --no-dev --no-hashes --no-emit-project` 的結果必須與 `backend/requirements.txt` 一致；不一致時依訊息重新匯出 |
+
+`security.yml`（所有 pull request 與 push 到 main，不受路徑限制）：
+
+- `dependency-review`：`actions/dependency-review-action` 檢查 PR 帶入的依賴變更（僅 pull request）。
+- `secret-scan`：gitleaks 掃描完整 git 歷史。
+
+### Mobile：`mobile-ci.yml`
+
+pull request 與 push 到 main；只在 `mobile/` 或此 workflow 有變動時觸發。Flutter 版本須與 `mobile/.fvmrc` 一致（每個 job 會檢查）。
+
+| Job | 內容 |
+| --- | --- |
+| `analyze-test` | `dart format --set-exit-if-changed`、`flutter analyze --fatal-infos --fatal-warnings`、`flutter test` |
+| `build-android` | Temurin 17、`flutter build apk --debug`，上傳 debug APK artifact |
+| `build-ios` | macos-15、`flutter build ios --no-codesign --debug` |
+
+細節見 `mobile/README.md` 的 CI 段落。
+
+本機重現請見下方「Local development」的品質檢查指令。
 
 ## Local development
 
@@ -99,7 +132,7 @@ CI：`.github/workflows/mobile-ci.yml` 在 `mobile/` 變更的 pull request 與 
 
    OpenAPI 合約檢查（在 repo 根目錄）：`make openapi-lint` 與 `make openapi-check`，說明見 [openapi/README.md](openapi/README.md)。
 
-   API 測試以假依賴取代資料庫。`tests/test_migrations.py`（upgrade／downgrade、schema 與原 SQL 比對、ORM 與 migration 一致、seed 重跑）需要 PostgreSQL：預設用 testcontainers 自動起 `postgres:17`（需要 Docker，使用隨機埠）；也可設定 `TEST_DATABASE_URL`（`postgresql+psycopg://`，帳號需有 CREATE DATABASE 權限）指向自備的伺服器。兩者都沒有時這些測試會 skip。
+   API 測試以假依賴取代資料庫。`tests/test_migrations.py`（upgrade／downgrade、schema 與原 SQL 比對、ORM 與 migration 一致、seed 重跑）需要 PostgreSQL：預設用 testcontainers 自動起 `postgres:17`（需要 Docker，使用隨機埠）；也可設定 `TEST_DATABASE_URL`（`postgresql+psycopg://`，帳號需有 CREATE DATABASE 權限）指向自備的伺服器。兩者都沒有時這些測試會 skip（本機可以，CI 不允許，見上方 CI 段落）。
 
    更新依賴後請重新匯出 Docker 用的 requirements：`uv export --no-dev --no-hashes --no-emit-project -o requirements.txt`。
 
