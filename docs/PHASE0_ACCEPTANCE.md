@@ -4,22 +4,19 @@
 |---|---|
 | issue | #12（父票 #1） |
 | 驗收日期 | 2026-12-25 |
-| 對照版本 | `main` @ `b5a2652`（#3～#11 與 #2 全部合併後） |
+| 對照版本 | 初次驗收：`main` @ `b5a2652`（#3～#11 與 #2 全部合併後）；mobile 複驗：`main` @ `6853c77`（PR #24 合併後） |
 | 驗收方式 | 模擬新開發者：`git clone https://github.com/yaotony/PoseGo.git` 到暫存目錄，所有指令都在這份乾淨 clone 執行 |
 | 驗收環境 | macOS 26.6.2（Apple Silicon）、Docker Compose v5.7.1、uv（Homebrew）、FVM＋Flutter 3.47.6、Xcode 26.4、gitleaks 8.30.1 |
 | Exit criteria 來源 | [PHASE0_PLAN.md](PHASE0_PLAN.md)「Exit criteria」 |
 
 ## 結論
 
-7 條 exit criteria：**3 條通過、2 條未通過、2 條待 owner**。
+7 條 exit criteria：**3 條通過、1 條未通過、3 條待 owner**。
 
-- **阻擋性問題（未通過）**：`mobile/pubspec.yaml` 引用的 4 張示範照（`mobile/assets/poses/*.jpg` 與 `3.0x/`）沒有進版控。
-  `.gitignore` 的 `*.jpg` 擋掉了它們，而例外規則 `!assets/**` 含斜線，只對根目錄的 `assets/` 生效，不包含 `mobile/assets/`。
-  PR #21 合併時只帶了 `mobile/assets/poses/README.md`。結果是乾淨 clone 的 `flutter analyze`、`flutter test`、
-  `flutter build apk`、`flutter build ios` 全部失敗；就算 CI 帳務恢復，`mobile-ci` 也會是紅燈。
-  在 clone 內依 `mobile/assets/poses/README.md` 從根目錄 `assets/poses/` 補回圖檔（未 commit）後，四項全部通過，
-  所以這是唯一的阻擋點。
-- CI 從未實際執行（帳務問題），只能以本機跑同一組指令替代。
+- **初次驗收發現的阻擋性問題已修正**：`mobile/pubspec.yaml` 引用的 4 張示範照（`mobile/assets/poses/*.jpg` 與 `3.0x/`）
+  原本被 `.gitignore` 擋掉沒進版控，乾淨 clone 的 `flutter analyze`、`flutter test`、`build apk`、`build ios` 全部失敗（§2.3）。
+  PR #24（`6853c77`）在 `.gitignore` 加了 `!mobile/assets/**` 並補回 8 張圖；重新乾淨 clone 複驗，mobile CI 那組指令全部通過（§2.4）。
+- **CI 從未實際執行**（帳務問題），criteria 2 因此仍未通過；criteria 5 本機兩平台都已建置成功，但要等 CI 實際跑過才算數，列為待 owner。
 - spike 報告沒有實測數據，等 owner 實機量測（#10 仍為 ready-for-human）。
 
 ## 1. Exit criteria 逐條結果
@@ -27,10 +24,10 @@
 | # | Exit criteria | 狀態 | 證據（指令與關鍵輸出） |
 |---|---|---|---|
 | 1 | 新開發者照文件啟動後端與依賴 | **通過**（附註：主機埠衝突時需自行改埠） | 見 §2.1。`cp .env.example .env` → `docker compose up --build -d`；三個容器 healthy；`/health` 200、`/ready` 200、`/api/v1/meta` 200；停掉 redis／postgres 時 `/ready` 回 503 與錯誤封包；`python -m app.seed` 兩次筆數相同 |
-| 2 | CI 在乾淨 PR 全綠 | **未通過** | 見 §2.2。目前全部 16 個 run 都是 `failure`，每個 job 都是 “The job was not started because recent account payments have failed or your spending limit needs to be increased”。本機替代驗證：後端 5 個 job 的指令全綠；**mobile 在乾淨 clone 失敗**（缺示範照），帳務恢復後 `mobile-ci` 仍會失敗 |
+| 2 | CI 在乾淨 PR 全綠 | **未通過** | 見 §2.2。目前全部 16 個 run 都是 `failure`，每個 job 都是 “The job was not started because recent account payments have failed or your spending limit needs to be increased”。本機替代驗證：後端 5 個 job 的指令全綠；mobile 初次驗收因缺示範照失敗，PR #24 修正後複驗全綠（§2.4）。CI 本身仍未執行 |
 | 3 | Migration 套用到空資料庫 | **通過** | `uv run pytest -q -rs` 29 passed、無 SKIPPED；`tests/test_migrations.py` 6 項（含 `test_upgrade_and_downgrade_on_empty_database`）以 testcontainers `postgres:17` 執行並 PASSED。compose 啟動 log：`Running upgrade  -> 0001, 初始 schema…`，`alembic_version` = `0001`，建出 19 張資料表 |
 | 4 | API 合約驗證通過 | **通過** | `make openapi`：Redocly `Woohoo! Your API description is valid.`；`check_openapi.py`：`OpenAPI 合約與程式一致。`，exit 0 |
-| 5 | Flutter 兩平台在 CI build 成功（簽章可延後） | **未通過** | CI 未執行。本機乾淨 clone：`flutter build apk --debug` 與 `flutter build ios --no-codesign --debug` 都失敗，錯誤 `No file or variants found for asset: assets/poses/beach-look-back.jpg.`。補回圖檔後兩者成功（`app-debug.apk`、`Runner.app`），見 §2.3 |
+| 5 | Flutter 兩平台在 CI build 成功（簽章可延後） | **待 owner**（本機通過，CI 未執行） | CI 未執行（帳務）。初次驗收（`b5a2652`）本機乾淨 clone 的 apk 與 ios build 都失敗：`No file or variants found for asset: assets/poses/beach-look-back.jpg.`（§2.3）。PR #24 後重新乾淨 clone（`6853c77`）：`flutter build apk --debug` → `✓ Built build/app/outputs/flutter-apk/app-debug.apk`；`flutter build ios --no-codesign --debug` → `✓ Built build/ios/iphoneos/Runner.app`（§2.4） |
 | 6 | AI spike 報告有實測數據與支援裝置建議 | **待 owner** | `docs/AI_SPIKE_REPORT.md` 狀態為「草稿……實機數據待 owner 填入」，所有數據欄位為「待 owner 實機填入」；4.3 的裝置門檻標明「沒有實測依據」。spike 程式在乾淨 clone `analyze` 無問題、`test` 32 passed。#10 為 OPEN、`ready-for-human` |
 | 7 | 沒有 commit 任何 secret | **通過** | `gitleaks git --redact -v .`：`12 commits scanned … no leaks found`；以 AWS／Google API key／GitHub token／`sk-`／私鑰／Slack token pattern grep 全部歷史無結果；歷史中沒有 `.env`、`*.pem`、`*.p12`、`*.jks`、`*.keystore`、`*.key`、`google-services.json` 等檔案；版控中只有 `.env.example`（內含明示的開發用密碼 `posego_dev_password`） |
 
@@ -119,7 +116,7 @@ X The job was not started because recent account payments have failed or your sp
 
 `mobile-ci`（51734361900）與 `Security`（51735310342）的 job 也是同一則訊息。沒有任何 job 實際執行過。
 
-本機替代驗證（乾淨 clone，指令與 workflow 相同）：
+本機替代驗證（乾淨 clone，指令與 workflow 相同；以下 mobile 結果為初次驗收 `b5a2652`，修正後的複驗見 §2.4）：
 
 | Workflow／job | 指令 | 結果 |
 |---|---|---|
@@ -163,20 +160,33 @@ mobile/assets/poses/README.md
 | `fvm flutter build ios --no-codesign --debug` | `✓ Built build/ios/iphoneos/Runner.app` |
 
 修正方向：在 `.gitignore` 加上 `!mobile/assets/**`（或 `!**/assets/**`），把 8 個圖檔 commit 進去；
-並讓 CI 真的跑一次 `mobile-ci` 確認。
+並讓 CI 真的跑一次 `mobile-ci` 確認。已由 PR #24 修正，複驗見 §2.4。
+
+### 2.4 PR #24 後的 mobile 複驗（criteria 2 mobile 部分、criteria 5）
+
+重新 `git clone https://github.com/yaotony/PoseGo.git` 到暫存目錄（`main` @ `6853c77`），`git ls-files mobile/assets/poses`
+列出 README 與 8 張圖（4 張縮圖、4 張 `3.0x/`）。在 `mobile/` 執行與 `mobile-ci.yml` 相同的指令：
+
+| 指令 | 結果 |
+|---|---|
+| `fvm install` | `Project now uses Flutter SDK : SDK Version : 3.47.6` |
+| `fvm flutter pub get` | exit 0 |
+| `fvm dart format --output=none --set-exit-if-changed .` | `Formatted 43 files (0 changed)`，exit 0 |
+| `fvm flutter analyze --fatal-infos --fatal-warnings` | `No issues found!`，exit 0 |
+| `fvm flutter test` | `+27: All tests passed!`，exit 0 |
+| `fvm flutter build apk --debug` | `✓ Built build/app/outputs/flutter-apk/app-debug.apk`，exit 0 |
+| `fvm flutter build ios --no-codesign --debug` | `✓ Built build/ios/iphoneos/Runner.app`，exit 0 |
 
 ## 3. 未完成項
 
 | # | 項目 | 負責人 |
 |---|---|---|
-| 1 | 補 commit `mobile/assets/poses/` 的 4 張縮圖與 4 張 `3.0x/` 圖，修正 `.gitignore` 例外規則（阻擋 criteria 2、5） | Mobile 工程 |
-| 2 | 恢復 GitHub Actions 帳務，讓 Backend CI、mobile-ci、Security 在一個乾淨 PR 上實際跑完並全綠 | Owner |
-| 3 | CI 首次成功後，把 runner 實際版本（Python patch、Xcode、Android SDK）補進 `docs/BUILD_MATRIX.md` | 平台／DevOps |
-| 4 | `main` 開啟分支保護（必須 PR、必要 status check、禁止 force push） | Owner |
-| 5 | AI spike 實機量測：至少 iOS 1 台＋Android 1 台，填 `docs/AI_SPIKE_REPORT.md` 第 1 節並依結果確認 4.3 的裝置門檻（#10） | Owner |
-| 6 | 依實測結果寫出支援裝置建議（A／B／C 等級的實際門檻） | Owner、Mobile 工程 |
-| 7 | `docs/BUILD_MATRIX.md` 的 mobile 實測寫「14 個測試」，目前實際 27 個；修正 #1 後一併更新 | Mobile 工程 |
-| 8 | README 補充主機埠衝突時的 compose override 做法（`ports: !override`） | 後端工程 |
+| 1 | 恢復 GitHub Actions 帳務，讓 Backend CI、mobile-ci、Security 在一個乾淨 PR 上實際跑完並全綠 | Owner |
+| 2 | CI 首次成功後，把 runner 實際版本（Python patch、Xcode、Android SDK）補進 `docs/BUILD_MATRIX.md` | 平台／DevOps |
+| 3 | `main` 開啟分支保護（必須 PR、必要 status check、禁止 force push） | Owner |
+| 4 | AI spike 實機量測：至少 iOS 1 台＋Android 1 台，填 `docs/AI_SPIKE_REPORT.md` 第 1 節並依結果確認 4.3 的裝置門檻（#10） | Owner |
+| 5 | 依實測結果寫出支援裝置建議（A／B／C 等級的實際門檻） | Owner、Mobile 工程 |
+| 6 | README 補充主機埠衝突時的 compose override 做法（`ports: !override`） | 後端工程 |
 
 ## 4. 外部帳號／金鑰需求
 
@@ -195,7 +205,7 @@ mobile/assets/poses/README.md
 
 | # | 風險 | 來源 | 負責人 |
 |---|---|---|---|
-| 1 | CI 從未執行，secret scanning、dependency review、測試等「已設定」的控制實際上都沒有在擋 PR；本次驗收就發現一個 CI 本來會抓到的缺檔問題 | THREAT_MODEL §0、Q9 | Owner |
+| 1 | CI 從未執行，secret scanning、dependency review、測試等「已設定」的控制實際上都沒有在擋 PR；本次驗收就發現一個 CI 本來會抓到的缺檔問題（已由 PR #24 修正） | THREAT_MODEL §0、Q9 | Owner |
 | 2 | `main` 無分支保護，可直接 push 或 force push | THREAT_MODEL §0.1 #1 | Owner |
 | 3 | 身分驗證、授權（IDOR）尚未實作，Phase 1 第一個使用者資源端點前必須完成 | THREAT_MODEL §0.1 #2 | 後端工程 |
 | 4 | 無速率限制與上傳／AI 配額，Redis 故障時需 fail-closed | THREAT_MODEL §0.1 #3 | 後端工程 |
@@ -213,24 +223,23 @@ mobile/assets/poses/README.md
 | 16 | 實機安裝、iOS／Android 模擬器手動操作都未驗證 | BUILD_MATRIX「尚未驗證」 | Mobile 工程 |
 | 17 | 容器映像用浮動 tag（`postgres:17`、`redis:7.4`、`python:3.12-slim`），CI 與其他機器拉到的 patch 版本可能不同；上線前要改 digest | BUILD_MATRIX、TECHNICAL_DECISIONS §6 | 平台／DevOps |
 | 18 | compose 把 PostgreSQL、Redis 綁在主機所有介面（`5432:5432`、`6379:6379`），搭配公開的開發密碼，在共用網路上會被連到；且固定 `container_name` 讓同一台機器無法同時跑兩份 | 本次驗收觀察 | 後端工程 |
-| 19 | `.gitignore` 以副檔名排除照片，例外規則寫法容易漏掉子目錄（本次缺檔的根因） | 本次驗收觀察 | Mobile 工程 |
+| 19 | `.gitignore` 以副檔名排除照片，例外規則寫法容易漏掉子目錄（本次缺檔的根因；`mobile/assets` 已由 PR #24 補例外，之後新增的資產目錄仍要注意） | 本次驗收觀察 | Mobile 工程 |
 
 ## 6. 建議的 Phase 1 票（只列標題，未開票）
 
 | # | 標題 | 一句話 |
 |---|---|---|
-| 1 | 修正 mobile 示範照未進版控（Phase 0 收尾） | 修正 `.gitignore` 例外並 commit `mobile/assets/poses/` 圖檔，讓乾淨 clone 的 mobile CI 通過。 |
-| 2 | 恢復 CI 並開啟 `main` 分支保護 | Owner 處理帳務後確認三個 workflow 在乾淨 PR 全綠，設定必要 status check。 |
-| 3 | AI spike 實機量測與支援裝置矩陣 | 依 AI_SPIKE_PROTOCOL 實測並填報告，定出 A／B／C 裝置等級門檻。 |
-| 4 | OIDC／JWT 身分驗證與預設拒絕 | 加入登入與使用者身分，所有使用者資源以目前使用者過濾。 |
-| 5 | 姿勢圖鑑 API（列表、篩選、詳情） | 實作合約中姿勢相關端點，讀取 seed 的 scenes／styles／poses。 |
-| 6 | App 姿勢圖鑑與詳情畫面接 API | 把首頁與圖鑑的假資料換成後端資料，含載入與錯誤狀態。 |
-| 7 | 相機服務實作（camera 套件）與權限流程 | 以實際 camera 套件實作 `CameraService`，完成相機生命週期與權限說明。 |
-| 8 | MediaPipe 正式導入 `PoseEstimator`（含 minSdk 28） | 依 spike 結論接入 `mediapipe_vision`，處理 metrics 告知與 Android minSdk。 |
-| 9 | 姿勢比對與即時教練提示 MVP | 以正規化關節角度為主的比對，產生修正提示，文案不評斷外貌。 |
-| 10 | 收藏與拍攝 session API | 實作 favorites 與 sessions 端點，含授權檢查。 |
-| 11 | 速率限制與配額 | 以 Redis 實作 API 速率限制，Redis 故障時敏感功能 fail-closed。 |
-| 12 | 同意資料模型修正與同意 API | 依 THREAT_MODEL §6 修正 `consent_records` 並實作同意紀錄與撤回。 |
-| 13 | 帳號刪除與資料保存期限流程 | 依 owner 決定的保存期限實作刪帳號與相關資料清除。 |
-| 14 | compose 本機開發強化 | 埠改由 `.env` 設定、預設只綁 127.0.0.1、移除固定 container_name，README 補說明。 |
-| 15 | 容器映像與 Python 依賴固定（digest、hash） | 依 TECHNICAL_DECISIONS §6 以 digest 固定映像、requirements 加 hash。 |
+| 1 | 恢復 CI 並開啟 `main` 分支保護 | Owner 處理帳務後確認三個 workflow 在乾淨 PR 全綠，設定必要 status check。 |
+| 2 | AI spike 實機量測與支援裝置矩陣 | 依 AI_SPIKE_PROTOCOL 實測並填報告，定出 A／B／C 裝置等級門檻。 |
+| 3 | OIDC／JWT 身分驗證與預設拒絕 | 加入登入與使用者身分，所有使用者資源以目前使用者過濾。 |
+| 4 | 姿勢圖鑑 API（列表、篩選、詳情） | 實作合約中姿勢相關端點，讀取 seed 的 scenes／styles／poses。 |
+| 5 | App 姿勢圖鑑與詳情畫面接 API | 把首頁與圖鑑的假資料換成後端資料，含載入與錯誤狀態。 |
+| 6 | 相機服務實作（camera 套件）與權限流程 | 以實際 camera 套件實作 `CameraService`，完成相機生命週期與權限說明。 |
+| 7 | MediaPipe 正式導入 `PoseEstimator`（含 minSdk 28） | 依 spike 結論接入 `mediapipe_vision`，處理 metrics 告知與 Android minSdk。 |
+| 8 | 姿勢比對與即時教練提示 MVP | 以正規化關節角度為主的比對，產生修正提示，文案不評斷外貌。 |
+| 9 | 收藏與拍攝 session API | 實作 favorites 與 sessions 端點，含授權檢查。 |
+| 10 | 速率限制與配額 | 以 Redis 實作 API 速率限制，Redis 故障時敏感功能 fail-closed。 |
+| 11 | 同意資料模型修正與同意 API | 依 THREAT_MODEL §6 修正 `consent_records` 並實作同意紀錄與撤回。 |
+| 12 | 帳號刪除與資料保存期限流程 | 依 owner 決定的保存期限實作刪帳號與相關資料清除。 |
+| 13 | compose 本機開發強化 | 埠改由 `.env` 設定、預設只綁 127.0.0.1、移除固定 container_name，README 補說明。 |
+| 14 | 容器映像與 Python 依賴固定（digest、hash） | 依 TECHNICAL_DECISIONS §6 以 digest 固定映像、requirements 加 hash。 |

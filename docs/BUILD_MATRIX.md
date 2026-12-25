@@ -109,7 +109,7 @@
 | 指令（在 `mobile/` 執行） | 結果 |
 |---|---|
 | `fvm flutter analyze` | No issues found |
-| `fvm flutter test` | 14 個測試全部通過 |
+| `fvm flutter test` | 27 個測試全部通過（2026-12-25 Phase 0 驗收複驗，`main` @ `6853c77`；issue #8 當時為 14 個） |
 | `fvm flutter build ios --no-codesign --debug` | 成功，`build/ios/iphoneos/Runner.app` |
 | `fvm flutter build ios --no-codesign --release` | 成功（16.2MB） |
 | `fvm flutter build apk --debug` | 成功，`build/app/outputs/flutter-apk/app-debug.apk` |
