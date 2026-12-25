@@ -126,10 +126,10 @@ pull request 與 push 到 main；只在 `mobile/` 或此 workflow 有變動時�
 
    資料庫 schema 由 Alembic 管理（`backend/migrations/`），連線字串讀 `DATABASE_URL`。新增 migration：`uv run alembic revision -m "說明"`，內容手寫並同步更新 `app/db/models.py`；退回：`uv run alembic downgrade -1`。`APP_ENV=production` 時 seed 預設拒絕執行，需加 `--allow-production`。
 
-   品質檢查：
+   品質檢查（與 CI 的 `quality`、`test` job 相同）：
 
    ```bash
-   cd backend && uv run ruff check . && uv run mypy app scripts && uv run pytest -q
+   cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy app scripts && uv run pytest -q -rs
    ```
 
    OpenAPI 合約檢查（在 repo 根目錄）：`make openapi-lint` 與 `make openapi-check`，說明見 [openapi/README.md](openapi/README.md)。
@@ -161,10 +161,11 @@ App 原始碼在 `mobile/`（package `posego`，iOS bundle id 與 Android applic
    ```
 
 2. 執行 App（需先開啟 iOS 模擬器或接上裝置）：`fvm flutter run`
-3. 靜態檢查與測試：
+3. 格式、靜態檢查與測試（與 CI 的 `analyze-test` job 相同）：
 
    ```bash
-   fvm flutter analyze
+   fvm dart format --output=none --set-exit-if-changed .
+   fvm flutter analyze --fatal-infos --fatal-warnings
    fvm flutter test
    ```
 
