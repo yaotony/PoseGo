@@ -23,3 +23,29 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+
+  # 示範照為 AI 合成，來源見 assets/poses/README.md；3.0x/ 為高解析度變體。
+  assets:
+    - assets/poses/beach-look-back.jpg
+    - assets/poses/wall-arms-up.jpg
+    - assets/poses/street-walk-turn.jpg
+    - assets/poses/cafe-hair-tuck.jpg
+
+  # 內建字型（SIL OFL 1.1），來源與子集化方式見 assets/fonts/README.md。
+  fonts:
+    - family: NotoSansTC
+      fonts:
+        - asset: assets/fonts/NotoSansTC-Medium-subset.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansTC-Bold-subset.ttf
+          weight: 700
+        - asset: assets/fonts/NotoSansTC-Black-subset.ttf
+          weight: 900
+    - family: Archivo
+      fonts:
+        - asset: assets/fonts/ArchivoSemiCondensed-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/ArchivoSemiCondensed-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/ArchivoSemiCondensed-Black.ttf
+          weight: 900

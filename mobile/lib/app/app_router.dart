@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/capture/camera_permission_screen.dart';
 import '../features/capture/capture_onboarding_screen.dart';
+import '../features/capture/capture_session_screen.dart';
 import '../features/favorites/favorites_screen.dart';
 import '../features/gallery/gallery_screen.dart';
 import '../features/home/home_screen.dart';
@@ -74,6 +75,12 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
         parentNavigatorKey: rootKey,
         path: Routes.capturePermission,
         builder: (context, state) => const CameraPermissionScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: Routes.captureSession,
+        builder: (context, state) =>
+            CaptureSessionScreen(poseId: state.uri.queryParameters['pose']),
       ),
     ],
   );

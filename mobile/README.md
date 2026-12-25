@@ -12,15 +12,24 @@ lib/
 │   ├── app_router.dart       # go_router 路由
 │   ├── routes.dart           # 路由路徑常數
 │   ├── screen_keys.dart      # 各畫面根節點 key（測試用）
-│   └── theme/                # AppTheme 與 PoseGoPalette（ThemeExtension）
+│   └── theme/                # AppTheme、PoseGoPalette、PoseGoType（ThemeExtension）與間距／圓角／陰影 token
 ├── core/
 │   ├── camera/               # CameraService、CameraPermissionGateway 與 stub
+│   ├── capture/              # CaptureOnboardingStore（是否走完過拍攝教學）
 │   ├── pose/                 # PoseEstimator 與 stub
 │   └── di/                   # AppServices 與 AppServicesScope
 ├── features/                 # 各畫面：home、gallery、pose_detail、capture、favorites、me、shell
-├── shared/widgets/           # 共用元件
+├── shared/
+│   ├── widgets/              # StickerCard（貼紙材質）、PoseGoLogo 等共用元件
+│   └── demo/                 # demo_poses.dart：合成示範姿勢假資料
 └── l10n/                     # app_zh.arb（範本，zh-TW）、app_en.arb
+assets/
+├── fonts/                    # Noto Sans TC 子集、Archivo 窄體（SIL OFL 1.1），見 assets/fonts/README.md
+└── poses/                    # AI 合成示範照，見 assets/poses/README.md
+tool/fonts/build_fonts.py     # 重建字型子集
 ```
+
+視覺規則（色票、字型、貼紙元件、狀態色）見 repo 根目錄 [DESIGN.md](../DESIGN.md)。
 
 ## 路由
 
@@ -32,6 +41,29 @@ lib/
 | `/me` | 我的（分頁） |
 | `/pose/:id` | 姿勢詳情，空狀態（全螢幕） |
 | `/capture/onboarding` | 腳架拍攝 onboarding 三步（全螢幕） |
-| `/capture/permission` | 相機權限說明，按下「允許相機」才請求（全螢幕） |
+| `/capture/permission` | 相機權限說明，按下「允許相機」才請求；允許後可進入拍攝（全螢幕） |
+| `/capture/session?pose=<id>` | 腳架拍攝畫面（靜態 UI，不接相機；全螢幕） |
 
-底部分頁列五個項目：首頁、圖鑑、拍攝（中央，開啟 `/capture/onboarding`）、收藏、我的。
+底部分頁列五個項目：首頁、圖鑑、拍攝（中央凸起的紅色相機鈕）、收藏、我的。相機鈕在走完 onboarding 前開啟 `/capture/onboarding`，走完後直接開啟 `/capture/session`（目前只記在記憶體）。onboarding 最後一步：相機已允許就進 `/capture/session`，否則進 `/capture/permission`。
+
+## CI
+
+workflow：`.github/workflows/mobile-ci.yml`，在 `mobile/` 或該 workflow 變更的 pull request 與 push to main 觸發，不使用 secrets。
+
+| Job | Runner | 內容 |
+|---|---|---|
+| `analyze-test` | ubuntu | `dart format --output=none --set-exit-if-changed .`、`flutter analyze --fatal-infos --fatal-warnings`、`flutter test`，任一失敗即紅燈 |
+| `build-android` | ubuntu（Temurin 17） | `flutter build apk --debug`，debug APK 以 artifact 保留 7 天 |
+| `build-ios` | macos-15 | `flutter build ios --no-codesign --debug` |
+
+- Flutter 版本由 workflow 的 `FLUTTER_VERSION` 指定，每個 job 先檢查它與 `mobile/.fvmrc` 相同；升級時兩處一起改。
+- pub cache 由 `subosito/flutter-action` 的 `cache` 處理，key 含 `pubspec.lock`。
+- actions 一律以完整 commit SHA pin，版本寫在行尾註解。
+
+本機重現同樣檢查：
+
+```bash
+cd mobile
+fvm flutter pub get && dart format --output=none --set-exit-if-changed . \
+  && fvm flutter analyze --fatal-infos --fatal-warnings && fvm flutter test
+```

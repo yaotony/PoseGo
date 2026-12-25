@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
 import '../../app/screen_keys.dart';
 import '../../core/camera/camera_permission.dart';
 import '../../core/di/app_services.dart';
@@ -11,6 +13,7 @@ abstract final class PermissionKeys {
   static const retry = Key('permission.retry');
   static const openSettings = Key('permission.openSettings');
   static const granted = Key('permission.granted');
+  static const startCapture = Key('permission.startCapture');
   static const denied = Key('permission.denied');
 }
 
@@ -102,6 +105,14 @@ class _CameraPermissionScreenState extends State<CameraPermissionScreen>
               icon: Icons.check_circle_outline,
               title: l10n.permissionGrantedTitle,
               body: l10n.permissionGrantedBody,
+              actions: [
+                FilledButton(
+                  key: PermissionKeys.startCapture,
+                  onPressed: () =>
+                      context.pushReplacement(Routes.captureSession),
+                  child: Text(l10n.permissionStartCapture),
+                ),
+              ],
             ),
             _Phase.denied || _Phase.blocked => _Result(
               key: PermissionKeys.denied,
