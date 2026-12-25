@@ -23,9 +23,13 @@ abstract final class MeScreenKeys {
   static const aiNoticeLicenses = Key('me.aiNotice.licenses');
   static const privacyPolicy = Key('me.privacyPolicy');
   static const version = Key('me.version');
+  static const deleteAccount = Key('me.deleteAccount');
+  static const deleteAccountContinue = Key('me.deleteAccount.continue');
+  static const deleteAccountConfirm = Key('me.deleteAccount.confirm');
+  static const deleteAccountCancel = Key('me.deleteAccount.cancel');
 }
 
-/// 我的：隱私與同意、無障礙設定、關於。
+/// 我的：隱私與同意、無障礙設定、帳號、關於。
 class MeScreen extends StatelessWidget {
   const MeScreen({super.key});
 
@@ -114,6 +118,27 @@ class MeScreen extends StatelessWidget {
               );
             },
           ),
+          _SectionHeader(l10n.meSectionAccount),
+          ListenableBuilder(
+            listenable: services.auth,
+            builder: (context, _) => ListTile(
+              key: MeScreenKeys.deleteAccount,
+              leading: Icon(
+                Icons.person_remove_outlined,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              title: Text(
+                l10n.meDeleteAccount,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              subtitle: Text(
+                services.account.deletesServerAccount
+                    ? l10n.meDeleteAccountValue
+                    : l10n.meDeleteAccountLocalValue,
+              ),
+              onTap: () => _deleteAccount(context, services),
+            ),
+          ),
           _SectionHeader(l10n.meSectionAbout),
           ListTile(
             leading: const Icon(Icons.language),
@@ -163,6 +188,87 @@ class MeScreen extends StatelessWidget {
         SnackBar(content: Text(l10n.mePrivacyPolicyOpenFailed)),
       );
     }
+  }
+
+  /// 刪除帳號：兩步確認（說明 → 無法復原），成功後清本機資料並登出。
+  static Future<void> _deleteAccount(
+    BuildContext context,
+    AppServices services,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final account = services.account;
+    final remote = account.deletesServerAccount;
+
+    final proceed = await _confirm(
+      context,
+      title: l10n.meDeleteAccountTitle,
+      body: remote ? l10n.meDeleteAccountBody : l10n.meDeleteAccountLocalBody,
+      actionKey: MeScreenKeys.deleteAccountContinue,
+      action: l10n.meDeleteAccountContinue,
+    );
+    if (!proceed || !context.mounted) return;
+    final confirmed = await _confirm(
+      context,
+      title: l10n.meDeleteAccountConfirmTitle,
+      body: l10n.meDeleteAccountConfirmBody,
+      actionKey: MeScreenKeys.deleteAccountConfirm,
+      action: l10n.meDeleteAccountConfirm,
+      destructive: true,
+    );
+    if (!confirmed) return;
+
+    try {
+      await account.deleteAccount();
+    } on Object {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.meDeleteAccountFailed)),
+      );
+      return;
+    }
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          remote ? l10n.meDeleteAccountDone : l10n.meDeleteAccountLocalDone,
+        ),
+      ),
+    );
+  }
+
+  static Future<bool> _confirm(
+    BuildContext context, {
+    required String title,
+    required String body,
+    required Key actionKey,
+    required String action,
+    bool destructive = false,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(child: Text(body)),
+        actions: [
+          TextButton(
+            key: MeScreenKeys.deleteAccountCancel,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.meCancel),
+          ),
+          TextButton(
+            key: actionKey,
+            style: destructive
+                ? TextButton.styleFrom(
+                    foregroundColor: Theme.of(dialogContext).colorScheme.error,
+                  )
+                : null,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
   }
 
   static void _showLicenses(BuildContext context) {
@@ -272,7 +378,15 @@ class _ConsentTile extends StatelessWidget {
         ],
       ),
       value: store.isGranted(purpose),
-      onChanged: (value) => store.setGranted(purpose, value),
+      // 記下畫面上顯示的說明（語系與文字雜湊），同步到伺服器時作為舉證。
+      onChanged: (value) => store.setGranted(
+        purpose,
+        value,
+        notice: ConsentNotice.fromText(
+          locale: Localizations.localeOf(context).toLanguageTag(),
+          text: '$title\n$description',
+        ),
+      ),
     );
   }
 }

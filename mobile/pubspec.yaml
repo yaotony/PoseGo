@@ -8,6 +8,8 @@ environment:
 
 dependencies:
   camera: ^0.12.2
+  # 同意紀錄的條款文字雜湊（SHA-256，dart.dev 官方套件，純 Dart、無網路行為；#40）。
+  crypto: ^3.0.6
   flutter:
     sdk: flutter
   flutter_localizations:

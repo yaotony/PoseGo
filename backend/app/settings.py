@@ -3,13 +3,18 @@
 from functools import lru_cache
 from typing import Self
 
-from pydantic import ValidationError, field_validator, model_validator
+from pydantic import SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # 只接受非對稱簽章；HS*（共用密鑰）與 none 一律拒絕，避免演算法混淆攻擊。
 ALLOWED_JWT_ALGORITHMS = frozenset(
     {"RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512"}
 )
+
+
+# 只供 APP_ENV=local 使用的同意紀錄假名化金鑰（不是秘密）；其他環境必須設定 CONSENT_SUBJECT_KEY。
+LOCAL_DEV_CONSENT_SUBJECT_KEY = "posego-local-dev-only-consent-subject-key"
+_MIN_CONSENT_SUBJECT_KEY_LENGTH = 32
 
 
 class Settings(BaseSettings):
@@ -30,7 +35,21 @@ class Settings(BaseSettings):
     oidc_leeway_seconds: int = 30
     oidc_jwks_cache_seconds: int = 300
 
+    # --- 同意紀錄與資料保存（app/consents.py、app/retention.py）---
+    # 計算 consent_records.subject_ref（HMAC-SHA256）的伺服器金鑰；帳號刪除後仍能以 OIDC sub
+    # 查回「某人是否曾同意」，但看不出是誰。APP_ENV 不是 local 時必填，至少 32 字元。
+    consent_subject_key: SecretStr | None = None
+    # 拍攝 session 的保存天數（暫定 365，待 owner 決定）；`python -m app.retention` 清除超過的。
+    data_retention_days: int = 365
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @field_validator("data_retention_days")
+    @classmethod
+    def _check_retention(cls, value: int) -> int:
+        if not 1 <= value <= 3650:
+            raise ValueError("必須介於 1 到 3650 天")
+        return value
 
     @field_validator("oidc_algorithms")
     @classmethod
@@ -56,6 +75,22 @@ class Settings(BaseSettings):
         if self.app_env != "local" and not self.oidc_jwks_url.startswith("https://"):
             raise ValueError("APP_ENV 不是 local 時，OIDC_JWKS_URL 必須是 https://")
         return self
+
+    @model_validator(mode="after")
+    def _check_consent_subject_key(self) -> Self:
+        key = self.consent_subject_key
+        if key is not None and len(key.get_secret_value()) < _MIN_CONSENT_SUBJECT_KEY_LENGTH:
+            raise ValueError(f"CONSENT_SUBJECT_KEY 至少要 {_MIN_CONSENT_SUBJECT_KEY_LENGTH} 字元")
+        if key is None and self.app_env != "local":
+            raise ValueError("APP_ENV 不是 local 時必須設定 CONSENT_SUBJECT_KEY")
+        return self
+
+    @property
+    def consent_subject_secret(self) -> bytes:
+        """subject_ref 的 HMAC 金鑰；local 未設定時用固定的開發值。"""
+        key = self.consent_subject_key
+        value = key.get_secret_value() if key is not None else LOCAL_DEV_CONSENT_SUBJECT_KEY
+        return value.encode()
 
     @property
     def jwt_algorithms(self) -> list[str]:

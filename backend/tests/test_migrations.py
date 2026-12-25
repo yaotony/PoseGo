@@ -113,13 +113,13 @@ def test_upgrade_and_downgrade_on_empty_database(empty_database_url: str, engine
     command.upgrade(cfg, "head")
     assert _public_tables(engine) == EXPECTED_TABLES
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0003"
         fk_rules: dict[str, str] = dict(
             conn.execute(
                 text(
                     "SELECT conname, confdeltype FROM pg_constraint "
                     "WHERE conname IN ('sessions_user_id_fkey', 'pose_assets_pose_id_fkey', "
-                    "'poses_category_id_fkey')"
+                    "'poses_category_id_fkey', 'consent_records_user_id_fkey')"
                 )
             ).all()
         )
@@ -128,6 +128,7 @@ def test_upgrade_and_downgrade_on_empty_database(empty_database_url: str, engine
             "sessions_user_id_fkey": "n",
             "pose_assets_pose_id_fkey": "c",
             "poses_category_id_fkey": "n",
+            "consent_records_user_id_fkey": "n",  # 0003：刪帳號不刪同意紀錄
         }
         checks = set(
             conn.execute(text("SELECT conname FROM pg_constraint WHERE contype = 'c'")).scalars()
@@ -275,6 +276,7 @@ def test_seed_cli_refuses_production_without_flag(migrated_url: str) -> None:
         "DATABASE_URL": migrated_url,
         "REDIS_URL": "redis://localhost:6379/0",
         "APP_ENV": "production",
+        "CONSENT_SUBJECT_KEY": "test-only-consent-subject-key-0123456789",
     }
     result = subprocess.run(
         [sys.executable, "-m", "app.seed"],
@@ -326,3 +328,65 @@ def test_0002_backfills_favorite_slug_and_downgrades(
     with engine.connect() as conn:
         rows = conn.execute(text("SELECT pose_id FROM favorites")).scalars().all()
         assert rows == [pose_id]
+
+
+def test_0003_migrates_existing_consent_records(empty_database_url: str, engine: Engine) -> None:
+    """0003 套用到既有資料：舊紀錄標成 legacy 並回填 subject_ref，重複的有效同意只留最新一筆。"""
+    import hashlib
+    import hmac
+
+    from app.settings import LOCAL_DEV_CONSENT_SUBJECT_KEY
+
+    cfg = _alembic_config(empty_database_url)
+    command.upgrade(cfg, "0002")
+    with engine.begin() as conn:
+        user_id = conn.execute(
+            text("INSERT INTO users (auth_subject) VALUES ('oidc|legacy') RETURNING id")
+        ).scalar_one()
+        for purpose, granted, recorded, withdrawn in (
+            ("cloud_photo_critique", True, "2026-01-01", None),
+            ("cloud_photo_critique", True, "2026-02-01", None),  # 舊 schema 允許重複有效同意
+            ("free text purpose", False, "2026-03-01", "2026-03-02"),  # 舊 schema 允許任意值
+        ):
+            conn.execute(
+                text(
+                    "INSERT INTO consent_records "
+                    "(user_id, purpose, policy_version, granted, recorded_at, withdrawn_at) "
+                    "VALUES (:u, :p, 'v0', :g, :r, :w)"
+                ),
+                {"u": user_id, "p": purpose, "g": granted, "r": recorded, "w": withdrawn},
+            )
+
+    command.upgrade(cfg, "0003")
+    expected_ref = hmac.new(
+        LOCAL_DEV_CONSENT_SUBJECT_KEY.encode(), b"oidc|legacy", hashlib.sha256
+    ).hexdigest()
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT purpose, source, subject_ref, withdrawn_at IS NULL AS active "
+                "FROM consent_records ORDER BY recorded_at"
+            )
+        ).all()
+    assert [(r.purpose, r.source, r.subject_ref) for r in rows] == [
+        ("cloud_photo_critique", "legacy", expected_ref),
+        ("cloud_photo_critique", "legacy", expected_ref),
+        ("free text purpose", "legacy", expected_ref),
+    ]
+    # 較舊的重複同意被撤回，只留最新一筆有效。
+    assert [r.active for r in rows] == [False, True, False]
+
+    # 刪除使用者：同意紀錄留下（user_id 為 NULL），不再連帶刪除。
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM users WHERE id = :u"), {"u": user_id})
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM consent_records WHERE user_id IS NULL")
+            ).scalar_one()
+            == 3
+        )
+
+    # downgrade 回 0002：帳號已刪除的紀錄無法放回 NOT NULL 的 user_id，會被移除。
+    command.downgrade(cfg, "0002")
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM consent_records")).scalar_one() == 0

@@ -109,6 +109,74 @@ void main() {
     expect(json.keys, isNot(contains('keypoints')));
   });
 
+  test('recordConsent：POST /consents，body 含條款語系與雜湊、不送時間', () async {
+    status = 201;
+    responseBody = '{}';
+    await client.recordConsent(
+      ConsentSubmission(
+        purpose: 'cloud_photo_critique',
+        granted: true,
+        policyVersion: '2026-12-25',
+        policyLocale: 'zh-Hant-TW',
+        policyTextSha256: 'a' * 64,
+        source: 'android',
+        appVersion: '0.1.0+1',
+      ),
+    );
+    final request = requests.single;
+    expect(request.method, 'POST');
+    expect(request.path, '/api/v1/consents');
+    expect(jsonDecode(request.body), {
+      'purpose': 'cloud_photo_critique',
+      'granted': true,
+      'policy_version': '2026-12-25',
+      'policy_locale': 'zh-Hant-TW',
+      'policy_text_sha256': 'a' * 64,
+      'source': 'android',
+      'app_version': '0.1.0+1',
+    });
+  });
+
+  test('recordConsent：沒有 app 版本時不送這個欄位', () async {
+    status = 201;
+    responseBody = '{}';
+    await client.recordConsent(
+      ConsentSubmission(
+        purpose: 'cloud_photo_critique',
+        granted: false,
+        policyVersion: 'v1',
+        policyLocale: 'en',
+        policyTextSha256: 'b' * 64,
+        source: 'ios',
+      ),
+    );
+    final json = jsonDecode(requests.single.body) as Map<String, Object?>;
+    expect(json.containsKey('app_version'), isFalse);
+  });
+
+  test('withdrawConsent 與 deleteAccount 的路徑與方法', () async {
+    status = 200;
+    responseBody = '{}';
+    await client.withdrawConsent('cloud_photo_critique');
+    status = 204;
+    responseBody = '';
+    await client.deleteAccount();
+    expect(requests.map((r) => '${r.method} ${r.path}'), [
+      'POST /api/v1/consents/cloud_photo_critique/withdraw',
+      'DELETE /api/v1/me',
+    ]);
+    expect(requests.every((r) => r.auth == 'Bearer fake-token'), isTrue);
+  });
+
+  test('deleteAccount 失敗時丟 ApiException', () async {
+    status = 503;
+    responseBody = '{"error":{"code":"not_ready"}}';
+    await expectLater(
+      client.deleteAccount(),
+      throwsA(isA<ApiException>().having((e) => e.statusCode, 'code', 503)),
+    );
+  });
+
   test('非 2xx 轉成 ApiException，訊息只有錯誤碼', () async {
     status = 422;
     responseBody = '{"error":{"code":"validation_error","message":"含個資的訊息"}}';

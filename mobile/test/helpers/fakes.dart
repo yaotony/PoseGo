@@ -1,8 +1,10 @@
+import 'package:posego/core/api/posego_api_client.dart';
 import 'package:posego/core/auth/auth_session.dart';
 import 'package:posego/core/camera/camera_lens.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/camera/camera_service.dart';
 import 'package:posego/core/collection/pose_collection_store.dart';
+import 'package:posego/core/consent/consent_store.dart';
 import 'package:posego/core/di/app_services.dart';
 import 'package:posego/core/pose/pose_estimator.dart';
 import 'package:posego/core/sync/capture_session_recorder.dart';
@@ -47,6 +49,8 @@ AppServices fakeServices({
   PoseCollectionStore? poseCollection,
   AuthSession? auth,
   CaptureSessionRecorder? captureSessions,
+  ConsentStore? consent,
+  PoseGoApiClient? apiClient,
 }) => AppServices(
   camera: camera ?? StubCameraService(),
   poseEstimator: StubPoseEstimator(),
@@ -54,6 +58,8 @@ AppServices fakeServices({
   poseCollection: poseCollection ?? InMemoryPoseCollectionStore(),
   auth: auth,
   captureSessions: captureSessions,
+  consent: consent,
+  apiClient: apiClient,
 );
 
 /// 記錄開關相機次數、可切換鏡頭的假相機（以 stub 為基礎）。

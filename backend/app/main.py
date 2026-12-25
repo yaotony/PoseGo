@@ -5,7 +5,7 @@ from app.errors import register_exception_handlers
 from app.logging_config import configure_logging
 from app.middleware import RequestContextMiddleware
 from app.openapi_security import install_openapi_security
-from app.routers import favorites, meta, operations, sessions
+from app.routers import account, consents, favorites, meta, operations, sessions
 from app.settings import get_settings
 
 
@@ -25,6 +25,8 @@ def create_app() -> FastAPI:
     application.include_router(meta.router, prefix=settings.api_v1_prefix)
     application.include_router(favorites.router, prefix=settings.api_v1_prefix)
     application.include_router(sessions.router, prefix=settings.api_v1_prefix)
+    application.include_router(consents.router, prefix=settings.api_v1_prefix)
+    application.include_router(account.router, prefix=settings.api_v1_prefix)
     install_openapi_security(application)
     return application
 

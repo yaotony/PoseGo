@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../about/about_info.dart';
 import '../accessibility/accessibility_settings.dart';
 import '../accessibility/capture_feedback.dart';
+import '../account/account_service.dart';
+import '../api/posego_api_client.dart';
 import '../auth/auth_session.dart';
 import '../camera/camera_permission.dart';
 import '../camera/camera_service.dart';
@@ -32,6 +34,7 @@ class AppServices {
     PoseCollectionStore? poseCollection,
     AuthSession? auth,
     CaptureSessionRecorder? captureSessions,
+    PoseGoApiClient? apiClient,
   }) : captureOnboarding =
            captureOnboarding ?? InMemoryCaptureOnboardingStore(),
        consent = consent ?? liveCoach?.consent ?? InMemoryConsentStore(),
@@ -45,19 +48,32 @@ class AppServices {
       settings: this.accessibility,
       speaker: voiceSpeaker ?? const SilentVoiceSpeaker(),
     );
+    account = AccountService(
+      auth: this.auth,
+      client: apiClient,
+      eraseLocalData: _eraseLocalData,
+    );
+  }
+
+  /// 刪除帳號時清掉的本機資料：同意紀錄、收藏與最近開啟。未送出的拍攝紀錄在登出時清掉
+  /// （`QueuedCaptureSessionRecorder`）。無障礙與拍攝教學是這支手機的設定，保留。
+  Future<void> _eraseLocalData() async {
+    consent.clear();
+    poseCollection.clear();
   }
 
   /// App 使用的組合：相機走 camera 套件，權限走 permission_handler，
   /// 姿勢辨識走裝置端 MediaPipe（畫面取自同一個相機的 image stream）。
   ///
   /// [consent]、[accessibility]、[poseCollection]、[auth]、[captureSessions]
-  /// 由 `main.dart` 傳入本機持久化或會同步的實作。
+  /// 由 `main.dart` 傳入本機持久化或會同步的實作；[apiClient] 只在設定了 API 位址時才有。
   factory AppServices.shell({
     ConsentStore? consent,
     AccessibilitySettings? accessibility,
     PoseCollectionStore? poseCollection,
     AuthSession? auth,
     CaptureSessionRecorder? captureSessions,
+    PoseGoApiClient? apiClient,
   }) {
     const permission = PermissionHandlerCameraGateway();
     final camera = PluginCameraService(permission: permission);
@@ -70,6 +86,7 @@ class AppServices {
       poseCollection: poseCollection,
       auth: auth,
       captureSessions: captureSessions,
+      apiClient: apiClient,
     );
   }
 
@@ -80,7 +97,8 @@ class AppServices {
   /// 是否走完過腳架拍攝 onboarding。
   final CaptureOnboardingStore captureOnboarding;
 
-  /// 同意狀態（裝置端姿勢辨識、雲端照片分析）。#40 接 API 時換成會同步到伺服器的實作。
+  /// 同意狀態（裝置端姿勢辨識、雲端照片分析）。設定了 API 位址時是 `SyncedConsentStore`
+  /// （登入後把雲端用途的同意與撤回寫到伺服器）。
   final ConsentStore consent;
 
   /// 即時姿勢教練的開關，即「裝置端姿勢辨識」的同意（撤回時不建立 MediaPipe task）。
@@ -103,6 +121,9 @@ class AppServices {
 
   /// 拍攝結束時記錄這次拍攝；上傳失敗不影響拍攝，之後補送。
   final CaptureSessionRecorder captureSessions;
+
+  /// 刪除帳號（伺服器與本機資料）。
+  late final AccountService account;
 }
 
 /// 把 [AppServices] 提供給子樹。

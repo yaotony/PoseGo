@@ -206,6 +206,14 @@ class SyncedPoseCollectionStore extends ChangeNotifier
     Set<String> remove = const {},
   }) => _local.applyRemoteFavorites(addToFront: addToFront, remove: remove);
 
+  /// 清除本機收藏與上次同步的狀態（刪除帳號時用），不會刪除伺服器上的收藏。
+  @override
+  void clear() {
+    _base = {};
+    unawaited(_persist());
+    _local.clear();
+  }
+
   @override
   void dispose() {
     _local.removeListener(notifyListeners);

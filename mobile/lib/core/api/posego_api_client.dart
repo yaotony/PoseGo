@@ -37,9 +37,45 @@ class RemoteFavorite {
   final DateTime createdAt;
 }
 
-/// 收藏與拍攝 session 的 API（`/api/v1/favorites`、`/api/v1/sessions`）。
+/// 寫到伺服器的一次同意或明確拒絕（`POST /api/v1/consents`）。
 ///
-/// 這是 #39 需要的最小集合；姿勢與推薦 API 的 client 在 #34，合併時再統一。
+/// 時間不送：伺服器以收到的時間為準（THREAT_MODEL §6.2）。
+class ConsentSubmission {
+  const ConsentSubmission({
+    required this.purpose,
+    required this.granted,
+    required this.policyVersion,
+    required this.policyLocale,
+    required this.policyTextSha256,
+    required this.source,
+    this.appVersion,
+  });
+
+  /// 用途代碼，例如 `cloud_photo_critique`。
+  final String purpose;
+  final bool granted;
+  final String policyVersion;
+  final String policyLocale;
+  final String policyTextSha256;
+
+  /// `ios`、`android` 或 `web`。
+  final String source;
+  final String? appVersion;
+
+  Map<String, Object?> toJson() => {
+    'purpose': purpose,
+    'granted': granted,
+    'policy_version': policyVersion,
+    'policy_locale': policyLocale,
+    'policy_text_sha256': policyTextSha256,
+    'source': source,
+    'app_version': ?appVersion,
+  };
+}
+
+/// 收藏、拍攝 session、同意與帳號的 API（`/api/v1/favorites`、`/sessions`、`/consents`、`/me`）。
+///
+/// 姿勢與推薦 API 的 client 在 #34，合併時再統一。
 abstract class PoseGoApiClient {
   Future<List<RemoteFavorite>> listFavorites();
 
@@ -51,4 +87,13 @@ abstract class PoseGoApiClient {
 
   /// 上傳 session metadata。同一個 clientSessionId 重送是安全的。
   Future<void> createSession(CaptureSessionRecord record);
+
+  /// 寫入一次同意或明確拒絕。同一政策版本重送是安全的（伺服器不重複記錄）。
+  Future<void> recordConsent(ConsentSubmission submission);
+
+  /// 撤回該用途的有效同意。沒有有效同意時伺服器不做事，重送是安全的。
+  Future<void> withdrawConsent(String purpose);
+
+  /// 刪除目前登入的帳號與伺服器上的資料（`DELETE /api/v1/me`）。
+  Future<void> deleteAccount();
 }

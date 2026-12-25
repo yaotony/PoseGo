@@ -154,5 +154,20 @@
   "favoriteAdd": "Add to favorites",
   "favoriteRemove": "Remove from favorites",
   "favoritesEmptyAction": "Browse poses",
-  "homeRecentTitle": "Recently viewed"
+  "homeRecentTitle": "Recently viewed",
+  "meSectionAccount": "Account",
+  "meDeleteAccount": "Delete account",
+  "meDeleteAccountValue": "Deletes your favorites, capture history and consent status on the server, and clears the data on this phone",
+  "meDeleteAccountLocalValue": "You are not signed in, so only the favorites, recently viewed poses and consent settings on this phone are cleared",
+  "meDeleteAccountTitle": "Delete your account?",
+  "meDeleteAccountBody": "Your favorites, capture history and preferences on the server will be deleted and all consents withdrawn. You will be signed out, and the favorites, recently viewed poses and consent settings on this phone will be cleared.\n\nConsent and withdrawal records are kept only in a form that cannot identify you, as legal evidence.",
+  "meDeleteAccountLocalBody": "You are not signed in, so the server has no data about you. The favorites, recently viewed poses and consent settings on this phone will be cleared, as if the app were freshly installed.",
+  "meDeleteAccountContinue": "Continue",
+  "meCancel": "Cancel",
+  "meDeleteAccountConfirmTitle": "Are you sure?",
+  "meDeleteAccountConfirmBody": "This cannot be undone.",
+  "meDeleteAccountConfirm": "Delete permanently",
+  "meDeleteAccountDone": "Your account has been deleted and the data on this phone cleared",
+  "meDeleteAccountLocalDone": "The data on this phone has been cleared",
+  "meDeleteAccountFailed": "Deletion failed and nothing was removed. Check your connection and try again"
 }

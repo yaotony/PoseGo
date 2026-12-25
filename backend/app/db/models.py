@@ -388,13 +388,61 @@ class AiUsageLog(Base):
     created_at: Mapped[datetime] = _now_column()
 
 
+CONSENT_PURPOSES = ("cloud_photo_critique", "cloud_scene_analysis", "product_improvement")
+CONSENT_SOURCES = ("ios", "android", "web", "legacy")
+
+
+def _in_list(column: str, values: tuple[str, ...]) -> str:
+    return f"{column} IN ({', '.join(repr(v) for v in values)})"
+
+
 class ConsentRecord(Base):
+    """一筆同意紀錄代表一次決定；同意期間是 [recorded_at, withdrawn_at)（THREAT_MODEL §6.2）。
+
+    只新增：資料庫 trigger（migration 0003）擋下 DELETE，以及 withdrawn_at、
+    user_id（帳號刪除時 SET NULL）以外的 UPDATE；withdrawn_at 只能設定一次。
+    `source = 'legacy'` 只用於 0003 之前寫入、缺少條款語系與雜湊的舊紀錄。
+    """
+
     __tablename__ = "consent_records"
+    __table_args__ = (
+        # 0003 之前的舊紀錄（source = 'legacy'）原樣保留作為舉證，不套用新規則。
+        CheckConstraint(
+            f"source = 'legacy' OR {_in_list('purpose', CONSENT_PURPOSES)}",
+            name="consent_records_purpose_check",
+        ),
+        CheckConstraint(_in_list("source", CONSENT_SOURCES), name="consent_records_source_check"),
+        CheckConstraint(
+            "source = 'legacy' OR withdrawn_at IS NULL OR granted",
+            name="consent_records_withdrawn_check",
+        ),
+        CheckConstraint(
+            "source = 'legacy' OR withdrawn_at IS NULL OR withdrawn_at >= recorded_at",
+            name="consent_records_withdrawn_after_check",
+        ),
+        CheckConstraint(
+            "source = 'legacy' OR (policy_locale IS NOT NULL AND policy_text_sha256 IS NOT NULL)",
+            name="consent_records_policy_evidence_check",
+        ),
+        CheckConstraint(
+            "policy_text_sha256 IS NULL OR policy_text_sha256 ~ '^[0-9a-f]{64}$'",
+            name="consent_records_policy_text_sha256_check",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    user_id: Mapped[uuid.UUID] = _fk("users.id", "CASCADE", nullable=False)
+    # 帳號刪除後設為 NULL；之後只能以 subject_ref 對應（THREAT_MODEL §6.2、§9 Q2）。
+    user_id: Mapped[uuid.UUID | None] = _fk("users.id", "SET NULL", nullable=True)
+    # HMAC-SHA256(CONSENT_SUBJECT_KEY, users.auth_subject) 的十六進位字串。
+    subject_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    # 0001 是 VARCHAR(80)；新用途代碼都在 40 字元內，為了不截斷舊紀錄維持 80。
     purpose: Mapped[str] = mapped_column(String(80), nullable=False)
     policy_version: Mapped[str] = mapped_column(String(40), nullable=False)
+    policy_locale: Mapped[str | None] = mapped_column(String(12))
+    policy_text_sha256: Mapped[str | None] = mapped_column(String(64))
+    source: Mapped[str] = mapped_column(String(20), nullable=False)
+    app_version: Mapped[str | None] = mapped_column(String(40))
+    request_id: Mapped[str | None] = mapped_column(String(128))
     granted: Mapped[bool] = mapped_column(Boolean, nullable=False)
     recorded_at: Mapped[datetime] = _now_column()
     withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -409,3 +457,20 @@ Index("idx_sessions_user_started", CaptureSession.user_id, CaptureSession.starte
 Index("idx_photo_records_session", PhotoRecord.session_id)
 Index("idx_ai_usage_user_created", AiUsageLog.user_id, AiUsageLog.created_at.desc())
 Index("idx_recommendations_created", Recommendation.created_at.desc())
+Index(
+    "idx_consent_records_user_purpose_recorded",
+    ConsentRecord.user_id,
+    ConsentRecord.purpose,
+    ConsentRecord.recorded_at.desc(),
+)
+Index("idx_consent_records_subject_ref", ConsentRecord.subject_ref)
+# 同一使用者、同一用途最多一筆有效同意。
+Index(
+    "uq_consent_records_active_grant",
+    ConsentRecord.user_id,
+    ConsentRecord.purpose,
+    unique=True,
+    postgresql_where=text("granted AND withdrawn_at IS NULL"),
+)
+# 保存期限清除（app/retention.py）以 started_at 掃描。
+Index("idx_sessions_started", CaptureSession.started_at)
