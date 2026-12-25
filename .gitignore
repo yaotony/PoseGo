@@ -6,3 +6,54 @@ __pycache__/
 *.pyc
 .venv/
 .scratch/
+
+# 憑證與金鑰
+*.pem
+*.p12
+*.jks
+*.keystore
+*.key
+*.mobileprovision
+
+# 照片與使用者媒體（不得進版控）
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.heif
+*.webp
+*.mp4
+*.mov
+uploads/
+media/
+user_media/
+# 例外：既有文件與資產中的示範圖
+!assets/**
+!docs/**
+!.impeccable/**
+!PRODUCT.md
+
+# Python
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+**/build/
+**/ios/Pods/
+**/ios/.symlinks/
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+.fvm/flutter_sdk

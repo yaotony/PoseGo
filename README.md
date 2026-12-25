@@ -15,42 +15,55 @@ PoseGo is a cross-platform AI photo-pose coach. This repository starter captures
 posego/
 ├── AGENTS.md
 ├── README.md
+├── PRODUCT.md
+├── PHASE0_AGENT_PROMPT.md
 ├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
+├── .github/
+│   ├── CODEOWNERS
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── ISSUE_TEMPLATE/
+│       ├── bug.md
+│       ├── feature.md
+│       └── config.yml
+├── assets/                     # 姿勢示範圖
 ├── docs/
 │   ├── PRODUCT_SPEC.md
 │   ├── TECHNICAL_DECISIONS.md
 │   ├── DATA_PRIVACY_SECURITY.md
 │   ├── PHASE0_PLAN.md
-│   └── API_CONVENTIONS.md
+│   ├── API_CONVENTIONS.md
+│   ├── CONTRIBUTING.md         # Conventional Commits 與 SemVer
+│   └── agents/
 ├── database/
 │   └── 001_initial_schema.sql
 ├── openapi/
 │   └── openapi.yaml
-├── backend/
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   └── app/
-│       ├── __init__.py
-│       └── main.py
-└── .github/
-    └── workflows/
-        └── backend-ci.yml
+└── backend/
+    ├── Dockerfile
+    ├── requirements.txt
+    └── app/
+        ├── __init__.py
+        └── main.py
 ```
+
+CI workflow（`.github/workflows/`）尚未建立，由後續 issue 補上。
 
 ## Local development
 
-1. Copy `.env.example` to `.env`; replace all development secrets.
-2. Start infrastructure and API:
+1. 複製環境變數範本：`cp .env.example .env`。範本中的 `POSTGRES_PASSWORD` 只供本機開發，不得用於正式環境；`.env` 已被 `.gitignore` 排除，請勿 commit。
+2. 啟動資料庫、Redis 與 API：
 
    ```bash
    docker compose up --build
    ```
 
-3. API health: `http://localhost:8000/health`
-4. OpenAPI docs: `http://localhost:8000/docs`
-5. Stop: `docker compose down`
+3. API health：`http://localhost:8000/health`（應回 200）
+4. OpenAPI docs：`http://localhost:8000/docs`
+5. 停止：`docker compose down`（加 `-v` 會一併刪除資料卷）
+
+貢獻方式、commit 格式與版本策略見 [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)。
 
 The database schema is provided as a reviewed baseline. For Phase 0, use a migration tool (Alembic) in the actual backend; do not rely on manually re-running the SQL in production.
 
