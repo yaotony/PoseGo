@@ -39,7 +39,7 @@
 | Gradle | 9.3.1 | |
 | JDK | Temurin 17.0.18 | Flutter 設定的 JDK（`flutter config --jdk-dir`） |
 
-本機 `flutter doctor` 顯示「Some Android licenses not accepted」，不影響下列建置。CI 尚未建立（由後續 issue 補上），Android 與 iOS 建置目前只有本機結果。
+本機 `flutter doctor` 顯示「Some Android licenses not accepted」，不影響下列建置。CI 見 `.github/workflows/mobile-ci.yml`（Flutter 版本須與 `mobile/.fvmrc` 一致）；下列為本機結果。
 
 ## 實測結果（2026-12-25，本機）
 

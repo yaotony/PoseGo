@@ -59,9 +59,11 @@ posego/
 
 ## CI
 
-後端 CI 在 `.github/workflows/`，所有 action 都以完整 commit SHA pin（後面註解版本號），不使用任何正式環境 secret。
+CI 在 `.github/workflows/`，所有 action 都以完整 commit SHA pin（後面註解版本號），不使用任何正式環境 secret。
 
-`backend-ci.yml`（pull request 與 push 到 main；只在 `backend/`、`openapi/`、`Makefile`、`redocly.yaml` 或此 workflow 有變動時觸發）：
+### 後端：`backend-ci.yml`
+
+pull request 與 push 到 main；只在 `backend/`、`openapi/`、`Makefile`、`redocly.yaml` 或此 workflow 有變動時觸發。
 
 | Job | 內容 |
 | --- | --- |
@@ -75,6 +77,18 @@ posego/
 
 - `dependency-review`：`actions/dependency-review-action` 檢查 PR 帶入的依賴變更（僅 pull request）。
 - `secret-scan`：gitleaks 掃描完整 git 歷史。
+
+### Mobile：`mobile-ci.yml`
+
+pull request 與 push 到 main；只在 `mobile/` 或此 workflow 有變動時觸發。Flutter 版本須與 `mobile/.fvmrc` 一致（每個 job 會檢查）。
+
+| Job | 內容 |
+| --- | --- |
+| `analyze-test` | `dart format --set-exit-if-changed`、`flutter analyze --fatal-infos --fatal-warnings`、`flutter test` |
+| `build-android` | Temurin 17、`flutter build apk --debug`，上傳 debug APK artifact |
+| `build-ios` | macos-15、`flutter build ios --no-codesign --debug` |
+
+細節見 `mobile/README.md` 的 CI 段落。
 
 本機重現請見下方「Local development」的品質檢查指令。
 
@@ -165,7 +179,7 @@ App 原始碼在 `mobile/`（package `posego`，iOS bundle id 與 Android applic
 - 主題：集中在 `mobile/lib/app/theme/`，品牌色票用 `PoseGoPalette`（ThemeExtension），目前是中性灰階，視覺方向由 #2 套用。
 - 相機與姿勢辨識：畫面只依賴 `CameraService` 與 `PoseEstimator` 兩個抽象介面，app shell 只注入 stub，尚未接 camera 套件與 MediaPipe。
 - iOS 外掛以 Swift Package Manager 整合（沒有 Podfile）。permission_handler 會依 `Info.plist` 的 `NSCameraUsageDescription` 自動啟用相機權限；若從 Xcode.app 直接建置，需設定環境變數 `PERMISSION_HANDLER_INFO_PLIST` 指向 `mobile/ios/Runner/Info.plist`（見 permission_handler_apple 的 Package.swift 說明）。
-- Android：本機以 Homebrew 的 Android command line tools 建置成功；CI 尚未建立，CI 上的 Android／iOS 建置待後續 issue 驗證。Release APK 目前仍用 debug 簽章，正式簽章屬部署工作。
+- Android：本機以 Homebrew 的 Android command line tools 建置成功；CI 的 `build-android`（debug APK）與 `build-ios`（`--no-codesign`）見 `.github/workflows/mobile-ci.yml`。Release APK 目前仍用 debug 簽章，正式簽章屬部署工作。
 
 ## Version policy
 
