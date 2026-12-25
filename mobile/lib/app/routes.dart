@@ -6,6 +6,7 @@ abstract final class Routes {
   static const captureOnboarding = '/capture/onboarding';
   static const capturePermission = '/capture/permission';
   static const captureSession = '/capture/session';
+  static const captureReview = '/capture/review';
   static const favorites = '/favorites';
   static const me = '/me';
 

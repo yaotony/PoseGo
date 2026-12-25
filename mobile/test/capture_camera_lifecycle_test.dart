@@ -176,13 +176,14 @@ void main() {
       expect(find.text('相機還沒準備好，請稍候再按一次。'), findsOneWidget);
     });
 
-    testWidgets('拍到照片時提示只存在手機上', (tester) async {
+    testWidgets('拍到照片後進入檢視頁，說明照片只存在手機上', (tester) async {
       camera = RecordingCameraService(photoPath: '/tmp/photo.jpg');
       await pumpAt(tester, Routes.captureSession);
 
       await tester.tap(find.byKey(CaptureSessionKeys.shutter));
-      await tester.pump();
-      expect(find.text('已拍下 1 張，照片只存在這支手機上。'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);
+      expect(find.text('照片只存在這支手機的 App 私有目錄，不會自動上傳。'), findsOneWidget);
     });
 
     testWidgets('翻轉鏡頭切換前後鏡頭', (tester) async {

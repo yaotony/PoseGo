@@ -1,18 +1,96 @@
 import 'package:flutter/material.dart';
 
 import '../../app/screen_keys.dart';
+import '../../core/capture/photo_store.dart';
+import '../../core/di/app_services.dart';
 import '../../l10n/app_localizations.dart';
 
 /// App 版本，與 pubspec.yaml 的 version 同步更新。
 const appVersionLabel = '0.1.0';
 
-/// 我的：語言、隱私、版本等設定的骨架。
-class MeScreen extends StatelessWidget {
+/// 我的頁元件的 key，測試用。
+abstract final class MeKeys {
+  static const clearPhotos = Key('me.clearPhotos');
+  static const clearConfirm = Key('me.clearConfirm');
+  static const clearCancel = Key('me.clearCancel');
+}
+
+/// 我的：語言、隱私、本機照片、版本等設定。
+class MeScreen extends StatefulWidget {
   const MeScreen({super.key});
+
+  @override
+  State<MeScreen> createState() => _MeScreenState();
+}
+
+class _MeScreenState extends State<MeScreen> {
+  late PhotoStore _store;
+  int? _photoCount;
+  bool _wasActive = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _store = AppServicesScope.of(context).photoStore;
+    // 分頁切回來（TickerMode 重新啟用）時重新數照片，拍完回到這頁才會是最新張數。
+    final active = TickerMode.valuesOf(context).enabled;
+    if (active && !_wasActive) _refreshCount();
+    _wasActive = active;
+  }
+
+  Future<void> _refreshCount() async {
+    int count;
+    try {
+      count = await _store.count();
+    } catch (_) {
+      count = 0;
+    }
+    if (mounted) setState(() => _photoCount = count);
+  }
+
+  Future<void> _clearPhotos() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final count = _photoCount ?? 0;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.meClearPhotosTitle),
+        content: Text(l10n.meClearPhotosBody(count)),
+        actions: [
+          TextButton(
+            key: MeKeys.clearCancel,
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            key: MeKeys.clearConfirm,
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.meClearPhotosConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    int removed;
+    try {
+      removed = await _store.clearAll();
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.captureFailed)));
+      return;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.meClearPhotosDone(removed))));
+    await _refreshCount();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final count = _photoCount;
     return Scaffold(
       key: ScreenKeys.me,
       appBar: AppBar(title: Text(l10n.meTitle)),
@@ -27,6 +105,21 @@ class MeScreen extends StatelessWidget {
             leading: const Icon(Icons.lock_outline),
             title: Text(l10n.mePrivacy),
             subtitle: Text(l10n.mePrivacyValue),
+          ),
+          ListTile(
+            key: MeKeys.clearPhotos,
+            leading: const Icon(Icons.delete_sweep_outlined),
+            title: Text(l10n.meClearPhotos),
+            subtitle: count == null
+                ? null
+                : Text(
+                    count == 0
+                        ? l10n.meClearPhotosEmpty
+                        : l10n.meClearPhotosValue(count),
+                  ),
+            // 沒有照片時不需要清除；載入中也先停用，避免對話框顯示錯誤張數。
+            enabled: count != null && count > 0,
+            onTap: _clearPhotos,
           ),
           ListTile(
             leading: const Icon(Icons.info_outline),

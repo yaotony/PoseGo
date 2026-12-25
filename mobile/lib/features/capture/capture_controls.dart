@@ -1,0 +1,381 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../../app/theme/posego_palette.dart';
+import '../../app/theme/posego_tokens.dart';
+import '../../app/theme/posego_typography.dart';
+import '../../l10n/app_localizations.dart';
+import '../../shared/widgets/sticker_card.dart';
+import 'shutter_controller.dart';
+
+/// 拍攝控制元件的 key，測試用。
+abstract final class CaptureControlKeys {
+  static const timer = Key('capture.timer');
+  static const burst = Key('capture.burst');
+  static const flip = Key('capture.flip');
+  static const shutter = Key('capture.shutter');
+  static const startCountdown = Key('capture.startCountdown');
+  static const autoCountdown = Key('capture.autoCountdown');
+  static const countdownBig = Key('capture.countdownBig');
+  static const cancelCountdown = Key('capture.cancelCountdown');
+  static const shooting = Key('capture.shooting');
+}
+
+/// 底部白色控制列：倒數秒數、連拍張數、翻轉鏡頭、快門、開始倒數、穩定後自動倒數。
+///
+/// 狀態都來自 [controller]；倒數中秒數與張數鎖定，快門永遠可按。
+class CaptureControlBar extends StatelessWidget {
+  const CaptureControlBar({
+    super.key,
+    required this.controller,
+    required this.onShutter,
+    required this.onStartCountdown,
+    required this.onFlip,
+    required this.autoCountdown,
+    required this.onAutoCountdownChanged,
+  });
+
+  final ShutterController controller;
+  final VoidCallback onShutter;
+  final VoidCallback onStartCountdown;
+  final VoidCallback onFlip;
+  final bool autoCountdown;
+  final ValueChanged<bool> onAutoCountdownChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final p = context.palette;
+    final bottom = math.max(
+      MediaQuery.viewPaddingOf(context).bottom - 16,
+      PoseGoSpace.floatInset,
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        PoseGoSpace.floatInset,
+        0,
+        PoseGoSpace.floatInset,
+        bottom,
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.stickerEdge,
+          borderRadius: BorderRadius.circular(PoseGoRadius.controlBar),
+          boxShadow: PoseGoShadow.floating(p.ink),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PoseGoSpace.lg,
+            PoseGoSpace.md,
+            PoseGoSpace.lg,
+            PoseGoSpace.md,
+          ),
+          child: ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) {
+              final locked = controller.phase != ShutterPhase.idle;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _SegmentRow(
+                    label: l10n.captureCountdownLabel,
+                    semanticLabel: l10n.captureTimerLabel,
+                    child: SegmentedButton<int>(
+                      key: CaptureControlKeys.timer,
+                      showSelectedIcon: false,
+                      segments: [
+                        for (final s in ShutterController.secondsOptions)
+                          ButtonSegment(
+                            value: s,
+                            label: Text(l10n.captureTimerSeconds(s)),
+                          ),
+                      ],
+                      selected: {controller.seconds},
+                      onSelectionChanged: locked
+                          ? null
+                          : (selection) =>
+                                controller.seconds = selection.single,
+                    ),
+                  ),
+                  const SizedBox(height: PoseGoSpace.sm),
+                  _SegmentRow(
+                    label: l10n.captureBurstLabel,
+                    semanticLabel: l10n.captureBurstSemantics,
+                    child: SegmentedButton<int>(
+                      key: CaptureControlKeys.burst,
+                      showSelectedIcon: false,
+                      segments: [
+                        for (final n in ShutterController.burstOptions)
+                          ButtonSegment(
+                            value: n,
+                            label: Text(l10n.captureBurstCount(n)),
+                          ),
+                      ],
+                      selected: {controller.burst},
+                      onSelectionChanged: locked
+                          ? null
+                          : (selection) => controller.burst = selection.single,
+                    ),
+                  ),
+                  const SizedBox(height: PoseGoSpace.sm),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: IconButton(
+                            key: CaptureControlKeys.flip,
+                            tooltip: l10n.captureFlipCamera,
+                            onPressed: locked ? null : onFlip,
+                            style: IconButton.styleFrom(
+                              backgroundColor: p.mutedSurface,
+                              minimumSize: const Size.square(52),
+                            ),
+                            icon: const Icon(Icons.cameraswitch_outlined),
+                          ),
+                        ),
+                      ),
+                      _ShutterButton(onPressed: onShutter),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: FilledButton.icon(
+                            key: CaptureControlKeys.startCountdown,
+                            onPressed: locked ? null : onStartCountdown,
+                            icon: const Icon(Icons.timer_outlined),
+                            label: Text(l10n.captureStartCountdown),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  _AutoCountdownToggle(
+                    value: autoCountdown,
+                    onChanged: onAutoCountdownChanged,
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 列首文字加分段按鈕。
+class _SegmentRow extends StatelessWidget {
+  const _SegmentRow({
+    required this.label,
+    required this.semanticLabel,
+    required this.child,
+  });
+
+  final String label;
+  final String semanticLabel;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 36,
+          child: ExcludeSemantics(
+            child: Text(label, style: Theme.of(context).textTheme.labelMedium),
+          ),
+        ),
+        Expanded(
+          child: Semantics(label: semanticLabel, child: child),
+        ),
+      ],
+    );
+  }
+}
+
+/// 紅色圓形快門：白色內圈、墨色外框。手動快門永遠可用。
+class _ShutterButton extends StatelessWidget {
+  const _ShutterButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final p = context.palette;
+    return Semantics(
+      button: true,
+      label: l10n.captureShutterSemantics,
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: Container(
+        key: CaptureControlKeys.shutter,
+        width: 82,
+        height: 82,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(color: p.ink, shape: BoxShape.circle),
+        child: Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: p.stickerEdge,
+            shape: BoxShape.circle,
+          ),
+          child: Material(
+            color: p.primaryAction,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onPressed,
+              child: Center(
+                child: Text(
+                  l10n.captureShutter,
+                  style: Theme.of(context).textTheme.titleMedium!
+                      .copyWith(color: p.onPrimaryAction),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AutoCountdownToggle extends StatelessWidget {
+  const _AutoCountdownToggle({required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return MergeSemantics(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            l10n.captureAutoCountdown,
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          const SizedBox(width: PoseGoSpace.sm),
+          // 縮小點擊區讓整條控制列在矮螢幕也放得下；開關本身維持標準大小。
+          Switch(
+            key: CaptureControlKeys.autoCountdown,
+            value: value,
+            onChanged: onChanged,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 倒數與連拍進行中蓋在預覽上的畫面。
+///
+/// 倒數中：畫面中央黃色大圓貼紙（黃色＝現在這一步）顯示剩餘秒數，下方墨色「取消倒數」
+/// 大按鈕；拍攝中：顯示「拍攝中 n/N」。閒置時不佔空間。
+class CountdownOverlay extends StatelessWidget {
+  const CountdownOverlay({
+    super.key,
+    required this.controller,
+    required this.onCancel,
+  });
+
+  final ShutterController controller;
+
+  /// 按下「取消倒數」。
+  final VoidCallback onCancel;
+
+  static const _size = 224.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        switch (controller.phase) {
+          case ShutterPhase.idle:
+            return const SizedBox.shrink();
+          case ShutterPhase.counting:
+            return _buildCounting(context);
+          case ShutterPhase.capturing:
+            return _buildShooting(context);
+        }
+      },
+    );
+  }
+
+  Widget _buildCounting(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final p = context.palette;
+    final seconds = controller.remaining;
+    return Align(
+      alignment: const Alignment(0, -0.3),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox.square(
+            dimension: _size,
+            child: StickerCard(
+              key: CaptureControlKeys.countdownBig,
+              fill: p.currentStep,
+              shape: BoxShape.circle,
+              angle: 6,
+              edgeWidth: PoseGoSticker.edgeCountdown,
+              padding: EdgeInsets.zero,
+              semanticLabel: l10n.captureCountdownBigSemantics(seconds),
+              child: Center(
+                child: Text(
+                  '$seconds',
+                  style: context.type.countdown.copyWith(
+                    fontSize: seconds >= 10 ? 112 : 136,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: PoseGoSpace.xl),
+          FilledButton.icon(
+            key: CaptureControlKeys.cancelCountdown,
+            onPressed: onCancel,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(200, 56),
+              textStyle: Theme.of(context).textTheme.titleMedium,
+            ),
+            icon: const Icon(Icons.close_rounded),
+            label: Text(l10n.captureCancelCountdown),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildShooting(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = l10n.captureShooting(
+      math.min(controller.shotsTaken + 1, controller.burst),
+      controller.burst,
+    );
+    return Align(
+      alignment: const Alignment(0, -0.3),
+      child: Semantics(
+        liveRegion: true,
+        child: StickerCard(
+          key: CaptureControlKeys.shooting,
+          angle: -2,
+          edgeWidth: PoseGoSticker.edgeSmall,
+          borderRadius: PoseGoRadius.stickerSmall,
+          elevation: StickerElevation.low,
+          padding: const EdgeInsets.symmetric(
+            horizontal: PoseGoSpace.lg,
+            vertical: PoseGoSpace.md,
+          ),
+          child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+        ),
+      ),
+    );
+  }
+}
