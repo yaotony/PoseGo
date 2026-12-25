@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:posego/app/app_router.dart';
 import 'package:posego/app/posego_app.dart';
 import 'package:posego/app/routes.dart';
+import 'package:posego/app/screen_keys.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/di/app_services.dart';
 import 'package:posego/core/pose/live_coach_settings.dart';
@@ -47,8 +48,9 @@ void main() {
 
   Future<void> expectShutterWorks(WidgetTester tester) async {
     await tester.tap(find.byKey(CaptureSessionKeys.shutter));
-    await tester.pump();
-    expect(find.text('已拍下 1 張，照片只存在這支手機上。'), findsOneWidget);
+    await tester.pumpAndSettle();
+    // 拍到照片後進檢視連拍頁（issue #30）。
+    expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);
   }
 
   Future<void> leave(WidgetTester tester) async {
