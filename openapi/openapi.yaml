@@ -1,0 +1,205 @@
+openapi: 3.1.0
+info:
+  title: PoseGo API
+  version: 0.1.0
+  description: Initial API contract for PoseGo.
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local development
+tags:
+  - name: Meta
+  - name: Poses
+  - name: Recommendations
+  - name: Favorites
+  - name: Capture
+paths:
+  /meta:
+    get:
+      tags: [Meta]
+      summary: API metadata
+      responses:
+        "200":
+          description: API metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  product: { type: string, example: PoseGo }
+                  api_version: { type: string, example: v1 }
+                required: [product, api_version]
+  /poses:
+    get:
+      tags: [Poses]
+      summary: List published poses
+      parameters:
+        - in: query
+          name: people_count
+          schema: { type: integer, minimum: 1, maximum: 50 }
+        - in: query
+          name: scene
+          schema: { type: string }
+        - in: query
+          name: style
+          schema: { type: string }
+        - in: query
+          name: difficulty
+          schema: { type: string, enum: [beginner, intermediate, advanced] }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: Pose list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/PoseSummary" }
+                  total: { type: integer }
+                required: [items, total]
+  /poses/{poseId}:
+    get:
+      tags: [Poses]
+      summary: Get pose details
+      parameters:
+        - in: path
+          name: poseId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Pose details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PoseDetail" }
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /recommendations:
+    post:
+      tags: [Recommendations]
+      summary: Recommend poses for a scene and group size
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecommendationRequest" }
+      responses:
+        "200":
+          description: Ranked pose recommendations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/PoseSummary" }
+                  explanation: { type: string }
+                required: [items]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /favorites:
+    get:
+      tags: [Favorites]
+      security: [{ bearerAuth: [] }]
+      summary: List current user's favorites
+      responses:
+        "200":
+          description: Favorite poses
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PoseSummary" }
+    post:
+      tags: [Favorites]
+      security: [{ bearerAuth: [] }]
+      summary: Add a favorite pose
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pose_id: { type: string, format: uuid }
+              required: [pose_id]
+      responses:
+        "201": { description: Favorite created }
+        "409": { description: Already favorited }
+  /sessions:
+    post:
+      tags: [Capture]
+      security: [{ bearerAuth: [] }]
+      summary: Create a tripod capture session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scene: { type: string }
+                people_count: { type: integer, minimum: 1 }
+                style: { type: string }
+                pose_id: { type: string, format: uuid }
+                capture_mode: { type: string, enum: [tripod], default: tripod }
+              required: [people_count, capture_mode]
+      responses:
+        "201": { description: Session created }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    PoseSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        name: { type: string }
+        description: { type: string }
+        people_min: { type: integer }
+        people_max: { type: integer }
+        difficulty: { type: string }
+        thumbnail_url: { type: string, format: uri }
+      required: [id, slug, name, people_min, people_max, difficulty]
+    PoseDetail:
+      allOf:
+        - $ref: "#/components/schemas/PoseSummary"
+        - type: object
+          properties:
+            body_instructions: { type: object, additionalProperties: true }
+            camera_angle: { type: string }
+            tripod_friendly: { type: boolean }
+            safety_notes: { type: string }
+            assets:
+              type: array
+              items:
+                type: object
+                properties:
+                  asset_type: { type: string }
+                  url: { type: string, format: uri }
+                required: [asset_type, url]
+    RecommendationRequest:
+      type: object
+      properties:
+        people_count: { type: integer, minimum: 1, maximum: 50 }
+        scene: { type: string }
+        style: { type: string }
+        difficulty: { type: string, enum: [beginner, intermediate, advanced] }
+        tripod_friendly: { type: boolean, default: true }
+        limit: { type: integer, minimum: 1, maximum: 20, default: 5 }
+      required: [people_count, tripod_friendly]
+  responses:
+    NotFound:
+      description: Resource not found
+    Unauthorized:
+      description: Authentication required

@@ -1,0 +1,68 @@
+# PoseGo — Engineering Starter Pack
+
+PoseGo is a cross-platform AI photo-pose coach. This repository starter captures the confirmed decisions:
+- Product: **姿拍 PoseGo**（中文：姿拍；英文：PoseGo）
+- Platforms: **iOS + Android**
+- Primary capture mode: **tripod / self-timer**
+- Pose content: **hybrid** (licensed/original human demonstrations + AI-generated skeletal/diagram assets)
+- AI: **hybrid** (on-device pose estimation first; cloud AI for scene understanding, recommendations and optional photo critique)
+
+> This is a Phase 0 starter, not a production-ready application. Secrets, Apple/Google signing, billing provider setup, production object storage, legal review, and real model evaluation remain deployment tasks.
+
+## Repository layout
+
+```text
+posego/
+├── AGENTS.md
+├── README.md
+├── .env.example
+├── .gitignore
+├── docker-compose.yml
+├── docs/
+│   ├── PRODUCT_SPEC.md
+│   ├── TECHNICAL_DECISIONS.md
+│   ├── DATA_PRIVACY_SECURITY.md
+│   ├── PHASE0_PLAN.md
+│   └── API_CONVENTIONS.md
+├── database/
+│   └── 001_initial_schema.sql
+├── openapi/
+│   └── openapi.yaml
+├── backend/
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   └── app/
+│       ├── __init__.py
+│       └── main.py
+└── .github/
+    └── workflows/
+        └── backend-ci.yml
+```
+
+## Local development
+
+1. Copy `.env.example` to `.env`; replace all development secrets.
+2. Start infrastructure and API:
+
+   ```bash
+   docker compose up --build
+   ```
+
+3. API health: `http://localhost:8000/health`
+4. OpenAPI docs: `http://localhost:8000/docs`
+5. Stop: `docker compose down`
+
+The database schema is provided as a reviewed baseline. For Phase 0, use a migration tool (Alembic) in the actual backend; do not rely on manually re-running the SQL in production.
+
+## Version policy
+
+The compose file uses major-version-pinned service images (`postgres:17`, `redis:7.4`) and the backend uses Python 3.12. Before production, pin container images by immutable digest, lock Python dependencies with hashes, pin Flutter through FVM, and pin GitHub Actions to full commit SHAs. Upgrade through pull requests and CI, not floating production tags.
+
+## Important engineering constraints
+
+- Camera frames and live pose landmarks stay on-device by default.
+- No original photo is uploaded unless the user explicitly initiates an upload and consents.
+- Never use user photos for model training by default.
+- Pose similarity is coaching feedback, not a beauty score or a guarantee of a good photograph.
+- Group mode, occlusion handling, and 3D pose interpretation require dedicated device testing.
+- Use original, commissioned, or properly licensed pose photography. Do not scrape marketplace/product-card images.
