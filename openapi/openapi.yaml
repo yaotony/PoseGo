@@ -2,34 +2,87 @@ openapi: 3.1.0
 info:
   title: PoseGo API
   version: 0.1.0
-  description: Initial API contract for PoseGo.
+  description: |
+    Initial API contract for PoseGo.
+    Operations marked `x-status: implemented` are verified against the FastAPI app by
+    `backend/scripts/check_openapi.py`; `x-status: planned` operations are skipped.
 servers:
   - url: http://localhost:8000/api/v1
-    description: Local development
+    description: Local development (versioned API; /health and /ready override this at the path level)
 tags:
+  - name: Operations
+    description: Liveness and readiness probes (outside /api/v1)
   - name: Meta
+    description: API metadata
   - name: Poses
+    description: Pose library (planned)
   - name: Recommendations
+    description: Pose recommendations (planned)
   - name: Favorites
+    description: User favorites (planned)
   - name: Capture
+    description: Tripod capture sessions (planned)
 paths:
+  /health:
+    servers:
+      - url: http://localhost:8000
+        description: Operations endpoints live at the server root, outside /api/v1
+    get:
+      operationId: getHealth
+      security: []
+      x-status: implemented
+      tags: [Operations]
+      summary: Liveness check
+      description: Does not touch any external dependency; always returns 200.
+      responses:
+        "200":
+          description: Service is alive
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/XRequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthResponse" }
+  /ready:
+    servers:
+      - url: http://localhost:8000
+        description: Operations endpoints live at the server root, outside /api/v1
+    get:
+      operationId: getReady
+      security: []
+      x-status: implemented
+      tags: [Operations]
+      summary: Readiness check
+      description: Runs `SELECT 1` against PostgreSQL and a Redis ping; any failure returns 503.
+      responses:
+        "200":
+          description: All dependencies are reachable
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/XRequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReadyResponse" }
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /meta:
     get:
+      operationId: getMeta
+      security: []
+      x-status: implemented
       tags: [Meta]
       summary: API metadata
       responses:
         "200":
           description: API metadata
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/XRequestId" }
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  product: { type: string, example: PoseGo }
-                  api_version: { type: string, example: v1 }
-                required: [product, api_version]
+              schema: { $ref: "#/components/schemas/MetaResponse" }
   /poses:
     get:
+      operationId: listPoses
+      security: []
+      x-status: planned
       tags: [Poses]
       summary: List published poses
       parameters:
@@ -49,6 +102,8 @@ paths:
           name: limit
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
       responses:
+        "422":
+          $ref: "#/components/responses/ValidationError"
         "200":
           description: Pose list
           content:
@@ -63,6 +118,9 @@ paths:
                 required: [items, total]
   /poses/{poseId}:
     get:
+      operationId: getPose
+      security: []
+      x-status: planned
       tags: [Poses]
       summary: Get pose details
       parameters:
@@ -78,8 +136,12 @@ paths:
               schema: { $ref: "#/components/schemas/PoseDetail" }
         "404":
           $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
   /recommendations:
     post:
+      operationId: createRecommendations
+      x-status: planned
       tags: [Recommendations]
       summary: Recommend poses for a scene and group size
       security: [{ bearerAuth: [] }]
@@ -103,8 +165,12 @@ paths:
                 required: [items]
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
   /favorites:
     get:
+      operationId: listFavorites
+      x-status: planned
       tags: [Favorites]
       security: [{ bearerAuth: [] }]
       summary: List current user's favorites
@@ -117,6 +183,8 @@ paths:
                 type: array
                 items: { $ref: "#/components/schemas/PoseSummary" }
     post:
+      operationId: addFavorite
+      x-status: planned
       tags: [Favorites]
       security: [{ bearerAuth: [] }]
       summary: Add a favorite pose
@@ -131,9 +199,16 @@ paths:
               required: [pose_id]
       responses:
         "201": { description: Favorite created }
-        "409": { description: Already favorited }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /sessions:
     post:
+      operationId: createSession
+      x-status: planned
       tags: [Capture]
       security: [{ bearerAuth: [] }]
       summary: Create a tripod capture session
@@ -152,6 +227,10 @@ paths:
               required: [people_count, capture_mode]
       responses:
         "201": { description: Session created }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
 components:
   securitySchemes:
     bearerAuth:
@@ -159,6 +238,36 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    ErrorEnvelope:
+      type: object
+      description: Unified error envelope used by every 4xx and 5xx response.
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: not_ready }
+            message: { type: string }
+            request_id: { type: [string, "null"] }
+          required: [code, message, request_id]
+      required: [error]
+    MetaResponse:
+      type: object
+      properties:
+        product: { type: string, example: PoseGo }
+        api_version: { type: string, example: v1 }
+      required: [product, api_version]
+    HealthResponse:
+      type: object
+      properties:
+        status: { type: string, example: ok }
+        service: { type: string, example: posego-api }
+      required: [status, service]
+    ReadyResponse:
+      type: object
+      properties:
+        status: { type: string, example: ready }
+        environment: { type: string, example: local }
+      required: [status, environment]
     PoseSummary:
       type: object
       properties:
@@ -198,8 +307,43 @@ components:
         tripod_friendly: { type: boolean, default: true }
         limit: { type: integer, minimum: 1, maximum: 20, default: 5 }
       required: [people_count, tripod_friendly]
+  headers:
+    XRequestId:
+      description: Request ID echoed (or generated) by the server; also appears in error envelopes.
+      schema: { type: string }
   responses:
     NotFound:
       description: Resource not found
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/XRequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
     Unauthorized:
       description: Authentication required
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/XRequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    Conflict:
+      description: Conflict
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/XRequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    ValidationError:
+      description: Request validation failed
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/XRequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    ServiceUnavailable:
+      description: A dependency is unavailable
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/XRequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }

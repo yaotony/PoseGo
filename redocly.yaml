@@ -1,0 +1,11 @@
+# OpenAPI lint 設定：套用 Redocly recommended 規則集。
+extends:
+  - recommended
+
+rules:
+  # 合約的 servers 本來就是本機開發位址。
+  no-server-example.com: off
+  # 尚未決定授權條款。
+  info-license: off
+  # /health、/meta 這類端點沒有合理的 4xx 回應。
+  operation-4xx-response: off

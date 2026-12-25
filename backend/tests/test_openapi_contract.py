@@ -1,0 +1,77 @@
+"""OpenAPI 合約與程式一致性：同一個比對函式也在 pytest 執行，讓 `uv run pytest` 擋差異。"""
+
+import copy
+from functools import cache
+from typing import Any
+
+import pytest
+
+from scripts.check_openapi import compare, load_contract, load_generated
+
+Doc = dict[str, Any]
+
+
+@pytest.fixture(scope="module")
+def contract() -> Doc:
+    return load_contract()
+
+
+@pytest.fixture
+def generated() -> Doc:
+    return copy.deepcopy(_generated())
+
+
+@cache
+def _generated() -> Doc:
+    return load_generated()
+
+
+def test_contract_matches_code(contract: Doc, generated: Doc) -> None:
+    assert compare(contract, generated) == []
+
+
+def test_meta_response_gains_required_field(contract: Doc, generated: Doc) -> None:
+    schema = generated["components"]["schemas"]["MetaResponse"]
+    schema["properties"]["extra"] = {"type": "string"}
+    schema["required"].append("extra")
+    diffs = compare(contract, generated)
+    assert any("GET /api/v1/meta 200" in d and "extra" in d for d in diffs)
+
+
+def test_meta_status_code_changed(contract: Doc, generated: Doc) -> None:
+    responses = generated["paths"]["/api/v1/meta"]["get"]["responses"]
+    responses["201"] = responses.pop("200")
+    diffs = compare(contract, generated)
+    assert any("GET /api/v1/meta：回應狀態碼不一致" in d for d in diffs)
+
+
+def test_ready_missing_503(contract: Doc, generated: Doc) -> None:
+    del generated["paths"]["/ready"]["get"]["responses"]["503"]
+    assert any("GET /ready：回應狀態碼不一致" in d for d in compare(contract, generated))
+
+
+def test_implemented_path_missing_in_code(contract: Doc, generated: Doc) -> None:
+    del generated["paths"]["/health"]
+    assert any("GET /health" in d and "不存在" in d for d in compare(contract, generated))
+
+
+def test_code_path_missing_in_contract(contract: Doc, generated: Doc) -> None:
+    generated["paths"]["/api/v1/new"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+    assert any("GET /api/v1/new" in d and "合約沒有" in d for d in compare(contract, generated))
+
+
+def test_planned_operations_are_skipped(contract: Doc, generated: Doc) -> None:
+    planned = [
+        (p, m)
+        for p, item in contract["paths"].items()
+        for m, op in item.items()
+        if isinstance(op, dict) and op.get("x-status") == "planned"
+    ]
+    assert planned, "合約應至少有一個 planned 操作"
+    assert compare(contract, generated) == []
+
+
+def test_missing_x_status_is_reported(contract: Doc, generated: Doc) -> None:
+    broken = copy.deepcopy(contract)
+    del broken["paths"]["/poses"]["get"]["x-status"]
+    assert any("x-status" in d for d in compare(broken, generated))
