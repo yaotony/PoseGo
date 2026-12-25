@@ -71,3 +71,5 @@ mobile/.fvm/flutter_sdk
 
 # AI spike 模型檔（由 spike/pose_landmarker 的腳本下載，不進版控）
 *.task
+assets/poses/_replaced/
+assets/poses/_redo/
