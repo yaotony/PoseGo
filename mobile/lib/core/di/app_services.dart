@@ -1,9 +1,10 @@
 import 'package:flutter/widgets.dart';
 
-import '../../shared/demo/demo_poses.dart';
+import '../../shared/poses/pose_catalog.dart';
 import '../camera/camera_permission.dart';
 import '../camera/camera_service.dart';
 import '../capture/capture_onboarding_store.dart';
+import '../collection/pose_collection_store.dart';
 import '../pose/pose_estimator.dart';
 
 /// App 依賴的服務集合。
@@ -16,23 +17,27 @@ class AppServices {
     required this.poseEstimator,
     required this.cameraPermission,
     CaptureOnboardingStore? captureOnboarding,
+    PoseCollectionStore? poseCollection,
   }) : captureOnboarding =
-           captureOnboarding ?? InMemoryCaptureOnboardingStore();
+           captureOnboarding ?? InMemoryCaptureOnboardingStore(),
+       poseCollection = poseCollection ?? InMemoryPoseCollectionStore();
 
   /// App shell 使用的組合：相機與姿勢辨識都是 stub，權限走 permission_handler。
   /// 相機預覽暫用合成的海邊示範照當 placeholder，接上相機套件後換掉。
-  factory AppServices.shell() => AppServices(
-    camera: StubCameraService(
-      previewBuilder: (context) => Image.asset(
-        DemoPoses.beachLookBack.imageAsset,
-        fit: BoxFit.cover,
-        width: double.infinity,
-        height: double.infinity,
-      ),
-    ),
-    poseEstimator: StubPoseEstimator(),
-    cameraPermission: const PermissionHandlerCameraGateway(),
-  );
+  factory AppServices.shell({PoseCollectionStore? poseCollection}) =>
+      AppServices(
+        camera: StubCameraService(
+          previewBuilder: (context) => Image.asset(
+            PoseCatalog.defaultPose.imageAsset,
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+          ),
+        ),
+        poseEstimator: StubPoseEstimator(),
+        cameraPermission: const PermissionHandlerCameraGateway(),
+        poseCollection: poseCollection,
+      );
 
   final CameraService camera;
   final PoseEstimator poseEstimator;
@@ -40,6 +45,9 @@ class AppServices {
 
   /// 是否走完過腳架拍攝 onboarding。
   final CaptureOnboardingStore captureOnboarding;
+
+  /// 姿勢收藏與最近開啟（本機儲存）。
+  final PoseCollectionStore poseCollection;
 }
 
 /// 把 [AppServices] 提供給子樹。

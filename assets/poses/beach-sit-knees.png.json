@@ -1,0 +1,10 @@
+{
+ "pose": "海邊抱膝",
+ "scene": "beach",
+ "gender": "F",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "坐在沙灘上側身抱膝，下巴靠膝蓋看向海面，光腳",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}
