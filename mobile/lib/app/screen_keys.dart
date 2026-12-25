@@ -10,4 +10,5 @@ abstract final class ScreenKeys {
   static const captureSession = Key('screen.captureSession');
   static const favorites = Key('screen.favorites');
   static const me = Key('screen.me');
+  static const compositionGuide = Key('screen.compositionGuide');
 }
