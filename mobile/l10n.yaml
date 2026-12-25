@@ -1,0 +1,7 @@
+# 語系設定：繁體中文（zh-TW）為範本與預設語系，英文為附加語系。
+# 新增字串時先改 app_zh.arb（含 @ 說明），再補 app_en.arb。
+arb-dir: lib/l10n
+template-arb-file: app_zh.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false

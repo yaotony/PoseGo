@@ -1,0 +1,80 @@
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/capture/camera_permission_screen.dart';
+import '../features/capture/capture_onboarding_screen.dart';
+import '../features/favorites/favorites_screen.dart';
+import '../features/gallery/gallery_screen.dart';
+import '../features/home/home_screen.dart';
+import '../features/me/me_screen.dart';
+import '../features/pose_detail/pose_detail_screen.dart';
+import '../features/shell/app_shell.dart';
+import 'routes.dart';
+
+/// 建立 App 路由。
+///
+/// 首頁、圖鑑、收藏、我的四個分頁放在 [StatefulShellRoute] 裡，各自保留狀態；
+/// 姿勢詳情與拍攝流程是全螢幕畫面，蓋在分頁列上方，由根 navigator 顯示。
+GoRouter createAppRouter({String initialLocation = Routes.home}) {
+  final rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+  return GoRouter(
+    navigatorKey: rootKey,
+    initialLocation: initialLocation,
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.gallery,
+                builder: (context, state) => const GalleryScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.favorites,
+                builder: (context, state) => const FavoritesScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.me,
+                builder: (context, state) => const MeScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: Routes.poseDetailPattern,
+        builder: (context, state) =>
+            PoseDetailScreen(poseId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: Routes.captureOnboarding,
+        builder: (context, state) => const CaptureOnboardingScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: Routes.capturePermission,
+        builder: (context, state) => const CameraPermissionScreen(),
+      ),
+    ],
+  );
+}

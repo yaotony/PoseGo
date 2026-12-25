@@ -32,6 +32,9 @@ user_media/
 !docs/**
 !.impeccable/**
 !PRODUCT.md
+# 例外：App 圖示與啟動畫面（平台專案必要檔案，不是使用者照片）
+!mobile/android/app/src/main/res/**/*.png
+!mobile/ios/Runner/Assets.xcassets/**/*.png
 
 # Python
 *.egg-info/
@@ -57,3 +60,7 @@ dist/
 **/android/local.properties
 **/android/key.properties
 .fvm/flutter_sdk
+
+# FVM：只版控 mobile/.fvmrc，SDK 符號連結與快取不進版控
+mobile/.fvm/versions/
+mobile/.fvm/flutter_sdk

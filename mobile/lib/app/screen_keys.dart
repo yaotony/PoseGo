@@ -1,0 +1,12 @@
+import 'package:flutter/widgets.dart';
+
+/// 各畫面根節點的 key，測試用來確認目前在哪個畫面。
+abstract final class ScreenKeys {
+  static const home = Key('screen.home');
+  static const gallery = Key('screen.gallery');
+  static const poseDetail = Key('screen.poseDetail');
+  static const captureOnboarding = Key('screen.captureOnboarding');
+  static const cameraPermission = Key('screen.cameraPermission');
+  static const favorites = Key('screen.favorites');
+  static const me = Key('screen.me');
+}

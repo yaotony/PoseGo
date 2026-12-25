@@ -40,6 +40,7 @@ posego/
 │   └── 001_initial_schema.sql
 ├── openapi/
 │   └── openapi.yaml
+├── mobile/                     # Flutter App（姿拍 PoseGo）
 └── backend/
     ├── Dockerfile
     ├── requirements.txt
@@ -64,6 +65,42 @@ CI workflow（`.github/workflows/`）尚未建立，由後續 issue 補上。
 5. 停止：`docker compose down`（加 `-v` 會一併刪除資料卷）
 
 貢獻方式、commit 格式與版本策略見 [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)。
+
+## Mobile app（Flutter）
+
+App 原始碼在 `mobile/`（package `posego`，iOS bundle id 與 Android applicationId 皆為 `com.jbjob.posego`）。Flutter 版本以 FVM 固定在 `mobile/.fvmrc`，實測版本見 [docs/BUILD_MATRIX.md](docs/BUILD_MATRIX.md)。
+
+1. 安裝 FVM 並下載專案指定的 Flutter：
+
+   ```bash
+   brew install fvm
+   cd mobile
+   fvm install          # 依 .fvmrc 安裝 Flutter
+   fvm flutter pub get  # 同時產生 l10n 程式碼（lib/l10n/app_localizations*.dart）
+   ```
+
+2. 執行 App（需先開啟 iOS 模擬器或接上裝置）：`fvm flutter run`
+3. 靜態檢查與測試：
+
+   ```bash
+   fvm flutter analyze
+   fvm flutter test
+   ```
+
+4. 建置（不簽章）：
+
+   ```bash
+   fvm flutter build ios --no-codesign --debug   # 需要 Xcode
+   fvm flutter build apk --debug                 # 需要 Android SDK（platform 37）與 JDK 17
+   ```
+
+說明：
+
+- 語系：繁體中文（zh-TW）為預設與範本語系，另附英文。字串在 `mobile/lib/l10n/app_zh.arb`（範本）與 `app_en.arb`，不要在畫面裡寫死文字。
+- 主題：集中在 `mobile/lib/app/theme/`，品牌色票用 `PoseGoPalette`（ThemeExtension），目前是中性灰階，視覺方向由 #2 套用。
+- 相機與姿勢辨識：畫面只依賴 `CameraService` 與 `PoseEstimator` 兩個抽象介面，app shell 只注入 stub，尚未接 camera 套件與 MediaPipe。
+- iOS 外掛以 Swift Package Manager 整合（沒有 Podfile）。permission_handler 會依 `Info.plist` 的 `NSCameraUsageDescription` 自動啟用相機權限；若從 Xcode.app 直接建置，需設定環境變數 `PERMISSION_HANDLER_INFO_PLIST` 指向 `mobile/ios/Runner/Info.plist`（見 permission_handler_apple 的 Package.swift 說明）。
+- Android：本機以 Homebrew 的 Android command line tools 建置成功；CI 尚未建立，CI 上的 Android／iOS 建置待後續 issue 驗證。Release APK 目前仍用 debug 簽章，正式簽章屬部署工作。
 
 The database schema is provided as a reviewed baseline. For Phase 0, use a migration tool (Alembic) in the actual backend; do not rely on manually re-running the SQL in production.
 
