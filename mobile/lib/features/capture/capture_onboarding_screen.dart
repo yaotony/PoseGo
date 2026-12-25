@@ -27,7 +27,10 @@ class _Step {
 /// 走完後記錄為已完成（之後中央相機鈕直接進拍攝畫面），再依相機權限分流：
 /// 已允許就進腳架拍攝畫面，否則前往相機權限說明（只查詢狀態，不跳系統對話框）。
 class CaptureOnboardingScreen extends StatefulWidget {
-  const CaptureOnboardingScreen({super.key});
+  const CaptureOnboardingScreen({super.key, this.poseId});
+
+  /// 從姿勢詳情進來時要帶到拍攝畫面的姿勢。
+  final String? poseId;
 
   @override
   State<CaptureOnboardingScreen> createState() =>
@@ -43,10 +46,11 @@ class _CaptureOnboardingScreenState extends State<CaptureOnboardingScreen> {
     final status = await services.cameraPermission.status();
     if (!mounted) return;
     if (status == CameraPermissionStatus.granted) {
-      context.pushReplacement(Routes.captureSession);
+      context.pushReplacement(Routes.captureSessionFor(widget.poseId));
     } else {
       context.push(
         Routes.capturePermissionFor(
+          poseId: widget.poseId,
           blocked:
               status == CameraPermissionStatus.permanentlyDenied ||
               status == CameraPermissionStatus.restricted,
