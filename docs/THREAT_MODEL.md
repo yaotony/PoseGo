@@ -9,8 +9,8 @@
 
 ## 0. 結論
 
-1. **目前實際的攻擊面很小**。已實作的只有後端 `/health`、`/ready`、`/api/v1/meta` 三個公開端點；App 的相機與姿勢辨識都還是 stub（`StubCameraService`、`StubPoseEstimator`）；沒有登入、沒有上傳、沒有物件儲存、沒有雲端 AI、沒有 Admin console。主要風險都在 Phase 1 要新增的資料流。
-2. **已經做到的控制**（逐項對照程式，見 §5）：request ID、統一錯誤封包、log 白名單（不記本文、token、trace）、`/ready` 不洩漏連線字串、API 容器以非 root 身分執行、GitHub Actions 以 commit SHA pin、gitleaks 與 dependency review 已設定、Flutter 版本鎖定。
+1. **目前實際的攻擊面很小**。已實作的只有後端 `/health`、`/ready`、`/api/v1/meta` 三個公開端點，其他端點一律預設需要 OIDC／JWT（#27）；App 的相機與姿勢辨識都還是 stub（`StubCameraService`、`StubPoseEstimator`）；沒有登入、沒有上傳、沒有物件儲存、沒有雲端 AI、沒有 Admin console。主要風險都在 Phase 1 要新增的資料流。
+2. **已經做到的控制**（逐項對照程式，見 §5）：request ID、統一錯誤封包、log 白名單（不記本文、token、trace）、OIDC／JWT 身分驗證與預設拒絕、使用者資源過濾 helper（#27）、`/ready` 不洩漏連線字串、API 容器以非 root 身分執行、GitHub Actions 以 commit SHA pin、gitleaks 與 dependency review 已設定、Flutter 版本鎖定。
 3. **兩個要先處理的事實**：
    - **CI 從未實際執行**。截至 2026-12-25，repo 所有 GitHub Actions job（Backend CI、mobile-ci、Security）都沒有啟動，GitHub 回報 “The job was not started because recent account payments have failed or your spending limit needs to be increased”。所以 secret scanning、dependency review、測試這些「已設定」的控制，目前都沒有在跑。
    - **`main` 沒有分支保護**（GitHub API 回 `Branch not protected`），但 PHASE0_PLAN 要求要有。
@@ -23,7 +23,7 @@
 | # | 控制 | 對應威脅 | 負責角色 |
 |---|---|---|---|
 | 1 | 恢復 GitHub Actions 帳務並確認 `main` 綠燈；`main` 開分支保護（必須 PR、必要 status check、禁止 force push） | SUP-02、SUP-03 | Owner |
-| 2 | OIDC／JWT 身分驗證，預設拒絕；所有使用者資源以目前使用者過濾（防 IDOR） | API-01、API-02 | 後端工程 |
+| 2 | OIDC／JWT 身分驗證，預設拒絕；所有使用者資源以目前使用者過濾（防 IDOR）。**已實作（#27）**；剩選定正式 OIDC 提供者（§2.1）與每個新的使用者資源端點都要用 `get_owned_or_404`／`scope_to_user` | API-01、API-02 | 後端工程 |
 | 3 | 速率限制、上傳與雲端 AI 每日配額；Redis 故障時上傳與 AI fail-closed | API-06、RDS-03、OBJ-05 | 後端工程 |
 | 4 | 外部測試環境的 TLS（含 HSTS、禁止 cleartext）與 secret manager | API-09、SEC-01、AI-04 | 平台／DevOps |
 | 5 | 同意資料模型修正（§6）與伺服器端同意檢查（簽發上傳 URL 前、送供應商前各查一次） | CON-01～CON-05 | 後端工程、法務 |
@@ -69,12 +69,12 @@
 | 元件 | 現狀（對照 `2b2c553`） | 位置 |
 |---|---|---|
 | 姿拍 App（Flutter） | 畫面只依賴 `CameraService`、`PoseEstimator`、`CameraPermissionGateway` 三個介面；前兩者目前是 stub，權限走 permission_handler。Android main manifest 只宣告 `CAMERA`，`INTERNET` 只在 debug／profile manifest，所以 release 版目前沒有網路能力。iOS 只有 `NSCameraUsageDescription`，沒有 ATS 例外 | `mobile/lib/core/`、`mobile/android/app/src/main/AndroidManifest.xml`、`mobile/ios/Runner/Info.plist` |
-| PoseGo API（FastAPI） | 已實作 `/health`、`/ready`、`/api/v1/meta`，全部公開、沒有身分驗證。OpenAPI 中 `x-status: planned` 的 `/poses`、`/recommendations`、`/favorites`、`/sessions` 尚未實作，其中後三者宣告 `bearerAuth`（JWT） | `backend/app/`、`openapi/openapi.yaml` |
+| PoseGo API（FastAPI） | 已實作 `/health`、`/ready`、`/api/v1/meta`，三者以 `@public` 標記為公開；其他路由由 app 層級依賴預設要求 OIDC JWT（`app/auth.py`，#27）。OpenAPI 根層級 `security` 預設 `bearerAuth`，公開端點以 `security: []` 覆寫。`x-status: planned` 的 `/poses`、`/recommendations`、`/favorites`、`/sessions` 尚未實作 | `backend/app/`、`openapi/openapi.yaml` |
 | PostgreSQL 17 | schema 由 Alembic 0001 建立，含 `users`、`consent_records`、`photo_records`、`photo_evaluations`、`ai_usage_logs` 等；目前只有 seed 寫入公開參考資料 | `backend/migrations/`、`backend/app/db/models.py` |
 | Redis 7.4 | 只被 `/ready` ping，還沒有任何業務用途 | `backend/app/checks.py` |
 | 物件儲存 | 未建置。TECHNICAL_DECISIONS 決定正式環境用 S3 相容私有儲存 | — |
 | 雲端 AI 供應商 | 未選定。TECHNICAL_DECISIONS 決定以 provider-neutral adapter 串接 | — |
-| 身分提供者（OIDC） | 未選定。API_CONVENTIONS 決定 OIDC／JWT；`users.auth_subject` 預留 | — |
+| 身分提供者（OIDC） | 未選定。API 端已能驗任何標準 OIDC 提供者簽發的 JWT（設定 `OIDC_ISSUER`、`OIDC_AUDIENCE`、`OIDC_JWKS_URL`）；token 的 `sub` 對應 `users.auth_subject`。本機與 CI 用 `scripts/dev_auth.py`／測試內動態產生的 RSA 金鑰 | `backend/app/auth.py`、`.env.example` |
 | Admin console | 未建置（PRODUCT_SPEC 把內容管理 CRUD 列為 P0） | — |
 | CI 與 repo | `.github/workflows/` 有 backend-ci、mobile-ci、security 三個 workflow，但目前都因帳務問題沒有執行；`main` 沒有分支保護 | `.github/` |
 
@@ -289,8 +289,8 @@ flowchart TB
 
 | 編號 | STRIDE | 威脅 | 影響 | 現狀 | 對應控制 | 負責 | 時程 |
 |---|---|---|---|---|---|---|---|
-| API-01 | S | 沒有身分驗證，任何人都能冒用使用者 | 高 | 已實作的三個端點都公開；planned 端點在 OpenAPI 宣告 `bearerAuth`，程式還沒有驗證 | OIDC JWT 驗證：固定演算法白名單、驗 iss／aud／exp、JWKS 快取與輪替；預設拒絕 | 後端工程 | P1 前 |
-| API-02 | E | IDOR：以外洩或猜到的 UUID 存取他人的 session、照片、評論 | 高 | UUID 主鍵（`gen_random_uuid()`）；沒有授權層。`photo_records` 只透過 `sessions.user_id` 連到使用者 | 每個查詢以目前使用者過濾；他人資源一律回 404 並有測試；評估在 `photo_records` 直接加 `user_id` | 後端工程 | P1 前 |
+| API-01 | S | 沒有身分驗證，任何人都能冒用使用者 | 高 | **已實作（#27）**：`require_authentication` 掛在 app 層級，除 `@public` 端點外一律要求 Bearer JWT（新端點不加註就需要登入，`test_unannotated_endpoint_requires_token`、`test_included_router_endpoint_requires_token`）。以 JWKS 驗簽章，演算法白名單只收 RS*／PS*／ES*（HS*、none 在設定與驗證兩處都拒絕），必驗 iss、aud、exp、iat、sub；PyJWKClient 快取 JWKS，遇未知 kid 重抓（輪替）；JWKS 抓不到回 503 fail closed。缺 token、過期、簽章錯、iss／aud 不符皆回統一錯誤封包 401＋`WWW-Authenticate`；帳號非 active 回 403（`tests/test_auth.py`、`tests/test_auth_users.py`）。非 `APP_ENV=local` 時 JWKS 必須 https。剩：正式提供者未選定 | 選定提供者後設定 `OIDC_*`；token 撤銷與 refresh 策略依提供者決定 | 後端工程、Owner | 已完成（提供者待選） |
+| API-02 | E | IDOR：以外洩或猜到的 UUID 存取他人的 session、照片、評論 | 高 | **已實作（#27，機制）**：`get_current_user` 以 token `sub` 取得目前使用者；`scope_to_user` 在查詢加 `user_id = 目前使用者`，`get_owned_or_404` 對他人或不存在的資源回同樣的 404；以測試用 sessions 端點驗證（`test_other_users_session_is_404`、`test_list_only_returns_own_sessions`，含 `user_id` 為 NULL 的列不外露）。正式的 `/favorites`、`/sessions` 端點尚未實作。`photo_records` 仍只透過 `sessions.user_id` 連到使用者 | 新的使用者資源端點一律經過這兩個 helper 並各自補 IDOR 測試（code review 檢查）；評估在 `photo_records` 直接加 `user_id` | 後端工程 | 已完成（機制），各端點實作時維持 |
 | API-03 | I | 錯誤回應洩漏例外訊息、trace 或連線字串 | 中 | **已實作（#4）**：統一錯誤封包；未預期例外回固定訊息（`test_unexpected_exception_envelope_hides_details`）；`/ready` 失敗只回固定訊息，測試驗證不含密碼與主機（`test_ready_database_failure`） | 新端點沿用 `errors.py` | 後端工程 | 已完成 |
 | API-04 | I | log 寫入請求本文、Authorization、token、trace 或個資 | 中 | **已實作（#4）**：`logging_config.py` 只輸出白名單欄位（timestamp、level、logger、message、request_id、method、path、status、duration_ms、error_type）；middleware 不讀本文，例外只記類型；`test_log_excludes_body_token_and_trace` 驗證。注意 `path` 會被記錄（不含 query string） | 路徑不得放 email 等個資，必要時改記 route template；加使用者識別時只記內部 UUID | 後端工程 | 已完成（持續維持） |
 | API-05 | R | 無法追溯誰在何時做了什麼 | 中 | **部分**：每個請求有 `X-Request-ID`（接受符合 `^[A-Za-z0-9._\-]{1,128}$` 的用戶端值，否則產生 UUID），寫入 JSON access log 與錯誤封包；log 沒有操作者，集中保存與期限未定 | access log 加使用者 UUID；集中 log 與保存期限；敏感操作另見 ADM-03 | 後端工程、平台／DevOps | P1 前（操作者）、上線前（集中保存） |
@@ -383,7 +383,7 @@ PRODUCT_SPEC 把內容管理 CRUD 列為 P0，所以 Admin console 的控制要�
 |---|---|---|---|---|
 | R-1 | TLS in transit；encryption at rest | 未實作 | 部署方式未定；uvicorn 以 HTTP 監聽；iOS 沿用 ATS 預設（只允許 HTTPS）是唯一相關設定。待開票 | API-09、DB-01、OBJ-04 |
 | R-2 | Secrets 存在部署環境的 secret manager，絕不 commit | 部分 | 「不 commit」：`.gitignore`、`.env.example`、`settings.py` 讀環境變數、`security.yml` gitleaks（#3、#7，但 CI 目前未執行）。「secret manager」：未選定。待開票 | SEC-01、SUP-02 |
-| R-3 | Admin console RBAC；特權角色 MFA | 未實作 | Admin console 未建置；API 沒有任何身分驗證。待開票 | ADM-01、ADM-02、API-01 |
+| R-3 | Admin console RBAC；特權角色 MFA | 未實作 | Admin console 未建置。API 已有 OIDC／JWT 身分驗證與預設拒絕（#27），但還沒有角色或 RBAC。待開票 | ADM-01、ADM-02、API-01 |
 | R-4 | Rate limits 與濫用防護 | 未實作 | Redis 只被 `/ready` ping（`checks.py`）。待開票 | API-06、RDS-03、OBJ-05 |
 | R-5 | 管理內容變更與敏感存取的稽核軌跡 | 未實作 | 只有 request ID 與 access log 作為基礎（#4，`middleware.py`）；沒有稽核表，log 沒有操作者。待開票 | ADM-03、API-05 |
 | R-6 | 保存政策與刪除流程 | 未實作 | 只有 schema 欄位（`photo_records.deleted_at`、`users.status` 含 `deleted`），而且外鍵設定會造成刪帳號後照片殘留（DB-06）。待開票 | DB-04、DB-06、OBJ-04、CON-05 |

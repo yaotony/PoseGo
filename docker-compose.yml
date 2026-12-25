@@ -43,6 +43,9 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-posego}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-posego}
       REDIS_URL: redis://redis:6379/0
+    volumes:
+      # 本機開發用 JWT 公鑰（backend/scripts/dev_auth.py init 產生）；唯讀。
+      - ./backend/.dev-auth:/app/.dev-auth:ro
     ports:
       - "8000:8000"
     depends_on:

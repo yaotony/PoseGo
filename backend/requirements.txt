@@ -11,8 +11,12 @@ anyio==4.16.0
     #   fastapi
     #   starlette
     #   watchfiles
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+    # via cryptography
 click==8.5.1
     # via uvicorn
+cryptography==51.0.1
+    # via pyjwt
 fastapi==0.168.4
     # via posego-api
 h11==0.16.0
@@ -31,6 +35,8 @@ psycopg==3.3.11
     # via posego-api
 psycopg-binary==3.3.11 ; implementation_name != 'pypy'
     # via psycopg
+pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+    # via cffi
 pydantic==2.14.4
     # via
     #   fastapi
@@ -38,6 +44,8 @@ pydantic==2.14.4
 pydantic-core==2.50.5
     # via pydantic
 pydantic-settings==2.16.4
+    # via posego-api
+pyjwt==2.15.1
     # via posego-api
 python-dotenv==1.2.4
     # via
