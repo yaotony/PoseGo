@@ -57,3 +57,25 @@
 - 實機安裝與執行（iOS 需簽章；Android 未接實機）。
 - iOS 模擬器與 Android 模擬器上的手動操作。
 - CI 上的建置與測試。
+
+## AI spike（`spike/pose_landmarker/`，issue #10）
+
+獨立 Flutter 專案，使用同一個 Flutter 3.47.6（`spike/pose_landmarker/.fvmrc`），不影響 `mobile/`。
+
+| 項目 | 版本 | 備註 |
+|---|---|---|
+| `mediapipe_vision` | 0.7.0 | Google 官方套件，釘選 MediaPipe runtime 1.4.0 |
+| `camera` | 0.12.2 | |
+| Android minSdk | 28 | `mediapipe_vision` 要求；`mobile/` 仍為 24 |
+| iOS 最低版本 | 15.0 | |
+
+實測結果（2026-12-25，本機，在 `spike/pose_landmarker/` 執行，模型先以 `tool/download_models.sh full heavy` 準備）：
+
+| 指令 | 結果 |
+|---|---|
+| `fvm flutter analyze` | No issues found |
+| `fvm flutter test` | 32 個測試全部通過 |
+| `fvm flutter build apk --debug` | 成功 |
+| `fvm flutter build apk --release` | 成功（151.7MB，含三種 ABI 與 lite／full／heavy 三個模型）；權限只有 `CAMERA` |
+| `fvm flutter build ios --no-codesign --debug` | 成功 |
+| `fvm flutter build ios --no-codesign --release` | 成功（86.8MB，含三個模型） |

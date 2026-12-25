@@ -1,0 +1,33 @@
+name: posego_pose_spike
+description: "姿拍 PoseGo — MediaPipe Pose Landmarker 可行性 spike（issue #10），不隨正式 app 發佈。"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  camera: ^0.12.2
+  mediapipe_vision: ^0.7.0
+  path_provider: ^2.1.7
+  share_plus: ^13.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    # `dart run mediapipe_core:bundle_models` 寫入官方釘選的 lite 模型（不進版控）。
+    - assets/mediapipe/
+    # tool/download_models.sh 下載的 full／heavy 模型（選用，不進版控）。
+    - assets/models/
+
+hooks:
+  user_defines:
+    mediapipe_vision:
+      models: [pose_landmarker]
