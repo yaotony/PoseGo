@@ -150,5 +150,9 @@
   "framingHalf": "Half body",
   "homeEmptyTitle": "Group poses coming soon",
   "homeEmptyBody": "Poses for two or more are still being made. Try a solo pose for now.",
-  "homePileCaption": "{scene} · 2 for {gender} + 2 for {other}"
+  "homePileCaption": "{scene} · 2 for {gender} + 2 for {other}",
+  "favoriteAdd": "Add to favorites",
+  "favoriteRemove": "Remove from favorites",
+  "favoritesEmptyAction": "Browse poses",
+  "homeRecentTitle": "Recently viewed"
 }

@@ -1,9 +1,15 @@
 """應用程式設定：由環境變數（或 .env）讀取，啟動時驗證。"""
 
 from functools import lru_cache
+from typing import Self
 
-from pydantic import ValidationError
+from pydantic import ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# 只接受非對稱簽章；HS*（共用密鑰）與 none 一律拒絕，避免演算法混淆攻擊。
+ALLOWED_JWT_ALGORITHMS = frozenset(
+    {"RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512"}
+)
 
 
 class Settings(BaseSettings):
@@ -15,7 +21,45 @@ class Settings(BaseSettings):
     redis_url: str
     dependency_timeout_seconds: float = 2.0
 
+    # --- OIDC／JWT（見 app/auth.py）---
+    oidc_issuer: str
+    oidc_audience: str
+    oidc_jwks_url: str
+    # 逗號分隔，例如 "RS256" 或 "RS256,ES256"。
+    oidc_algorithms: str = "RS256"
+    oidc_leeway_seconds: int = 30
+    oidc_jwks_cache_seconds: int = 300
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @field_validator("oidc_algorithms")
+    @classmethod
+    def _check_algorithms(cls, value: str) -> str:
+        algorithms = [a.strip() for a in value.split(",") if a.strip()]
+        if not algorithms:
+            raise ValueError("至少要指定一種演算法")
+        unsupported = sorted(set(algorithms) - ALLOWED_JWT_ALGORITHMS)
+        if unsupported:
+            raise ValueError(f"不允許的演算法 {unsupported}（只接受 RS*、PS*、ES*）")
+        return ",".join(algorithms)
+
+    @field_validator("oidc_leeway_seconds")
+    @classmethod
+    def _check_leeway(cls, value: int) -> int:
+        if not 0 <= value <= 300:
+            raise ValueError("必須介於 0 到 300 秒")
+        return value
+
+    @model_validator(mode="after")
+    def _check_jwks_url(self) -> Self:
+        # file:// 與 http:// 只供本機開發（scripts/dev_auth.py 產生的測試金鑰）。
+        if self.app_env != "local" and not self.oidc_jwks_url.startswith("https://"):
+            raise ValueError("APP_ENV 不是 local 時，OIDC_JWKS_URL 必須是 https://")
+        return self
+
+    @property
+    def jwt_algorithms(self) -> list[str]:
+        return self.oidc_algorithms.split(",")
 
     @property
     def psycopg_dsn(self) -> str:
@@ -37,5 +81,6 @@ def get_settings() -> Settings:
         )
         raise SettingsError(
             f"設定不完整，無法啟動（{problems}）。"
-            "請設定環境變數 DATABASE_URL 與 REDIS_URL，可參考 .env.example。"
+            "請設定環境變數 DATABASE_URL、REDIS_URL 與 OIDC_ISSUER、OIDC_AUDIENCE、"
+            "OIDC_JWKS_URL，可參考 .env.example。"
         ) from None

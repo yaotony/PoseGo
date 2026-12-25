@@ -113,7 +113,7 @@ def test_upgrade_and_downgrade_on_empty_database(empty_database_url: str, engine
     command.upgrade(cfg, "head")
     assert _public_tables(engine) == EXPECTED_TABLES
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0001"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002"
         fk_rules: dict[str, str] = dict(
             conn.execute(
                 text(
@@ -149,9 +149,11 @@ def test_upgrade_and_downgrade_on_empty_database(empty_database_url: str, engine
 
 
 def test_migration_schema_matches_reference_sql(
-    postgres_admin_url: str, migrated_url: str, empty_database_url: str
+    postgres_admin_url: str, empty_database_url: str
 ) -> None:
-    """migration 建出的 schema 與原 database/001_initial_schema.sql 逐欄、逐約束、逐索引相同。"""
+    """初始 migration（0001）建出的 schema 與原 database/001_initial_schema.sql 完全相同。"""
+    migrated_url = empty_database_url
+    command.upgrade(_alembic_config(migrated_url), "0001")
     ref_name = f"{make_url(empty_database_url).database}_ref"
     admin = create_engine(postgres_admin_url, isolation_level="AUTOCOMMIT")
     try:
@@ -288,3 +290,39 @@ def test_seed_cli_refuses_production_without_flag(migrated_url: str) -> None:
         assert _counts(eng)["poses"] == 0
     finally:
         eng.dispose()
+
+
+def test_0002_backfills_favorite_slug_and_downgrades(
+    empty_database_url: str, engine: Engine
+) -> None:
+    """0002 把既有收藏的 pose_slug 由 poses.slug 回填；downgrade 只保留對得上姿勢庫的收藏。"""
+    cfg = _alembic_config(empty_database_url)
+    command.upgrade(cfg, "0001")
+    with engine.begin() as conn:
+        user_id = conn.execute(
+            text("INSERT INTO users (auth_subject) VALUES ('oidc|m') RETURNING id")
+        ).scalar_one()
+        pose_id = conn.execute(
+            text(
+                "INSERT INTO poses (slug, name, description) "
+                "VALUES ('old-pose', 'n', 'd') RETURNING id"
+            )
+        ).scalar_one()
+        conn.execute(
+            text("INSERT INTO favorites (user_id, pose_id) VALUES (:u, :p)"),
+            {"u": user_id, "p": pose_id},
+        )
+
+    command.upgrade(cfg, "0002")
+    with engine.begin() as conn:
+        assert conn.execute(text("SELECT pose_slug FROM favorites")).scalar_one() == "old-pose"
+        # 新收藏不需要 pose_id。
+        conn.execute(
+            text("INSERT INTO favorites (user_id, pose_slug) VALUES (:u, 'app-only-pose')"),
+            {"u": user_id},
+        )
+
+    command.downgrade(cfg, "0001")
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT pose_id FROM favorites")).scalars().all()
+        assert rows == [pose_id]

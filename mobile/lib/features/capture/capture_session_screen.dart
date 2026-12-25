@@ -14,6 +14,8 @@ import '../../core/camera/camera_lens.dart';
 import '../../core/camera/camera_permission.dart';
 import '../../core/camera/camera_service.dart';
 import '../../core/di/app_services.dart';
+import '../../core/sync/capture_session_record.dart';
+import '../../core/sync/capture_session_recorder.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose_catalog.dart';
 import '../../shared/poses/pose_copy.dart';
@@ -73,6 +75,12 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   late CameraService _camera;
   late CameraPermissionGateway _permission;
 
+  // 這次拍攝的 metadata（離開畫面時上傳，見 [dispose]）。
+  final _startedAt = DateTime.now();
+  int _photoCount = 0;
+  bool _usedCountdown = false;
+  CaptureSessionRecorder? _recorder;
+
   @override
   void initState() {
     super.initState();
@@ -86,12 +94,35 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     final services = AppServicesScope.of(context);
     _camera = services.camera;
     _permission = services.cameraPermission;
+    _recorder = services.captureSessions;
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_camera.dispose());
+    // 拍了至少一張才算一次拍攝。記錄失敗（或未登入）不影響離開畫面。
+    if (_photoCount > 0) {
+      final pose = PoseCatalog.byIdOrDefault(widget.poseId);
+      final recorder = _recorder;
+      if (recorder != null) {
+        unawaited(
+          recorder
+              .record(
+                CaptureSessionRecord(
+                  clientSessionId: CaptureSessionRecord.newClientSessionId(),
+                  poseSlug: pose.slug,
+                  sceneSlug: pose.scene.slug,
+                  startedAt: _startedAt,
+                  endedAt: DateTime.now(),
+                  photoCount: _photoCount,
+                  usedCountdown: _usedCountdown,
+                ),
+              )
+              .catchError((Object e) => debugPrint('記錄拍攝 session 失敗：$e')),
+        );
+      }
+    }
     super.dispose();
   }
 
@@ -166,6 +197,8 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     _capturing = true;
     try {
       final photos = await _camera.capture();
+      _photoCount += photos.length;
+      _usedCountdown = _usedCountdown || _autoCountdown;
       if (!mounted) return;
       // stub 沒有實際檔案：維持示意提示。
       if (photos.every((photo) => photo.filePath == null)) {

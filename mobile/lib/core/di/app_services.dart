@@ -3,14 +3,17 @@ import 'package:flutter/widgets.dart';
 import '../about/about_info.dart';
 import '../accessibility/accessibility_settings.dart';
 import '../accessibility/capture_feedback.dart';
+import '../auth/auth_session.dart';
 import '../camera/camera_permission.dart';
 import '../camera/camera_service.dart';
 import '../camera/plugin_camera_service.dart';
 import '../capture/capture_onboarding_store.dart';
+import '../collection/pose_collection_store.dart';
 import '../consent/consent_store.dart';
 import '../pose/live_coach_settings.dart';
 import '../pose/mediapipe_pose_estimator.dart';
 import '../pose/pose_estimator.dart';
+import '../sync/capture_session_recorder.dart';
 
 /// App 依賴的服務集合。
 ///
@@ -26,11 +29,17 @@ class AppServices {
     AccessibilitySettings? accessibility,
     VoiceSpeaker? voiceSpeaker,
     UrlOpener? openUrl,
+    PoseCollectionStore? poseCollection,
+    AuthSession? auth,
+    CaptureSessionRecorder? captureSessions,
   }) : captureOnboarding =
            captureOnboarding ?? InMemoryCaptureOnboardingStore(),
        consent = consent ?? liveCoach?.consent ?? InMemoryConsentStore(),
        accessibility = accessibility ?? AccessibilitySettings(),
-       openUrl = openUrl ?? openExternalUrl {
+       openUrl = openUrl ?? openExternalUrl,
+       poseCollection = poseCollection ?? InMemoryPoseCollectionStore(),
+       auth = auth ?? InMemoryAuthSession(),
+       captureSessions = captureSessions ?? const NoopCaptureSessionRecorder() {
     this.liveCoach = liveCoach ?? LiveCoachSettings(consent: this.consent);
     feedback = CaptureFeedback(
       settings: this.accessibility,
@@ -41,10 +50,14 @@ class AppServices {
   /// App 使用的組合：相機走 camera 套件，權限走 permission_handler，
   /// 姿勢辨識走裝置端 MediaPipe（畫面取自同一個相機的 image stream）。
   ///
-  /// [consent] 與 [accessibility] 由 `main.dart` 傳入本機持久化的實作。
+  /// [consent]、[accessibility]、[poseCollection]、[auth]、[captureSessions]
+  /// 由 `main.dart` 傳入本機持久化或會同步的實作。
   factory AppServices.shell({
     ConsentStore? consent,
     AccessibilitySettings? accessibility,
+    PoseCollectionStore? poseCollection,
+    AuthSession? auth,
+    CaptureSessionRecorder? captureSessions,
   }) {
     const permission = PermissionHandlerCameraGateway();
     final camera = PluginCameraService(permission: permission);
@@ -54,6 +67,9 @@ class AppServices {
       cameraPermission: permission,
       consent: consent,
       accessibility: accessibility,
+      poseCollection: poseCollection,
+      auth: auth,
+      captureSessions: captureSessions,
     );
   }
 
@@ -78,6 +94,15 @@ class AppServices {
 
   /// 開啟外部網址（隱私政策）。
   final UrlOpener openUrl;
+
+  /// 姿勢收藏與最近開啟。未登入只存本機；登入後收藏會與伺服器同步。
+  final PoseCollectionStore poseCollection;
+
+  /// 登入狀態與 API token 的來源（目前沒有登入畫面，開發與測試用假 token）。
+  final AuthSession auth;
+
+  /// 拍攝結束時記錄這次拍攝；上傳失敗不影響拍攝，之後補送。
+  final CaptureSessionRecorder captureSessions;
 }
 
 /// 把 [AppServices] 提供給子樹。

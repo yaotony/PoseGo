@@ -6,9 +6,17 @@ info:
     Initial API contract for PoseGo.
     Operations marked `x-status: implemented` are verified against the FastAPI app by
     `backend/scripts/check_openapi.py`; `x-status: planned` operations are skipped.
+
+    Authentication: every operation requires an OIDC-issued JWT bearer token by default
+    (root-level `security`). Public operations override it with `security: []`.
+    Authenticated operations may return 401 (missing, expired or invalid token),
+    403 (inactive account) and 503 (identity provider keys unavailable).
+    Resources owned by another user are reported as 404.
 servers:
   - url: http://localhost:8000/api/v1
     description: Local development (versioned API; /health and /ready override this at the path level)
+security:
+  - bearerAuth: []
 tags:
   - name: Operations
     description: Liveness and readiness probes (outside /api/v1)
@@ -19,9 +27,9 @@ tags:
   - name: Recommendations
     description: Pose recommendations (planned)
   - name: Favorites
-    description: User favorites (planned)
+    description: User favorites
   - name: Capture
-    description: Tripod capture sessions (planned)
+    description: Tripod capture sessions (metadata only)
 paths:
   /health:
     servers:
@@ -165,78 +173,159 @@ paths:
                 required: [items]
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /favorites:
     get:
       operationId: listFavorites
-      x-status: planned
+      x-status: implemented
       tags: [Favorites]
       security: [{ bearerAuth: [] }]
       summary: List current user's favorites
+      description: Newest first. Favorites are identified by the app's pose slug.
       responses:
         "200":
           description: Favorite poses
           content:
             application/json:
-              schema:
-                type: array
-                items: { $ref: "#/components/schemas/PoseSummary" }
+              schema: { $ref: "#/components/schemas/FavoriteListResponse" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     post:
       operationId: addFavorite
-      x-status: planned
+      x-status: implemented
       tags: [Favorites]
       security: [{ bearerAuth: [] }]
       summary: Add a favorite pose
+      description: |
+        409 when the pose is already a favorite (clients treat it as "already synced");
+        422 when the request is invalid or the user has reached 500 favorites.
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              properties:
-                pose_id: { type: string, format: uuid }
-              required: [pose_id]
+            schema: { $ref: "#/components/schemas/FavoriteCreate" }
       responses:
-        "201": { description: Favorite created }
+        "201":
+          description: Favorite created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Favorite" }
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "422":
-          $ref: "#/components/responses/ValidationError"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /favorites/{pose_slug}:
+    delete:
+      operationId: removeFavorite
+      x-status: implemented
+      tags: [Favorites]
+      security: [{ bearerAuth: [] }]
+      summary: Remove a favorite pose
+      description: 404 when the pose is not among the current user's favorites (including another user's).
+      parameters:
+        - in: path
+          name: pose_slug
+          required: true
+          schema: { $ref: "#/components/schemas/PoseSlug" }
+      responses:
+        "204": { description: Favorite removed }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /sessions:
     post:
       operationId: createSession
-      x-status: planned
+      x-status: implemented
       tags: [Capture]
       security: [{ bearerAuth: [] }]
-      summary: Create a tripod capture session
+      summary: Upload a capture session's metadata
+      description: |
+        Metadata only. Photos, keypoints and any other field are rejected with 422.
+        Idempotent per `client_session_id`: a replay returns 200 with the existing session.
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              properties:
-                scene: { type: string }
-                people_count: { type: integer, minimum: 1 }
-                style: { type: string }
-                pose_id: { type: string, format: uuid }
-                capture_mode: { type: string, enum: [tripod], default: tripod }
-              required: [people_count, capture_mode]
+            schema: { $ref: "#/components/schemas/SessionCreate" }
       responses:
-        "201": { description: Session created }
+        "200":
+          description: Session was already uploaded (replay)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    get:
+      operationId: listSessions
+      x-status: implemented
+      tags: [Capture]
+      security: [{ bearerAuth: [] }]
+      summary: List current user's capture sessions
+      description: Newest first, cursor pagination.
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - in: query
+          name: cursor
+          schema: { type: string }
+      responses:
+        "200":
+          description: Capture sessions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionListResponse" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+      description: |
+        JWT issued by the configured OIDC provider (`OIDC_ISSUER`), verified against its JWKS
+        (`OIDC_JWKS_URL`). Checked: signature (asymmetric algorithms only), `iss`, `aud`,
+        `exp`, `iat` and `sub`.
   schemas:
     ErrorEnvelope:
       type: object
@@ -297,6 +386,79 @@ components:
                   asset_type: { type: string }
                   url: { type: string, format: uri }
                 required: [asset_type, url]
+    PoseSlug:
+      type: string
+      pattern: "^[a-z0-9][a-z0-9-]*$"
+      maxLength: 120
+      description: Pose identifier from the app's pose catalog.
+    FavoriteCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        pose_slug: { $ref: "#/components/schemas/PoseSlug" }
+      required: [pose_slug]
+    Favorite:
+      type: object
+      properties:
+        pose_slug: { type: string }
+        created_at: { type: string, format: date-time }
+      required: [pose_slug, created_at]
+    FavoriteListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Favorite" }
+      required: [items]
+    SessionCreate:
+      type: object
+      additionalProperties: false
+      description: |
+        Capture session metadata. No photo, keypoint or other image-derived field exists;
+        unknown fields are rejected.
+      properties:
+        client_session_id: { type: string, format: uuid }
+        pose_slug: { $ref: "#/components/schemas/PoseSlug" }
+        scene_slug: { type: string, pattern: "^[a-z0-9][a-z0-9-]*$", maxLength: 80 }
+        people_count: { type: integer, minimum: 1, maximum: 50, default: 1 }
+        capture_mode: { type: string, enum: [tripod], default: tripod }
+        started_at: { type: string, format: date-time, description: Must include a time zone. }
+        ended_at: { type: [string, "null"], format: date-time }
+        photo_count: { type: integer, minimum: 0, maximum: 1000 }
+        used_countdown: { type: boolean }
+      required: [client_session_id, pose_slug, scene_slug, started_at, photo_count, used_countdown]
+    Session:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        client_session_id: { type: [string, "null"], format: uuid }
+        pose_slug: { type: [string, "null"] }
+        scene_slug: { type: [string, "null"] }
+        people_count: { type: integer }
+        capture_mode: { type: string }
+        started_at: { type: string, format: date-time }
+        ended_at: { type: [string, "null"], format: date-time }
+        photo_count: { type: integer }
+        used_countdown: { type: boolean }
+      required:
+        - id
+        - client_session_id
+        - pose_slug
+        - scene_slug
+        - people_count
+        - capture_mode
+        - started_at
+        - ended_at
+        - photo_count
+        - used_countdown
+    SessionListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Session" }
+        next_cursor: { type: [string, "null"] }
+      required: [items, next_cursor]
     RecommendationRequest:
       type: object
       properties:
@@ -320,7 +482,19 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorEnvelope" }
     Unauthorized:
-      description: Authentication required
+      description: |
+        Missing, expired or invalid token (`error.code`: `unauthorized`, `token_expired`
+        or `invalid_token`).
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/XRequestId" }
+        WWW-Authenticate:
+          description: '`Bearer`, or `Bearer error="invalid_token"` when a token was presented.'
+          schema: { type: string }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    Forbidden:
+      description: Authenticated but not allowed, e.g. inactive account (`account_inactive`).
       headers:
         X-Request-ID: { $ref: "#/components/headers/XRequestId" }
       content:
