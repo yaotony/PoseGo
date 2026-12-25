@@ -37,7 +37,7 @@ class HomeScreen extends StatelessWidget {
     final p = context.palette;
     final filter = PoseFilterScope.of(context).value;
     final pile = filter.homePile(PoseCatalog.all);
-    final caption = _pileCaption(l10n, filter);
+    final caption = _pileCaption(l10n, filter, pile.length);
     // 分頁列是浮動的（Scaffold.extendBody），內容要讓出它的高度。
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
@@ -143,15 +143,15 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  /// 貼紙堆上方的說明：選了場景與 1 人性別時，說明前兩張與後兩張各是誰的姿勢。
-  static String? _pileCaption(AppLocalizations l10n, PoseFilter filter) {
+  /// 貼紙堆上方的說明：選了場景與 1 人性別時，說明這疊是哪個場景、哪個性別、幾式。
+  static String? _pileCaption(
+    AppLocalizations l10n,
+    PoseFilter filter,
+    int count,
+  ) {
     final scene = filter.scene;
     final gender = filter.people?.gender;
     if (scene == null || gender == null) return null;
-    return l10n.homePileCaption(
-      scene.label(l10n),
-      gender.label(l10n),
-      gender.opposite!.label(l10n),
-    );
+    return l10n.homePileCaption(scene.label(l10n), gender.label(l10n), count);
   }
 }

@@ -185,7 +185,7 @@ void main() {
     await tester.tap(find.byKey(NavKeys.home));
     await tester.pumpAndSettle();
     expect(find.byKey(ScreenKeys.home), findsOneWidget);
-    expect(find.text('山 · 男生 2 式＋女生 2 式'), findsOneWidget);
+    expect(find.text('山 · 男生 2 式'), findsOneWidget);
     expect(find.byKey(HomeKeys.pose('mountain-point-far')), findsOneWidget);
   });
 }

@@ -79,8 +79,8 @@ class PoseFilter {
 
   /// 首頁貼紙堆：只看場景與人數，不看難度（首頁沒有難度 chip）。
   ///
-  /// - 選了 1 人・女生／男生：該場景的同性別 2 式排前面，接著同場景另一性別 2 式，
-  ///   一共 4 張，讓兩欄交錯的貼紙堆維持完整節奏；第二列的另一性別可以給同行的朋友參考。
+  /// - 選了 1 人・女生／男生：只回傳該場景的同性別姿勢（目前 2 式），不混入另一性別
+  ///   （owner 2026-12-25 決定，#50）。
   /// - 人數選「全部」：該場景的 4 式依 catalog 順序。
   /// - 選了 2 人、3 人以上：目前沒有資料，回傳空清單（首頁顯示空狀態）。
   /// - 場景選「全部」：依人數條件取前 4 張（每個場景各取第一張）。
@@ -99,10 +99,7 @@ class PoseFilter {
     }
     final inScene = poses.where((p) => p.scene == scene).toList();
     if (gender == null) return inScene.take(limit).toList();
-    return [
-      ...inScene.where((p) => p.gender == gender),
-      ...inScene.where((p) => p.gender == gender.opposite),
-    ].take(limit).toList();
+    return inScene.where((p) => p.gender == gender).take(limit).toList();
   }
 
   @override
