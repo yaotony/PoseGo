@@ -2,7 +2,58 @@
 
 記錄 Phase 0 實際建置與測試過的工具版本。升級任何一項都要透過 PR，並更新本表。
 
-最後更新：2026-12-25（issue #8，Flutter app shell）
+最後更新：2026-12-25（issue #11，補齊後端、服務、主要套件與 CI 版本；Flutter／iOS／Android 段落來自 issue #8）
+
+版本來源：後端讀 `backend/pyproject.toml` 與 `backend/uv.lock`；服務映像讀 `docker-compose.yml`、`.github/workflows/backend-ci.yml`、`backend/tests/conftest.py`，實際 patch 版本讀本機已拉取映像的環境變數；Flutter 套件讀 `mobile/pubspec.yaml` 與 `mobile/pubspec.lock`；CI 讀 `.github/workflows/`。
+
+## 後端（Python）
+
+| 項目 | 要求（`pyproject.toml`） | 實際版本 | 備註 |
+|---|---|---|---|
+| Python | `>=3.12,<3.13` | 本機 CPython 3.12.12（uv 管理）；Docker 基底 `python:3.12-slim` 本機映像為 3.12.16 | `uv.lock` 記錄 `requires-python = "==3.12.*"`；CI 以 `setup-uv` 指定 `"3.12"`，實際 patch 版本未記錄（CI 尚未執行，見下方） |
+| uv | — | 0.9.16（Homebrew，本機） | CI 由 `astral-sh/setup-uv` 安裝 |
+| FastAPI | `>=0.115,<1.0` | 0.168.4 | |
+| Starlette | （FastAPI 依賴） | 1.11.2 | |
+| Pydantic | （FastAPI、pydantic-settings 依賴） | 2.14.4（pydantic-core 2.50.5） | |
+| pydantic-settings | `>=2.5,<3.0` | 2.16.4 | |
+| SQLAlchemy | `>=2.0,<3.0` | 2.1.10 | |
+| Alembic | `>=1.13,<2.0` | 1.20.1 | |
+| psycopg | `psycopg[binary]>=3.2,<4.0` | 3.3.11（psycopg-binary 3.3.11） | |
+| redis-py | `>=5.0,<7.0` | 6.4.0 | |
+| uvicorn | `uvicorn[standard]>=0.30,<1.0` | 0.58.0 | |
+| pytest | `>=8.0,<9.0`（dev） | 8.4.2 | |
+| httpx | `>=0.27,<1.0`（dev） | 0.29.0 | |
+| ruff | `>=0.6`（dev） | 0.17.8 | |
+| mypy | `>=1.11`（dev） | 2.5.0 | |
+| testcontainers | `testcontainers[postgres]>=4.8`（dev） | 4.16.0 | |
+
+`backend/requirements.txt` 由 `uv.lock` 匯出（不含 hash），Docker 映像內的版本與上表一致。
+
+## 服務與容器映像
+
+| 服務 | 使用的 tag | 本機映像的實際版本 | 使用位置 |
+|---|---|---|---|
+| PostgreSQL | `postgres:17` | 17.12（`PG_VERSION=17.12-1.pgdg13+1`，digest `sha256:00bac32e99d4…`） | `docker-compose.yml`、`backend-ci.yml` service container、`backend/tests/conftest.py`（testcontainers） |
+| Redis | `redis:7.4` | 7.4.12（`REDIS_VERSION=7.4.12`，digest `sha256:19f8c410eb39…`） | `docker-compose.yml`、`backend-ci.yml` service container |
+| API 基底映像 | `python:3.12-slim` | 3.12.16（`PYTHON_VERSION=3.12.16`，digest `sha256:191083cdf6c7…`） | `backend/Dockerfile` |
+| Docker Engine | — | 29.9.3（本機） | |
+
+> 以上 tag 都是浮動的 major／minor tag，CI 與其他機器拉到的 patch 版本可能不同。TECHNICAL_DECISIONS §6 要求上線前改以 digest 固定。
+
+## OpenAPI 工具
+
+| 項目 | 版本 | 備註 |
+|---|---|---|
+| Redocly CLI | 2.99.0 | `Makefile` 以 `npx --yes @redocly/cli@2.99.0` 固定 |
+| Node.js | CI：20（`setup-node`）；本機：v26.12.1 | |
+
+## 實測結果：後端（2026-12-25，本機）
+
+| 指令（在 `backend/` 執行） | 結果 |
+|---|---|
+| `uv sync --locked` | 成功 |
+| `uv run python --version` | Python 3.12.12 |
+| `uv run pytest -q -rs` | 29 個測試全部通過（migration 測試以 testcontainers 起 `postgres:17`） |
 
 ## Flutter／Dart
 
@@ -14,6 +65,18 @@
 | FVM | 4.4.0（Homebrew） | |
 
 > 寫這份文件時 FVM 列出的最新 stable 為 3.50.4（2026-12-21）。本專案先固定在本機已驗證的 3.47.6，升級另開 issue。
+
+## Flutter 主要套件（`mobile/pubspec.lock`）
+
+| 套件 | 要求（`pubspec.yaml`） | 解析版本 | 備註 |
+|---|---|---|---|
+| go_router | `^18.2.1` | 18.2.1 | |
+| intl | `^0.20.3` | 0.20.3 | |
+| permission_handler | `^13.1.1` | 13.1.1 | 子套件：permission_handler_android 14.2.1、permission_handler_apple 9.7.0、permission_handler_platform_interface 4.5.0 |
+| flutter_lints | `^6.0.0`（dev） | 6.0.0 | |
+| flutter_localizations、flutter_test | SDK | 隨 Flutter 3.47.6 | |
+
+`pubspec.lock` 的 SDK 限制：Dart `>=3.13.5 <4.0.0`、Flutter `>=3.47.0`。App 版本 `0.1.0+1`。
 
 ## iOS
 
@@ -31,7 +94,7 @@
 | 項目 | 版本 | 備註 |
 |---|---|---|
 | Android SDK | `/opt/homebrew/share/android-commandlinetools`（Homebrew command line tools） | platform android-37.0、build-tools 36.0.0 |
-| compileSdk | 37 | permission_handler_android 13.x 要求，見 `mobile/android/app/build.gradle.kts` |
+| compileSdk | 37 | permission_handler_android 要求（`pubspec.lock` 解析為 14.2.1），見 `mobile/android/app/build.gradle.kts` |
 | targetSdk／minSdk | 36／24 | 沿用 Flutter 3.47.6 預設值 |
 | NDK | 28.2.13676358 | Flutter 預設值 |
 | Android Gradle Plugin | 9.1.0 | |
@@ -41,7 +104,7 @@
 
 本機 `flutter doctor` 顯示「Some Android licenses not accepted」，不影響下列建置。CI 見 `.github/workflows/mobile-ci.yml`（Flutter 版本須與 `mobile/.fvmrc` 一致）；下列為本機結果。
 
-## 實測結果（2026-12-25，本機）
+## 實測結果：Mobile（2026-12-25，本機）
 
 | 指令（在 `mobile/` 執行） | 結果 |
 |---|---|
@@ -52,8 +115,32 @@
 | `fvm flutter build apk --debug` | 成功，`build/app/outputs/flutter-apk/app-debug.apk` |
 | `fvm flutter build apk --release` | 成功（49.2MB；仍用 debug 簽章，正式簽章待設定） |
 
+## CI（`.github/workflows/`）
+
+| Workflow | Job | Runner | 主要工具 |
+|---|---|---|---|
+| `backend-ci.yml` | quality、test、openapi、docker、requirements-sync | `ubuntu-latest` | Python 3.12（setup-uv）、Node 20、service container `postgres:17`、`redis:7.4` |
+| `mobile-ci.yml` | analyze-test、build-android | `ubuntu-latest` | Flutter 3.47.6（stable，與 `mobile/.fvmrc` 比對）、Temurin 17 |
+| `mobile-ci.yml` | build-ios | `macos-15` | Flutter 3.47.6，`--no-codesign` |
+| `security.yml` | dependency-review（僅 PR）、secret-scan | `ubuntu-latest` | gitleaks |
+
+Actions 皆以完整 commit SHA pin，下表為 SHA 後註解的版本：
+
+| Action | 版本 | Commit SHA |
+|---|---|---|
+| actions/checkout | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| astral-sh/setup-uv | v10.4.2 | `36300bab3f61b84e19f32b6bd26b7897f3c7e951` |
+| actions/setup-node | v7.2.0 | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` |
+| actions/setup-java | v6.3.0 | `d1374f8ac74474200d16ef8ecee22c7ae7a51880` |
+| subosito/flutter-action | v2.24.0 | `65e5822761c45b7f5db6a348c78e39e77e3ff2dc` |
+| actions/upload-artifact | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| actions/dependency-review-action | v5.0.1 | `bbc44d14a204704ccc493733616cd1e93a0321ec` |
+| gitleaks/gitleaks-action | v3.0.0 | `e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e` |
+
+> runner 映像（`ubuntu-latest`、`macos-15`）內的 Xcode、Android SDK 等版本由 GitHub 決定；CI 第一次成功執行後要把實際版本補進本表。
+
 ## 尚未驗證
 
 - 實機安裝與執行（iOS 需簽章；Android 未接實機）。
 - iOS 模擬器與 Android 模擬器上的手動操作。
-- CI 上的建置與測試。
+- CI 上的建置與測試：截至 2026-12-25，所有 workflow 的 job 都沒有啟動，GitHub 回報 “The job was not started because recent account payments have failed or your spending limit needs to be increased”。帳務恢復並跑過一次後再補上 CI 實際版本與結果。

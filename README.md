@@ -32,6 +32,8 @@ posego/
 │   ├── PRODUCT_SPEC.md
 │   ├── TECHNICAL_DECISIONS.md
 │   ├── DATA_PRIVACY_SECURITY.md
+│   ├── THREAT_MODEL.md         # 威脅模型、相機／媒體資料流圖、控制對照表
+│   ├── BUILD_MATRIX.md         # 實測工具與套件版本
 │   ├── PHASE0_PLAN.md
 │   ├── API_CONVENTIONS.md
 │   ├── CONTRIBUTING.md         # Conventional Commits 與 SemVer
@@ -186,6 +188,8 @@ App 原始碼在 `mobile/`（package `posego`，iOS bundle id 與 Android applic
 The compose file uses major-version-pinned service images (`postgres:17`, `redis:7.4`) and the backend uses Python 3.12. Before production, pin container images by immutable digest, lock Python dependencies with hashes, pin Flutter through FVM, and pin GitHub Actions to full commit SHAs. Upgrade through pull requests and CI, not floating production tags.
 
 ## Important engineering constraints
+
+隱私與資安的威脅模型、資料流圖與各項控制的實作狀態見 [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)。
 
 - Camera frames and live pose landmarks stay on-device by default.
 - No original photo is uploaded unless the user explicitly initiates an upload and consents.
