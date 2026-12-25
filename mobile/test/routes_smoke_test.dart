@@ -5,6 +5,8 @@ import 'package:posego/app/app_router.dart';
 import 'package:posego/app/posego_app.dart';
 import 'package:posego/app/routes.dart';
 import 'package:posego/app/screen_keys.dart';
+import 'package:posego/core/camera/camera_permission.dart';
+import 'package:posego/features/capture/camera_permission_screen.dart';
 import 'package:posego/features/capture/capture_onboarding_screen.dart';
 import 'package:posego/features/shell/app_shell.dart';
 
@@ -40,6 +42,7 @@ void main() {
       Routes.poseDetail('beach-001'): ScreenKeys.poseDetail,
       Routes.captureOnboarding: ScreenKeys.captureOnboarding,
       Routes.capturePermission: ScreenKeys.cameraPermission,
+      Routes.captureSession: ScreenKeys.captureSession,
       Routes.favorites: ScreenKeys.favorites,
       Routes.me: ScreenKeys.me,
       Routes.home: ScreenKeys.home,
@@ -104,5 +107,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(ScreenKeys.cameraPermission), findsOneWidget);
     expect(gateway.requestCalls, 0);
+  });
+
+  Future<void> finishOnboarding(WidgetTester tester) async {
+    await tester.tap(find.byKey(OnboardingKeys.next));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(OnboardingKeys.next));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(OnboardingKeys.finish));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('權限允許後可從權限畫面進入腳架拍攝畫面', (tester) async {
+    await pumpApp(tester);
+    router.push(Routes.captureOnboarding);
+    await tester.pumpAndSettle();
+    await finishOnboarding(tester);
+
+    await tester.tap(find.byKey(PermissionKeys.allow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(PermissionKeys.startCapture));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.captureSession), findsOneWidget);
+  });
+
+  testWidgets('已允許相機時，onboarding 最後一步直接進入腳架拍攝畫面', (tester) async {
+    gateway.currentStatus = CameraPermissionStatus.granted;
+    await pumpApp(tester);
+    router.push(Routes.captureOnboarding);
+    await tester.pumpAndSettle();
+    await finishOnboarding(tester);
+
+    expect(find.byKey(ScreenKeys.captureSession), findsOneWidget);
+    expect(gateway.requestCalls, 0);
+  });
+
+  testWidgets('走完 onboarding 後，中央相機鈕直接進入腳架拍攝畫面', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(NavKeys.capture));
+    await tester.pumpAndSettle();
+    await finishOnboarding(tester);
+    expect(find.byKey(ScreenKeys.cameraPermission), findsOneWidget);
+
+    router.go(Routes.home);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(NavKeys.capture));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.captureSession), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
   });
 }

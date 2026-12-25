@@ -59,6 +59,7 @@ class StubCameraService implements CameraService {
   StubCameraService({
     this.permission = CameraPermissionStatus.unknown,
     this.tick = const Duration(seconds: 1),
+    this.previewBuilder,
   });
 
   /// [permissionStatus] 回傳的固定值。
@@ -66,6 +67,9 @@ class StubCameraService implements CameraService {
 
   /// 倒數每一格的間隔；測試可縮短。
   final Duration tick;
+
+  /// 預覽區的 placeholder；未提供時為黑色畫面。
+  final WidgetBuilder? previewBuilder;
 
   bool _initialized = false;
   int _counter = 0;
@@ -83,6 +87,7 @@ class StubCameraService implements CameraService {
 
   @override
   Widget buildPreview(BuildContext context) =>
+      previewBuilder?.call(context) ??
       const ColoredBox(color: Color(0xFF000000), child: SizedBox.expand());
 
   @override

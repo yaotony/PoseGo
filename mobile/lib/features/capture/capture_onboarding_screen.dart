@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../app/screen_keys.dart';
+import '../../core/camera/camera_permission.dart';
+import '../../core/di/app_services.dart';
 import '../../l10n/app_localizations.dart';
 
 /// onboarding 按鈕的 key，測試用。
@@ -20,7 +22,10 @@ class _Step {
   final String body;
 }
 
-/// 腳架拍攝 onboarding：架腳架、放手機、走進畫面三步，完成後前往相機權限說明。
+/// 腳架拍攝 onboarding：架腳架、放手機、走進畫面三步。
+///
+/// 走完後記錄為已完成（之後中央相機鈕直接進拍攝畫面），再依相機權限分流：
+/// 已允許就進腳架拍攝畫面，否則前往相機權限說明（只查詢狀態，不跳系統對話框）。
 class CaptureOnboardingScreen extends StatefulWidget {
   const CaptureOnboardingScreen({super.key});
 
@@ -31,6 +36,18 @@ class CaptureOnboardingScreen extends StatefulWidget {
 
 class _CaptureOnboardingScreenState extends State<CaptureOnboardingScreen> {
   int _index = 0;
+
+  Future<void> _finish() async {
+    final services = AppServicesScope.of(context);
+    services.captureOnboarding.markCompleted();
+    final status = await services.cameraPermission.status();
+    if (!mounted) return;
+    if (status == CameraPermissionStatus.granted) {
+      context.pushReplacement(Routes.captureSession);
+    } else {
+      context.push(Routes.capturePermission);
+    }
+  }
 
   List<_Step> _steps(AppLocalizations l10n) => [
     _Step(
@@ -96,7 +113,7 @@ class _CaptureOnboardingScreenState extends State<CaptureOnboardingScreen> {
               if (isLast)
                 FilledButton(
                   key: OnboardingKeys.finish,
-                  onPressed: () => context.push(Routes.capturePermission),
+                  onPressed: _finish,
                   child: Text(l10n.onboardingFinish),
                 )
               else
