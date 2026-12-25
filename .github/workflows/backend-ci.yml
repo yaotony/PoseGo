@@ -5,6 +5,7 @@ on:
     paths: &paths
       - backend/**
       - openapi/**
+      - assets/poses/catalog.json
       - Makefile
       - redocly.yaml
       - .github/workflows/backend-ci.yml

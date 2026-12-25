@@ -112,5 +112,14 @@
   "framingHalf": "Half body",
   "homeEmptyTitle": "Group poses coming soon",
   "homeEmptyBody": "Poses for two or more are still being made. Try a solo pose for now.",
-  "homePileCaption": "{scene} · 2 for {gender} + 2 for {other}"
+  "homePileCaption": "{scene} · 2 for {gender} + 2 for {other}",
+  "poseSourceTitle": "Cloud pose data",
+  "poseSourceLocalSubtitle": "Using the built-in pose library. Works offline.",
+  "poseSourceApiSubtitle": "Loads poses from the server and falls back to the built-in library when offline.",
+  "poseSourceLoading": "Loading poses…",
+  "poseSourceFallbackList": "Can't reach the server. Showing the built-in pose library.",
+  "poseSourceFallbackDetail": "Can't reach the server. Showing the built-in content for this pose.",
+  "poseSourceRetry": "Retry",
+  "poseSourceDismiss": "Dismiss",
+  "poseSourceDetailLoading": "Loading pose…"
 }

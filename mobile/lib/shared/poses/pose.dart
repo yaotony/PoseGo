@@ -1,5 +1,6 @@
 import '../../app/theme/posego_palette.dart';
 import '../../l10n/app_localizations.dart';
+import 'pose_copy.dart';
 
 /// 拍攝場景。順序即圖鑑分組與篩選 chip 的順序，[slug] 對應 catalog.json 的 `scene`。
 enum PoseScene {
@@ -90,9 +91,10 @@ enum PoseFraming {
 
 /// 一個姿勢的結構化資料（不含文案）。
 ///
-/// 清單在 [PoseCatalog]，必須與 repo 根目錄的 `assets/poses/catalog.json` 一致
-/// （`test/pose_catalog_test.dart` 會比對）。姿勢名稱與四段說明依語系放在
-/// `pose_copy_*.dart`，用 [PoseCopy.of] 取得。
+/// 本機來源的清單在 [PoseCatalog]，必須與 repo 根目錄的 `assets/poses/catalog.json` 一致
+/// （`test/pose_catalog_test.dart` 會比對）；API 來源由 `PoseApiMapper` 映射成同一個型別
+/// （見 `core/api/pose_api_client.dart`）。姿勢名稱與說明依語系取得：用 [PoseCopy.forPose]
+/// （本機文案在 `pose_copy_*.dart`，API 來源則帶在 [copy]）。
 ///
 /// **示範照全部為 AI 合成**（Gemini），畫面上必須標示為合成示意；
 /// 上架前要換成真人授權照。
@@ -105,6 +107,8 @@ class Pose {
     required this.framing,
     required this.tone,
     this.people = 1,
+    this.remoteId,
+    this.copy,
   });
 
   /// 唯一識別，也是路由 id 與示範照檔名。
@@ -119,6 +123,13 @@ class Pose {
 
   /// 建議人數。
   final int people;
+
+  /// API 來源的姿勢 id（UUID）；本機 catalog 的姿勢為 null。
+  final String? remoteId;
+
+  /// API 來源帶來的文案（繁體中文）。列表只有名稱；詳情另外帶身體部位、相機、構圖、安全。
+  /// 本機 catalog 的姿勢為 null，文案走 [PoseCopy.of]。
+  final PoseCopy? copy;
 
   /// 示範照（合成）。1x 為 240×360 縮圖，`3.0x/` 變體為 832×1248。
   /// 檔案可能還沒到，顯示時一定要有 errorBuilder（見 `PosePhoto`）。

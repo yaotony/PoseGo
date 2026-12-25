@@ -12,6 +12,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   go_router: ^18.2.1
+  http: ^1.7.0
   intl: ^0.20.3
   permission_handler: ^13.1.1
 

@@ -14,6 +14,7 @@ lib/
 │   ├── screen_keys.dart      # 各畫面根節點 key（測試用）
 │   └── theme/                # AppTheme、PoseGoPalette、PoseGoType（ThemeExtension）與間距／圓角／陰影 token
 ├── core/
+│   ├── api/                  # PoseApiClient（姿勢圖鑑 API，http）與 API JSON ↔ Pose 映射
 │   ├── camera/               # CameraService、CameraPermissionGateway 與 stub
 │   ├── capture/              # CaptureOnboardingStore（是否走完過拍攝教學）
 │   ├── pose/                 # PoseEstimator 與 stub
@@ -21,7 +22,7 @@ lib/
 ├── features/                 # 各畫面：home、gallery、pose_detail、capture、favorites、me、shell
 ├── shared/
 │   ├── widgets/              # StickerCard（貼紙材質）、PoseGoLogo 等共用元件
-│   └── demo/                 # demo_poses.dart：合成示範姿勢假資料
+│   └── poses/                # Pose 模型、本機 catalog、PoseSourceController（本機／API 來源與離線退回）、篩選與貼紙元件
 └── l10n/                     # app_zh.arb（範本，zh-TW）、app_en.arb
 assets/
 ├── fonts/                    # Noto Sans TC 子集、Archivo 窄體（SIL OFL 1.1），見 assets/fonts/README.md
@@ -45,6 +46,16 @@ tool/fonts/build_fonts.py     # 重建字型子集
 | `/capture/session?pose=<id>` | 腳架拍攝畫面（靜態 UI，不接相機；全螢幕） |
 
 底部分頁列五個項目：首頁、圖鑑、拍攝（中央凸起的紅色相機鈕）、收藏、我的。相機鈕在走完 onboarding 前開啟 `/capture/onboarding`，走完後直接開啟 `/capture/session`（目前只記在記憶體）。onboarding 最後一步：相機已允許就進 `/capture/session`，否則進 `/capture/permission`。
+
+## 姿勢資料來源（本機 catalog／API）
+
+圖鑑、首頁、詳情與拍攝畫面共用 `PoseSourceController`（`PoseSourceScope`）。
+
+- 預設讀本機 catalog（`PoseCatalog`，與 `assets/poses/catalog.json` 一致），離線也能用。
+- 「我的」頁的「雲端姿勢資料」開關打開後改讀後端 `GET /poses`、`GET /poses/{poseId}`（公開端點，不需登入）。載入中顯示進度；連不上時退回本機 catalog，並在圖鑑／首頁／詳情頂部提示，可「重試」或「關閉」。
+- 兩個來源都映射成同一個 `Pose`：API 的 `intermediate` 對應 `mid`、未知場景歸到「其他」；API 的文案放在 `Pose.copy`（只有繁體中文，英文語系優先用本機英文文案）。示範照一律依 `slug` 取 App 內建的圖。
+- API 根網址：`flutter run --dart-define=POSEGO_API_BASE_URL=http://10.0.2.2:8000/api/v1`（預設 `http://localhost:8000/api/v1`；Android 模擬器用 10.0.2.2 指到主機）。Android release 與 iOS 對明碼 HTTP 有限制，正式環境用 HTTPS。
+- 測試：`test/pose_api_client_test.dart`（http 以 MockClient）、`test/pose_source_test.dart`（來源狀態）、`test/pose_source_screens_test.dart`（假 client 的 widget test）。
 
 ## CI
 

@@ -1,3 +1,4 @@
+import 'package:posego/core/api/pose_api_client.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/camera/camera_service.dart';
 import 'package:posego/core/di/app_services.dart';
@@ -37,8 +38,12 @@ class FakeCameraPermissionGateway implements CameraPermissionGateway {
   }
 }
 
-AppServices fakeServices({FakeCameraPermissionGateway? gateway}) => AppServices(
+AppServices fakeServices({
+  FakeCameraPermissionGateway? gateway,
+  PoseApiClient? poseApi,
+}) => AppServices(
   camera: StubCameraService(),
   poseEstimator: StubPoseEstimator(),
   cameraPermission: gateway ?? FakeCameraPermissionGateway(),
+  poseApi: poseApi,
 );

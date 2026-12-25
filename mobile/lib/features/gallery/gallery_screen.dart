@@ -8,9 +8,10 @@ import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose.dart';
-import '../../shared/poses/pose_catalog.dart';
 import '../../shared/poses/pose_filter.dart';
 import '../../shared/poses/pose_filter_bar.dart';
+import '../../shared/poses/pose_source.dart';
+import '../../shared/poses/pose_source_banner.dart';
 import '../../shared/poses/pose_sticker.dart';
 import '../../shared/widgets/empty_state.dart';
 
@@ -34,7 +35,8 @@ class GalleryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final controller = PoseFilterScope.of(context);
-    final groups = controller.value.groupByScene(PoseCatalog.all);
+    final source = PoseSourceScope.of(context);
+    final groups = controller.value.groupByScene(source.poses);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
@@ -44,9 +46,12 @@ class GalleryScreen extends StatelessWidget {
         key: GalleryKeys.list,
         padding: EdgeInsets.only(bottom: bottomInset + PoseGoSpace.xl),
         children: [
+          const PoseSourceBanner(),
           const PoseFilterBar(keys: GalleryKeys.filterKeys),
           const SizedBox(height: PoseGoSpace.sm),
-          if (groups.isEmpty)
+          if (source.isLoading && groups.isEmpty)
+            const SizedBox.shrink()
+          else if (groups.isEmpty)
             Column(
               key: GalleryKeys.empty,
               children: [

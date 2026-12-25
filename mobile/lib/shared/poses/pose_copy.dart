@@ -1,4 +1,5 @@
 import '../../l10n/app_localizations.dart';
+import 'pose.dart';
 import 'pose_copy_en.dart';
 import 'pose_copy_zh.dart';
 
@@ -67,6 +68,19 @@ class PoseCopy {
   /// 取得 [slug] 在目前語系的文案；目前語系缺稿時退回繁體中文（正本），再缺就回傳 null。
   static PoseCopy? maybeOf(AppLocalizations l10n, String slug) =>
       tableFor(l10n.localeName)[slug] ?? poseCopyZh[slug];
+
+  /// 取得 [pose] 的文案，本機與 API 兩個來源共用。
+  ///
+  /// API 只提供繁體中文：繁中語系優先用 API 的 [Pose.copy]（沒有就用本機文案）；
+  /// 英文語系優先用本機英文文案，沒有才退回 API 的繁中文案。
+  static PoseCopy forPose(AppLocalizations l10n, Pose pose) {
+    final remote = pose.copy;
+    if (remote == null) return of(l10n, pose.slug);
+    if (l10n.localeName.startsWith('en')) {
+      return poseCopyEn[pose.slug] ?? remote;
+    }
+    return remote;
+  }
 
   /// 取得 [slug] 的文案；找不到時以 slug 當名稱、說明留空，不會崩潰。
   static PoseCopy of(AppLocalizations l10n, String slug) =>

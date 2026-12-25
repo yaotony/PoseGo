@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../shared/poses/pose_catalog.dart';
+import '../api/pose_api_client.dart';
 import '../camera/camera_permission.dart';
 import '../camera/camera_service.dart';
 import '../capture/capture_onboarding_store.dart';
@@ -15,6 +16,7 @@ class AppServices {
     required this.camera,
     required this.poseEstimator,
     required this.cameraPermission,
+    this.poseApi,
     CaptureOnboardingStore? captureOnboarding,
   }) : captureOnboarding =
            captureOnboarding ?? InMemoryCaptureOnboardingStore();
@@ -32,11 +34,15 @@ class AppServices {
     ),
     poseEstimator: StubPoseEstimator(),
     cameraPermission: const PermissionHandlerCameraGateway(),
+    poseApi: HttpPoseApiClient(),
   );
 
   final CameraService camera;
   final PoseEstimator poseEstimator;
   final CameraPermissionGateway cameraPermission;
+
+  /// 姿勢圖鑑 API。為 null 時「雲端姿勢資料」來源無法使用（切過去會退回本機並提示）。
+  final PoseApiClient? poseApi;
 
   /// 是否走完過腳架拍攝 onboarding。
   final CaptureOnboardingStore captureOnboarding;
