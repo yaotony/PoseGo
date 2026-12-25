@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:posego/app/app_router.dart';
+import 'package:posego/app/posego_app.dart';
+import 'package:posego/app/routes.dart';
+import 'package:posego/app/screen_keys.dart';
+import 'package:posego/features/capture/capture_onboarding_screen.dart';
+import 'package:posego/features/shell/app_shell.dart';
+
+import 'helpers/fakes.dart';
+
+void main() {
+  late GoRouter router;
+  late FakeCameraPermissionGateway gateway;
+
+  setUp(() {
+    router = createAppRouter();
+    gateway = FakeCameraPermissionGateway();
+  });
+
+  tearDown(() => router.dispose());
+
+  Future<void> pumpApp(WidgetTester tester) async {
+    await tester.pumpWidget(
+      PoseGoApp(
+        services: fakeServices(gateway: gateway),
+        router: router,
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('全部路由都能開啟對應畫面', (tester) async {
+    await pumpApp(tester);
+    expect(find.byKey(ScreenKeys.home), findsOneWidget);
+
+    final cases = <String, Key>{
+      Routes.gallery: ScreenKeys.gallery,
+      Routes.poseDetail('beach-001'): ScreenKeys.poseDetail,
+      Routes.captureOnboarding: ScreenKeys.captureOnboarding,
+      Routes.capturePermission: ScreenKeys.cameraPermission,
+      Routes.favorites: ScreenKeys.favorites,
+      Routes.me: ScreenKeys.me,
+      Routes.home: ScreenKeys.home,
+    };
+
+    for (final entry in cases.entries) {
+      router.go(entry.key);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(entry.value),
+        findsOneWidget,
+        reason: '路由 ${entry.key} 應顯示 ${entry.value}',
+      );
+    }
+
+    // 只是逐一開啟畫面，不應觸發任何權限請求。
+    expect(gateway.requestCalls, 0);
+  });
+
+  testWidgets('姿勢詳情顯示路由帶入的姿勢編號', (tester) async {
+    await pumpApp(tester);
+    router.push(Routes.poseDetail('city-007'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.poseDetail), findsOneWidget);
+    expect(find.textContaining('city-007'), findsOneWidget);
+  });
+
+  testWidgets('底部分頁列切換四個分頁，中央拍攝開啟 onboarding', (tester) async {
+    await pumpApp(tester);
+
+    final tabs = <Key, Key>{
+      NavKeys.gallery: ScreenKeys.gallery,
+      NavKeys.favorites: ScreenKeys.favorites,
+      NavKeys.me: ScreenKeys.me,
+      NavKeys.home: ScreenKeys.home,
+    };
+    for (final entry in tabs.entries) {
+      await tester.tap(find.byKey(entry.key));
+      await tester.pumpAndSettle();
+      expect(find.byKey(entry.value), findsOneWidget);
+    }
+
+    await tester.tap(find.byKey(NavKeys.capture));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.captureOnboarding), findsOneWidget);
+    // 拍攝流程是全螢幕，不顯示分頁列。
+    expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('onboarding 三步走完後前往相機權限說明', (tester) async {
+    await pumpApp(tester);
+    router.push(Routes.captureOnboarding);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(OnboardingKeys.next));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(OnboardingKeys.next));
+    await tester.pumpAndSettle();
+    expect(find.byKey(OnboardingKeys.next), findsNothing);
+
+    await tester.tap(find.byKey(OnboardingKeys.finish));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.cameraPermission), findsOneWidget);
+    expect(gateway.requestCalls, 0);
+  });
+}

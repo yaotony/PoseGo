@@ -1,0 +1,57 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/di/app_services.dart';
+import '../l10n/app_localizations.dart';
+import 'app_router.dart';
+import 'theme/app_theme.dart';
+
+/// 支援的語系。第一個是預設語系：裝置語系不在清單內時使用繁體中文（台灣）。
+const supportedAppLocales = <Locale>[
+  Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant', countryCode: 'TW'),
+  Locale('en'),
+];
+
+/// App 根 widget。
+class PoseGoApp extends StatefulWidget {
+  const PoseGoApp({super.key, required this.services, this.router});
+
+  final AppServices services;
+
+  /// 測試可注入自己的 router 以便導頁；未提供時建立預設 router。
+  final GoRouter? router;
+
+  @override
+  State<PoseGoApp> createState() => _PoseGoAppState();
+}
+
+class _PoseGoAppState extends State<PoseGoApp> {
+  late final GoRouter _router = widget.router ?? createAppRouter();
+
+  @override
+  void dispose() {
+    if (widget.router == null) _router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppServicesScope(
+      services: widget.services,
+      child: MaterialApp.router(
+        onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        routerConfig: _router,
+        supportedLocales: supportedAppLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+      ),
+    );
+  }
+}
