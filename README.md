@@ -42,10 +42,11 @@ posego/
 │   └── openapi.yaml
 └── backend/
     ├── Dockerfile
-    ├── requirements.txt
-    └── app/
-        ├── __init__.py
-        └── main.py
+    ├── pyproject.toml          # uv 專案設定（依賴與 ruff/mypy/pytest 設定）
+    ├── uv.lock
+    ├── requirements.txt        # 由 uv.lock 匯出，供 Dockerfile 使用
+    ├── app/                    # settings、logging_config、middleware、errors、checks、routers/
+    └── tests/
 ```
 
 CI workflow（`.github/workflows/`）尚未建立，由後續 issue 補上。
@@ -59,7 +60,25 @@ CI workflow（`.github/workflows/`）尚未建立，由後續 issue 補上。
    docker compose up --build
    ```
 
+   不經 compose、直接在本機跑 API（需自備 PostgreSQL 與 Redis，並設定 `DATABASE_URL`、`REDIS_URL`，缺少時啟動即失敗）：
+
+   ```bash
+   cd backend
+   uv sync
+   set -a; source ../.env; set +a
+   uv run uvicorn app.main:app --reload
+   ```
+
+   品質檢查（不需要真實資料庫，測試以假依賴取代）：
+
+   ```bash
+   cd backend && uv run ruff check . && uv run mypy app && uv run pytest -q
+   ```
+
+   更新依賴後請重新匯出 Docker 用的 requirements：`uv export --no-dev --no-hashes --no-emit-project -o requirements.txt`。
+
 3. API health：`http://localhost:8000/health`（應回 200）
+   API ready（實際查詢 PostgreSQL 與 Redis，任一失敗回 503）：`http://localhost:8000/ready`
 4. OpenAPI docs：`http://localhost:8000/docs`
 5. 停止：`docker compose down`（加 `-v` 會一併刪除資料卷）
 
