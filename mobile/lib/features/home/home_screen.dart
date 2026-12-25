@@ -12,6 +12,7 @@ import '../../shared/poses/pose_filter_bar.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/posego_logo.dart';
 import 'pose_sticker_pile.dart';
+import 'recent_poses_section.dart';
 
 /// 首頁元件的 key，測試用。
 abstract final class HomeKeys {
@@ -88,6 +89,7 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             ),
+            const RecentPosesSection(),
             const SizedBox(height: PoseGoSpace.sm),
             Semantics(
               container: true,

@@ -225,5 +225,13 @@
   "homeEmptyBody": "2 人以上的姿勢還在拍示範照，先試試 1 人的姿勢吧。",
   "@homeEmptyBody": {"description": "首頁：選了 2 人以上時的空狀態說明"},
   "homePileCaption": "{scene} · {gender} 2 式＋{other} 2 式",
-  "@homePileCaption": {"description": "首頁貼紙堆上方的說明：前兩張是所選性別，後兩張是同場景的另一性別", "placeholders": {"scene": {"type": "String"}, "gender": {"type": "String"}, "other": {"type": "String"}}}
+  "@homePileCaption": {"description": "首頁貼紙堆上方的說明：前兩張是所選性別，後兩張是同場景的另一性別", "placeholders": {"scene": {"type": "String"}, "gender": {"type": "String"}, "other": {"type": "String"}}},
+  "favoriteAdd": "加入收藏",
+  "@favoriteAdd": {"description": "收藏按鈕（尚未收藏）的無障礙標籤"},
+  "favoriteRemove": "取消收藏",
+  "@favoriteRemove": {"description": "收藏按鈕（已收藏）的無障礙標籤"},
+  "favoritesEmptyAction": "去圖鑑逛逛",
+  "@favoritesEmptyAction": {"description": "收藏空狀態的按鈕，前往姿勢圖鑑"},
+  "homeRecentTitle": "最近看過",
+  "@homeRecentTitle": {"description": "首頁：最近開啟的姿勢區塊標題"}
 }

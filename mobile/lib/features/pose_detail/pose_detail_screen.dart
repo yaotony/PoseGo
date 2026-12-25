@@ -4,6 +4,7 @@ import '../../app/screen_keys.dart';
 import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
+import '../../core/di/app_services.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose.dart';
 import '../../shared/poses/pose_catalog.dart';
@@ -11,6 +12,7 @@ import '../../shared/poses/pose_copy.dart';
 import '../../shared/poses/pose_filter.dart';
 import '../../shared/poses/pose_photo.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/favorite_button.dart';
 import '../../shared/widgets/sticker_card.dart';
 import '../capture/capture_entry.dart';
 import '../capture/capture_overlays.dart';
@@ -30,10 +32,27 @@ abstract final class PoseDetailKeys {
 
 /// 姿勢詳情：示範照大圖、姿勢名與規格、四段說明（身體部位、相機擺位、構圖、安全），
 /// 以及底部紅色主要動作「用這個姿勢拍」。找不到姿勢時顯示空狀態。
-class PoseDetailScreen extends StatelessWidget {
+class PoseDetailScreen extends StatefulWidget {
   const PoseDetailScreen({super.key, required this.poseId});
 
   final String poseId;
+
+  @override
+  State<PoseDetailScreen> createState() => _PoseDetailScreenState();
+}
+
+class _PoseDetailScreenState extends State<PoseDetailScreen> {
+  String get poseId => widget.poseId;
+
+  @override
+  void initState() {
+    super.initState();
+    // 開啟過就記進「最近使用」；等第一個 frame 後再寫，避免在 build 期間通知監聽者。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || PoseCatalog.byId(poseId) == null) return;
+      AppServicesScope.of(context).poseCollection.recordOpened(poseId);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +60,15 @@ class PoseDetailScreen extends StatelessWidget {
     final pose = PoseCatalog.byId(poseId);
     return Scaffold(
       key: ScreenKeys.poseDetail,
-      appBar: AppBar(title: Text(l10n.poseDetailTitle)),
+      appBar: AppBar(
+        title: Text(l10n.poseDetailTitle),
+        actions: [
+          if (pose != null) ...[
+            FavoriteButton(slug: pose.slug),
+            const SizedBox(width: PoseGoSpace.sm),
+          ],
+        ],
+      ),
       body: pose == null
           ? EmptyState(
               key: PoseDetailKeys.notFound,
