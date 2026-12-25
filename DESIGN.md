@@ -110,8 +110,8 @@ components:
     rounded: "{rounded.chip}"
     height: "40px"
   filter-chip-selected:
-    backgroundColor: "{colors.now-yellow}"
-    textColor: "{colors.suitcase-ink}"
+    backgroundColor: "{colors.grape}"
+    textColor: "{colors.sticker-white}"
   nav-bar:
     backgroundColor: "{colors.sticker-white}"
     textColor: "{colors.ink-muted}"
@@ -167,12 +167,12 @@ components:
 
 ### Primary
 - **Shutter Red**（#FF4747）：主要動作專用：快門、底部分頁列中央的相機鈕、`PoseGo` 字樣；以及修正提示的「要調整」。配白字（3.4:1，只用在 18px 900 以上的大字）。
-- **Now Yellow**（#FFD93D）：「現在這一步」：倒數貼紙、作用中的開關軌道、人數篩選 chip 的選取態。配墨色字（12.2:1）。
+- **Now Yellow**（#FFD93D）：「現在這一步」：倒數貼紙、作用中的開關軌道；也是姿勢貼紙的填色之一。配墨色字（12.2:1）。
 
 ### Secondary
-- **Done Mint**（#33D6A6）：已達成的修正提示、風格篩選 chip 的選取態。配墨色字（9.1:1）。
-- **Grape**（#8A5CFF）：姿勢貼紙填色；難度、腳架友善等非主要篩選的選取態。配白字（4.2:1）。
-- **Coral**（#FF7A59）：姿勢貼紙填色。**配墨色字**（6.6:1）；草稿 B 用白字只有 2.6:1，實作改為墨色。
+- **Done Mint**（#33D6A6）：已達成的修正提示、場景篩選 chip 的選取態。配墨色字（9.1:1）。
+- **Grape**（#8A5CFF）：姿勢貼紙填色；人數（含 1 人・女生／男生）篩選 chip 的選取態。配白字（4.2:1）。
+- **Coral**（#FF7A59）：姿勢貼紙填色；難度篩選 chip 的選取態。**配墨色字**（6.6:1）；草稿 B 用白字只有 2.6:1，實作改為墨色。
 
 ### Neutral
 - **Sky Ground**（#9EDCFF）：所有一般畫面的地面（`scaffoldBackgroundColor`、`ColorScheme.surface`、AppBar）。
@@ -183,9 +183,9 @@ components:
 
 ### Named Rules
 
-**The Red Is The Shutter Rule.** 紅色只給主要動作（快門、拍攝入口）與「要調整」的提示。一般按鈕（下一步、允許相機）用墨色 FilledButton；`ColorScheme.primary` 刻意設成墨色而不是紅色。例外：草稿 B 把「海邊」場景 chip 的選取態設成紅色，實作照做，是否保留待 owner 確認。
+**The Red Is The Shutter Rule.** 紅色只給主要動作（快門、拍攝入口）與「要調整」的提示。一般按鈕（下一步、允許相機）用墨色 FilledButton；`ColorScheme.primary` 刻意設成墨色而不是紅色。姿勢詳情底部的「用這個姿勢拍」是拍攝入口，用紅色。篩選 chip 不用紅色（#25 起取消草稿 B 的紅色「海邊」chip）。
 
-**The Yellow Is Now Rule.** 黃色只標示「現在這一步」：倒數、作用中的狀態。不要用黃色做裝飾或一般強調。例外：草稿 B 的「1 人」chip 選取態為黃色（選取的篩選視為作用中），同樣待 owner 確認。
+**The Yellow Is Now Rule.** 黃色只標示「現在這一步」：倒數、作用中的狀態。不要用黃色做裝飾或一般強調。篩選 chip 不用黃色（#25 起取消草稿 B 的黃色「1 人」chip）。
 
 **The Saturated Means Tappable Rule.** 飽和色只出現在可以按的東西上（姿勢貼紙、選取的 chip、快門、相機鈕），以及合約指定的狀態貼紙（倒數、修正提示）。純資訊文字不加彩色底。
 
@@ -210,8 +210,10 @@ components:
 
 手機單欄。畫面左右邊界統一 16px（`gutter`）；浮動分頁列與拍攝控制列離螢幕左右 14px（`float-inset`），離底部 `max(底部安全區 - 16, 14)`，在有 home indicator 的 iPhone 上約 18px（與草稿 B 一致）。間距以 4 為基數：4／8／12／16／24／32。
 
-- **首頁**：logo 與搜尋鈕一列 → 24px → 兩行大標 → 12px → 篩選 chip（Wrap，間距 8）→ 16px → 姿勢貼紙堆 → 合成標示。內容延伸到浮動分頁列後面（`Scaffold.extendBody`），清單底部留出分頁列高度＋24px。
+- **首頁**：logo 與搜尋鈕一列 → 24px → 兩行大標 → 8px → 人數列、場景列（各一列可橫向捲動的 chip，間距 8）→ 12px → 貼紙堆說明（例「海邊 · 女生 2 式＋男生 2 式」）→ 姿勢貼紙堆（所選場景的 4 式，所選性別 2 式在前、另一性別 2 式在後）→ 合成標示。內容延伸到浮動分頁列後面（`Scaffold.extendBody`），清單底部留出分頁列高度＋24px。
 - **姿勢貼紙堆**：兩欄，貼紙寬為螢幕寬 38.5%（120–200px，390 寬時 150px），以四張為一個循環錯落擺放：旋轉 -5°、4°、3°、-4°，右欄往下錯開 22／18px，欄內水平位置各不相同。
+- **姿勢圖鑑**：AppBar → 人數、場景、難度三列 chip → 依場景分組（場景名 headlineSmall＋Archivo 式數）的兩欄姿勢貼紙網格，旋轉 -3°、3°、2°、-2° 循環；篩選為空時顯示空狀態與「清除篩選」。
+- **姿勢詳情**：示範照大貼紙（4:5、旋轉 -2°）→ Archivo 規格字 → 姿勢名（headlineMedium）→ 白色資訊小標籤（場景、人數、難度、構圖）→ 四張白色說明貼紙（身體部位附骨架示意、相機擺位、構圖提示、安全注意）；底部固定紅色「用這個姿勢拍」。
 - **拍攝畫面**：預覽全幅；三分格線；骨架導引寬為畫面 54%（上限 260px），頂端在畫面高度 30%；上方為關閉鈕＋姿勢名牌，下一列右側倒數貼紙（右邊距 22px）；下方由下而上是控制列、12px、修正提示（左邊距 16px）。
 
 ## Elevation & Depth
@@ -232,7 +234,7 @@ components:
 
 白色模切邊寬度：一般貼紙 5px（合約）、小貼紙 4px、倒數貼紙 6px、姿勢貼紙 10px（草稿 B 實測約 13px，取 10px 讓大貼紙在天空藍上仍有明確輪廓）。白邊之內的填色區圓角為「外圓角 − 白邊」。
 
-**The Restrained Tilt Rule.** 貼紙旋轉角保持在 ±2–8°（`StickerCard` 超過 ±8° 會 assert）；相鄰貼紙方向交錯。浮動條、chip、按鈕不旋轉。
+**The Restrained Tilt Rule.** 貼紙旋轉角保持在 ±2–8°（`StickerCard` 超過 ±8° 會 assert）；相鄰貼紙方向交錯。浮動條、chip、按鈕不旋轉；姿勢詳情的長段落說明貼紙與資訊小標籤也不旋轉，旋轉的長段落在強光下難讀。
 
 ## Components
 
@@ -244,7 +246,7 @@ components:
 - **狀態**：有 `onTap` 時整張是按鈕（InkWell 水波、button semantics）；有 `semanticLabel` 時以它取代子內容的朗讀。
 
 ### Pose Sticker（姿勢貼紙）
-白邊 10px、單一填色（黃／薄荷／葡萄紫／珊瑚，不用紅）、示範照（112:132、6px 圓角）、姿勢名（15px 900）、規格字（Archivo 11px 大寫）。點擊進 `/pose/:id`。朗讀「姿勢名，難度，人數，示範照為合成」。
+白邊 10px、單一填色（黃／薄荷／葡萄紫／珊瑚，不用紅；同場景 4 張各不相同）、示範照（112:132、6px 圓角，缺圖時顯示填色淺一階的骨架佔位）、姿勢名（15px 900）、規格字（Archivo 11px 大寫，例「BEGINNER · 女生」）。點擊進 `/pose/:id`。朗讀「姿勢名，難度，性別，人數，示範照為合成」。
 
 ### Coach Prompt（修正提示）
 小貼紙（白邊 4px、12px 圓角、low 陰影），18px 900。要調整＝紅底白字、旋轉 -2°；已達成＝薄荷底墨色字加勾號圖示、旋轉 2°。區塊是 live region，提示停留到做到為止。
@@ -253,7 +255,7 @@ components:
 120px 黃色圓形貼紙、白邊 6px、旋轉 8°、lifted 陰影，Archivo 900 72px 數字。目前顯示所選計時秒數（靜態示意）。
 
 ### Filter Chip（篩選 chip）
-標準 `FilterChip`，高 40px、8px 圓角、無框線、無勾號、chip 硬邊陰影；未選取白底，選取依類別填色：人數＝黃、場景＝紅、風格＝薄荷、其他＝葡萄紫，前景色依 `StickerTone` 規則。觸控區不外擴（避免陰影變成方塊）。
+標準 `FilterChip`（`StickerFilterChip`），高 40px、8px 圓角、無框線、無勾號、chip 硬邊陰影；每類一列、單選、第一顆是「全部」（不限人數／全部場景／不限難度）。未選取白底，選取依類別填色：人數（含性別）＝葡萄紫、場景＝薄荷、難度＝珊瑚，前景色依 `StickerTone` 規則；不用紅、黃。觸控區不外擴（避免陰影變成方塊）。首頁與圖鑑共用同一份篩選狀態（`PoseFilterScope`）。
 
 ### Navigation（浮動分頁列）
 標準 `NavigationBar`（高 70px、白底、無選取膠囊），包在 24px 圓角的白色浮動條裡。選取＝墨色實心圖示＋墨色標籤；未選＝`ink-muted` 線框圖示。中央是 66px 紅色凸起相機鈕（4px 白邊、low 陰影，凸出 28px），走完 onboarding 前進教學、之後直接進腳架拍攝。
