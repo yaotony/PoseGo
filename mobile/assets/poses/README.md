@@ -13,3 +13,5 @@
   會列出缺圖的 slug；App 端缺圖時顯示貼紙填色的骨架佔位，不會崩潰。
 - 程式裡的姿勢資料在 `lib/shared/poses/pose_catalog.dart`（由 `test/pose_catalog_test.dart`
   比對 catalog.json），畫面上的示範照一律標示為合成示意。
+- `references/<slug>.json` 是即時教練的參考姿勢（關節角度目標與人工審核紀錄），
+  格式與審核流程見 `docs/COACH_REFERENCE_POSES.md`；只有 `reviewed: true` 的姿勢會出修正提示。

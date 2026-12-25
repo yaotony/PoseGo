@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "slug": "landmark-jump",
+  "reviewed": true,
+  "reviewedBy": "Claude Code（依示範照推估，待 owner 實機覆核）",
+  "reviewedAt": "2026-12-25",
+  "source": "photo-estimate",
+  "notes": "依根目錄 assets/poses/landmark-jump.png 示範照（AI 合成）目測關節位置推估。起跳前後雙手高舉過頭、手肘伸直、腿伸直。肩角約 160–167 度，比靠牆張手更接近垂直。",
+  "mirrorable": true,
+  "angles": [
+    {
+      "joint": "leftShoulder",
+      "target": 162,
+      "tolerance": 18
+    },
+    {
+      "joint": "rightShoulder",
+      "target": 162,
+      "tolerance": 18
+    },
+    {
+      "joint": "leftElbow",
+      "target": 168,
+      "tolerance": 20
+    },
+    {
+      "joint": "rightElbow",
+      "target": 168,
+      "tolerance": 20
+    },
+    {
+      "joint": "leftHip",
+      "target": 175,
+      "tolerance": 20
+    },
+    {
+      "joint": "rightHip",
+      "target": 175,
+      "tolerance": 20
+    },
+    {
+      "joint": "leftKnee",
+      "target": 172,
+      "tolerance": 20
+    },
+    {
+      "joint": "rightKnee",
+      "target": 172,
+      "tolerance": 20
+    }
+  ],
+  "spans": [
+    {
+      "span": "stance",
+      "target": 0.5,
+      "tolerance": 0.3
+    }
+  ]
+}
