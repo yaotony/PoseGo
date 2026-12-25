@@ -92,14 +92,32 @@ void main() {
     expect(poseFinder('beach-look-back'), findsOneWidget);
     expect(poseFinder('beach-sit-knees'), findsOneWidget);
     expect(poseFinder('beach-walk-away'), findsNothing);
+    // 只有一個場景時直接全部顯示，沒有展開鈕。
+    expect(
+      find.descendant(
+        of: find.byKey(GalleryKeys.section(PoseScene.beach)),
+        matching: find.byType(PoseSticker, skipOffstage: false),
+      ),
+      findsNWidgets(20),
+    );
+    expect(
+      find.byKey(GalleryKeys.toggle(PoseScene.beach), skipOffstage: false),
+      findsNothing,
+    );
   });
 
-  testWidgets('全部篩選清掉後，8 個場景各 4 式、32 式都在圖鑑裡', (tester) async {
+  testWidgets('全部篩選清掉後，8 個場景各先顯示女 2＋男 2 式，旁邊標示 40 式', (tester) async {
     await pumpGallery(tester);
     await showAll(tester);
 
     final slugs = await collectSlugs(tester);
-    expect(slugs, PoseCatalog.all.map((p) => p.slug).toSet());
+    expect(slugs, {
+      for (final scene in PoseScene.values)
+        ...PoseFilter.preview(
+          PoseCatalog.all.where((p) => p.scene == scene).toList(),
+        ).map((p) => p.slug),
+    });
+    expect(slugs, hasLength(32));
     final scrollable = find
         .descendant(
           of: find.byKey(GalleryKeys.list),
@@ -117,37 +135,80 @@ void main() {
           matching: find.byType(PoseSticker, skipOffstage: false),
         ),
         findsNWidgets(4),
-        reason: '$scene 應有 4 式',
+        reason: '$scene 收合時應有 4 式',
+      );
+      expect(
+        find.descendant(of: section, matching: find.text('看全部 40 式')),
+        findsOneWidget,
       );
     }
   });
 
-  testWidgets('切到 1 人・男生後每個場景只剩男生 2 式', (tester) async {
+  testWidgets('按「看全部」展開該場景 40 式，再按「收合」回到 4 式', (tester) async {
+    await pumpGallery(tester);
+    await showAll(tester);
+
+    final section = find.byKey(GalleryKeys.section(PoseScene.beach));
+    Finder stickers() => find.descendant(
+      of: section,
+      matching: find.byType(PoseSticker, skipOffstage: false),
+    );
+    await tapChip(tester, GalleryKeys.toggle(PoseScene.beach));
+    expect(stickers(), findsNWidgets(40));
+    expect(find.text('收合'), findsOneWidget);
+
+    await tapChip(tester, GalleryKeys.toggle(PoseScene.beach));
+    expect(stickers(), findsNWidgets(4));
+  });
+
+  testWidgets('全部場景展開後，320 式都在圖鑑裡', (tester) async {
+    await pumpGallery(tester);
+    await showAll(tester);
+    final scrollable = find
+        .descendant(
+          of: find.byKey(GalleryKeys.list),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    for (final scene in PoseScene.values) {
+      // ListView 只建出畫面附近的項目，先捲到該場景的展開鈕。
+      final toggle = find.byKey(GalleryKeys.toggle(scene));
+      await tester.scrollUntilVisible(toggle, 300, scrollable: scrollable);
+      await tester.pumpAndSettle();
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+    }
+
+    final slugs = await collectSlugs(tester);
+    expect(slugs, PoseCatalog.all.map((p) => p.slug).toSet());
+  });
+
+  testWidgets('切到 1 人・男生後每個場景只剩男生，收合時各 4 式', (tester) async {
     await pumpGallery(tester);
     await showAll(tester);
     await tapChip(tester, keys.people(PeopleFilter.soloMale));
 
     final slugs = await collectSlugs(tester);
-    expect(
-      slugs,
-      PoseCatalog.all
-          .where((p) => p.gender == PoseGender.male)
-          .map((p) => p.slug)
-          .toSet(),
-    );
-    expect(slugs, hasLength(16));
+    expect(slugs, hasLength(32));
+    final male = PoseCatalog.all.where((p) => p.gender == PoseGender.male);
+    expect(male.map((p) => p.slug).toSet().containsAll(slugs), isTrue);
+    expect(find.text('看全部 20 式', skipOffstage: false), findsWidgets);
   });
 
   testWidgets('難度篩選只留該難度', (tester) async {
     await pumpGallery(tester);
     await showAll(tester);
+    await tapChip(tester, keys.scene(PoseScene.city));
     await tapChip(tester, keys.difficulty(PoseDifficulty.mid));
 
     final slugs = await collectSlugs(tester);
     expect(
       slugs,
       PoseCatalog.all
-          .where((p) => p.difficulty == PoseDifficulty.mid)
+          .where(
+            (p) =>
+                p.scene == PoseScene.city && p.difficulty == PoseDifficulty.mid,
+          )
           .map((p) => p.slug)
           .toSet(),
     );
@@ -185,7 +246,7 @@ void main() {
     await tester.tap(find.byKey(NavKeys.home));
     await tester.pumpAndSettle();
     expect(find.byKey(ScreenKeys.home), findsOneWidget);
-    expect(find.text('山 · 男生 2 式'), findsOneWidget);
+    expect(find.text('山 · 男生 20 式'), findsOneWidget);
     expect(find.byKey(HomeKeys.pose('mountain-point-far')), findsOneWidget);
   });
 }

@@ -11,7 +11,7 @@ import 'package:posego/shared/poses/pose_copy.dart';
 import 'package:posego/shared/poses/pose_copy_en.dart';
 import 'package:posego/shared/poses/pose_copy_zh.dart';
 
-/// repo 根目錄的 catalog.json 是 32 個姿勢的唯一依據（測試在 mobile/ 下執行）。
+/// repo 根目錄的 catalog.json 是 320 個姿勢的唯一依據（測試在 mobile/ 下執行）。
 Map<String, dynamic> _readCatalog() {
   final file = File('../assets/poses/catalog.json');
   return jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
@@ -27,7 +27,7 @@ void main() {
 
   group('PoseCatalog 與 catalog.json 一致', () {
     test('姿勢數量、順序與 slug 相同', () {
-      expect(entries, hasLength(32));
+      expect(entries, hasLength(320));
       expect(
         PoseCatalog.all.map((p) => p.slug).toList(),
         entries.map((e) => e['slug']).toList(),
@@ -62,24 +62,51 @@ void main() {
       }
     });
 
-    test('8 個場景各 4 式：女 2、男 2；同場景貼紙填色不重複且不用紅色', () {
+    test('8 個場景 × 女、男各 20 式，依場景、女再男排列', () {
+      final groups = <(PoseScene, PoseGender)>[];
+      for (final pose in PoseCatalog.all) {
+        final key = (pose.scene, pose.gender);
+        if (groups.isEmpty || groups.last != key) groups.add(key);
+      }
+      expect(groups, [
+        for (final scene in PoseScene.values) ...[
+          (scene, PoseGender.female),
+          (scene, PoseGender.male),
+        ],
+      ]);
+      for (final (scene, gender) in groups) {
+        expect(
+          PoseCatalog.all.where((p) => p.scene == scene && p.gender == gender),
+          hasLength(20),
+          reason: '$scene $gender',
+        );
+      }
+    });
+
+    test('貼紙填色：不用紅白；同組連續 4 式各不相同；首頁女 2＋男 2 預覽 4 色不同', () {
       for (final scene in PoseScene.values) {
-        final poses = PoseCatalog.all.where((p) => p.scene == scene).toList();
-        expect(poses, hasLength(4), reason: '$scene');
+        final female = PoseCatalog.all
+            .where((p) => p.scene == scene && p.gender == PoseGender.female)
+            .toList();
+        final male = PoseCatalog.all
+            .where((p) => p.scene == scene && p.gender == PoseGender.male)
+            .toList();
+        for (final group in [female, male]) {
+          for (final pose in group) {
+            expect(pose.tone, isNot(StickerTone.red), reason: pose.slug);
+            expect(pose.tone, isNot(StickerTone.white), reason: pose.slug);
+          }
+          for (var i = 0; i + 4 <= group.length; i++) {
+            final tones = group.sublist(i, i + 4).map((p) => p.tone).toSet();
+            expect(tones, hasLength(4), reason: '$scene 第 ${i + 1} 式起連續 4 式');
+          }
+        }
+        final preview = [...female.take(2), ...male.take(2)];
         expect(
-          poses.where((p) => p.gender == PoseGender.female),
-          hasLength(2),
-          reason: '$scene 女生',
+          preview.map((p) => p.tone).toSet(),
+          hasLength(4),
+          reason: '$scene 預覽',
         );
-        expect(
-          poses.where((p) => p.gender == PoseGender.male),
-          hasLength(2),
-          reason: '$scene 男生',
-        );
-        final tones = poses.map((p) => p.tone).toSet();
-        expect(tones, hasLength(4), reason: '$scene 填色');
-        expect(tones.contains(StickerTone.red), isFalse);
-        expect(tones.contains(StickerTone.white), isFalse);
       }
     });
 
@@ -91,7 +118,7 @@ void main() {
   });
 
   group('姿勢文案', () {
-    test('繁中與英文都涵蓋全部 32 個姿勢，沒有多餘的 slug', () {
+    test('繁中與英文都涵蓋全部 320 個姿勢，沒有多餘的 slug', () {
       final slugs = PoseCatalog.all.map((p) => p.slug).toSet();
       expect(poseCopyZh.keys.toSet(), slugs);
       expect(poseCopyEn.keys.toSet(), slugs);
@@ -103,10 +130,10 @@ void main() {
       }
     });
 
-    test('每段都有內容；相機、構圖、安全各 2 到 4 句', () {
+    test('身體部位各 1 句；相機、構圖、安全各 2 到 4 句', () {
       for (final MapEntry(key: slug, value: copy) in poseCopyZh.entries) {
         for (final part in copy.body.all) {
-          expect(part.trim(), isNotEmpty, reason: '$slug 身體部位');
+          expect(_sentences(part), hasLength(1), reason: '$slug 身體部位：$part');
         }
         for (final (label, text) in [
           ('相機擺位', copy.camera),
