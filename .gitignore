@@ -35,6 +35,8 @@ user_media/
 # 例外：App 圖示與啟動畫面（平台專案必要檔案，不是使用者照片）
 !mobile/android/app/src/main/res/**/*.png
 !mobile/ios/Runner/Assets.xcassets/**/*.png
+!spike/pose_landmarker/android/app/src/main/res/**/*.png
+!spike/pose_landmarker/ios/Runner/Assets.xcassets/**/*.png
 
 # Python
 *.egg-info/
@@ -64,3 +66,6 @@ dist/
 # FVM：只版控 mobile/.fvmrc，SDK 符號連結與快取不進版控
 mobile/.fvm/versions/
 mobile/.fvm/flutter_sdk
+
+# AI spike 模型檔（由 spike/pose_landmarker 的腳本下載，不進版控）
+*.task
