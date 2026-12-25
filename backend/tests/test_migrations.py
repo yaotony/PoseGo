@@ -1,0 +1,290 @@
+"""Alembic migration 與 seed 的整合測試（需要 PostgreSQL，見 conftest 的 postgres_admin_url）。"""
+
+import os
+import subprocess
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import psycopg
+import pytest
+from alembic import command
+from alembic.autogenerate import compare_metadata
+from alembic.config import Config
+from alembic.migration import MigrationContext
+from sqlalchemy import Engine, create_engine, make_url, text
+
+from app.db.models import Base
+from app.seed import DEMO_POSES, PLACEHOLDER_SCHEME, SCENES, STYLES, run
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+REFERENCE_SQL = BACKEND_DIR.parent / "database" / "001_initial_schema.sql"
+
+EXPECTED_TABLES = {
+    "users",
+    "user_preferences",
+    "pose_categories",
+    "scenes",
+    "styles",
+    "poses",
+    "pose_assets",
+    "pose_keypoints",
+    "pose_scene_mapping",
+    "pose_style_mapping",
+    "sessions",
+    "session_participants",
+    "photo_records",
+    "photo_evaluations",
+    "favorites",
+    "recommendations",
+    "subscriptions",
+    "ai_usage_logs",
+    "consent_records",
+}
+
+
+def _alembic_config(url: str) -> Config:
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.attributes["database_url"] = url
+    cfg.attributes["skip_logging_config"] = True
+    return cfg
+
+
+@pytest.fixture
+def engine(empty_database_url: str) -> Iterator[Engine]:
+    eng = create_engine(empty_database_url)
+    yield eng
+    eng.dispose()
+
+
+@pytest.fixture
+def migrated_url(empty_database_url: str) -> str:
+    command.upgrade(_alembic_config(empty_database_url), "head")
+    return empty_database_url
+
+
+def _public_tables(engine: Engine) -> set[str]:
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
+        ).scalars()
+        return set(rows) - {"alembic_version"}
+
+
+def _schema_snapshot(conn: psycopg.Connection[Any]) -> dict[str, list[tuple[Any, ...]]]:
+    """欄位、約束、索引的完整描述（排除 alembic_version），用來比對兩個資料庫。"""
+    columns = conn.execute(
+        """
+        SELECT table_name, ordinal_position, column_name, data_type,
+               character_maximum_length, numeric_precision, numeric_scale,
+               is_nullable, column_default
+        FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name <> 'alembic_version'
+        ORDER BY table_name, ordinal_position
+        """
+    ).fetchall()
+    constraints = conn.execute(
+        """
+        SELECT conrelid::regclass::text, conname, contype, pg_get_constraintdef(oid)
+        FROM pg_constraint
+        WHERE connamespace = 'public'::regnamespace
+          AND conrelid::regclass::text <> 'alembic_version'
+        ORDER BY 1, 2
+        """
+    ).fetchall()
+    indexes = conn.execute(
+        """
+        SELECT tablename, indexname, indexdef FROM pg_indexes
+        WHERE schemaname = 'public' AND tablename <> 'alembic_version'
+        ORDER BY 1, 2
+        """
+    ).fetchall()
+    return {"columns": columns, "constraints": constraints, "indexes": indexes}
+
+
+def _psycopg_dsn(url: str) -> str:
+    return url.replace("postgresql+psycopg://", "postgresql://", 1)
+
+
+def test_upgrade_and_downgrade_on_empty_database(empty_database_url: str, engine: Engine) -> None:
+    cfg = _alembic_config(empty_database_url)
+
+    command.upgrade(cfg, "head")
+    assert _public_tables(engine) == EXPECTED_TABLES
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0001"
+        fk_rules: dict[str, str] = dict(
+            conn.execute(
+                text(
+                    "SELECT conname, confdeltype FROM pg_constraint "
+                    "WHERE conname IN ('sessions_user_id_fkey', 'pose_assets_pose_id_fkey', "
+                    "'poses_category_id_fkey')"
+                )
+            ).all()
+        )
+        # a = no action, c = cascade, n = set null
+        assert fk_rules == {
+            "sessions_user_id_fkey": "n",
+            "pose_assets_pose_id_fkey": "c",
+            "poses_category_id_fkey": "n",
+        }
+        checks = set(
+            conn.execute(text("SELECT conname FROM pg_constraint WHERE contype = 'c'")).scalars()
+        )
+        assert {"poses_check", "users_status_check", "photo_evaluations_score_check"} <= checks
+        uniques = set(
+            conn.execute(text("SELECT conname FROM pg_constraint WHERE contype = 'u'")).scalars()
+        )
+        assert {"poses_slug_key", "pose_keypoints_pose_id_template_name_version_key"} <= uniques
+
+    command.downgrade(cfg, "base")
+    assert _public_tables(engine) == set()
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM alembic_version")).scalar() == 0
+
+    # 可再次升級（downgrade 確實完整反向）
+    command.upgrade(cfg, "head")
+    assert _public_tables(engine) == EXPECTED_TABLES
+
+
+def test_migration_schema_matches_reference_sql(
+    postgres_admin_url: str, migrated_url: str, empty_database_url: str
+) -> None:
+    """migration 建出的 schema 與原 database/001_initial_schema.sql 逐欄、逐約束、逐索引相同。"""
+    ref_name = f"{make_url(empty_database_url).database}_ref"
+    admin = create_engine(postgres_admin_url, isolation_level="AUTOCOMMIT")
+    try:
+        with admin.connect() as conn:
+            conn.execute(text(f'CREATE DATABASE "{ref_name}"'))
+        ref_url = (
+            make_url(postgres_admin_url)
+            .set(database=ref_name)
+            .render_as_string(hide_password=False)
+        )
+        with psycopg.connect(_psycopg_dsn(ref_url), autocommit=True) as ref:
+            ref.execute(REFERENCE_SQL.read_text(encoding="utf-8"))
+            expected = _schema_snapshot(ref)
+        with psycopg.connect(_psycopg_dsn(migrated_url)) as mig:
+            actual = _schema_snapshot(mig)
+    finally:
+        with admin.connect() as conn:
+            conn.execute(text(f'DROP DATABASE IF EXISTS "{ref_name}" WITH (FORCE)'))
+        admin.dispose()
+
+    for key in ("columns", "constraints", "indexes"):
+        assert actual[key] == expected[key], key
+
+
+def test_orm_models_match_migration(migrated_url: str) -> None:
+    eng = create_engine(migrated_url)
+    try:
+        with eng.connect() as conn:
+            ctx = MigrationContext.configure(
+                conn, opts={"compare_type": True, "compare_server_default": True}
+            )
+            diff = compare_metadata(ctx, Base.metadata)
+    finally:
+        eng.dispose()
+    assert diff == []
+
+
+def _counts(engine: Engine) -> dict[str, int]:
+    tables = (
+        "pose_categories",
+        "scenes",
+        "styles",
+        "poses",
+        "pose_assets",
+        "pose_scene_mapping",
+        "pose_style_mapping",
+        "users",
+    )
+    with engine.connect() as conn:
+        return {
+            t: int(conn.execute(text(f"SELECT count(*) FROM {t}")).scalar_one()) for t in tables
+        }
+
+
+def test_seed_is_idempotent(migrated_url: str) -> None:
+    eng = create_engine(migrated_url)
+    try:
+        first = run(eng)
+        after_first = _counts(eng)
+        second = run(eng)
+        after_second = _counts(eng)
+
+        assert first == second
+        assert after_first == after_second
+        assert after_first == {
+            "pose_categories": 4,
+            "scenes": len(SCENES),
+            "styles": len(STYLES),
+            "poses": len(DEMO_POSES),
+            "pose_assets": len(DEMO_POSES),
+            "pose_scene_mapping": sum(len(p.scenes) for p in DEMO_POSES),
+            "pose_style_mapping": sum(len(p.styles) for p in DEMO_POSES),
+            "users": 0,  # 不含任何使用者資料
+        }
+        with eng.connect() as conn:
+            slugs = set(conn.execute(text("SELECT slug FROM poses")).scalars())
+            assert slugs == {
+                "beach-look-back",
+                "wall-arms-up",
+                "street-walk-turn",
+                "cafe-hair-tuck",
+            }
+            keys = list(conn.execute(text("SELECT storage_key FROM pose_assets")).scalars())
+            assert all(k.startswith(PLACEHOLDER_SCHEME) for k in keys)
+            licenses = set(conn.execute(text("SELECT license_source FROM pose_assets")).scalars())
+            assert all("synthetic" in lic for lic in licenses)
+            for table in ("photo_records", "sessions", "consent_records", "subscriptions"):
+                assert conn.execute(text(f"SELECT count(*) FROM {table}")).scalar() == 0
+    finally:
+        eng.dispose()
+
+
+def test_seed_cli_runs_twice(migrated_url: str) -> None:
+    env = {
+        **os.environ,
+        "DATABASE_URL": migrated_url,
+        "REDIS_URL": "redis://localhost:6379/0",
+        "APP_ENV": "local",
+    }
+    outputs = []
+    for _ in range(2):
+        result = subprocess.run(
+            [sys.executable, "-m", "app.seed"],
+            cwd=BACKEND_DIR,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        outputs.append(result.stdout)
+    assert outputs[0] == outputs[1]
+    assert "poses: 4" in outputs[0]
+
+
+def test_seed_cli_refuses_production_without_flag(migrated_url: str) -> None:
+    env = {
+        **os.environ,
+        "DATABASE_URL": migrated_url,
+        "REDIS_URL": "redis://localhost:6379/0",
+        "APP_ENV": "production",
+    }
+    result = subprocess.run(
+        [sys.executable, "-m", "app.seed"],
+        cwd=BACKEND_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 2
+    eng = create_engine(migrated_url)
+    try:
+        assert _counts(eng)["poses"] == 0
+    finally:
+        eng.dispose()

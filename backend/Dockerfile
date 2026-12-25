@@ -13,8 +13,13 @@ RUN addgroup --system app && adduser --system --ingroup app app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+COPY alembic.ini ./
+COPY migrations ./migrations
 COPY app ./app
+COPY --chmod=755 docker-entrypoint.sh ./
 USER app
 
 EXPOSE 8000
+# 進入點先執行 alembic upgrade head，再 exec CMD。
+ENTRYPOINT ["./docker-entrypoint.sh"]
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

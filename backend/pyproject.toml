@@ -9,6 +9,8 @@ dependencies = [
     "pydantic-settings>=2.5,<3.0",
     "psycopg[binary]>=3.2,<4.0",
     "redis>=5.0,<7.0",
+    "sqlalchemy>=2.0,<3.0",
+    "alembic>=1.13,<2.0",
 ]
 
 [dependency-groups]
@@ -19,6 +21,7 @@ dev = [
     "mypy>=1.11",
     "pyyaml>=6.0.5",
     "types-pyyaml>=6.0.12.20261223",
+    "testcontainers[postgres]>=4.8",
 ]
 
 [tool.uv]

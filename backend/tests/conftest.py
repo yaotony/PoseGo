@@ -60,3 +60,47 @@ def log_stream() -> Iterator[io.StringIO]:
     logger.addHandler(handler)
     yield stream
     logger.removeHandler(handler)
+
+
+# --- PostgreSQL（migration 與 seed 測試用）---
+# 優先使用 TEST_DATABASE_URL（需有 CREATE DATABASE 權限）；
+# 未設定時用 testcontainers 起 postgres:17（隨機埠，不占用主機 5432）。
+# 兩者都不可用（沒有 Docker）時，相關測試 skip，其餘測試照常執行。
+
+
+@pytest.fixture(scope="session")
+def postgres_admin_url() -> Iterator[str]:
+    explicit = os.environ.get("TEST_DATABASE_URL")
+    if explicit:
+        yield explicit
+        return
+    try:
+        from testcontainers.community.postgres import PostgresContainer
+
+        container = PostgresContainer("postgres:17", driver="psycopg")
+        container.start()
+    except Exception as exc:  # 例如 Docker 不可用
+        pytest.skip(f"需要 Docker 或 TEST_DATABASE_URL 才能跑 PostgreSQL 測試：{exc}")
+    try:
+        yield container.get_connection_url()
+    finally:
+        container.stop()
+
+
+@pytest.fixture
+def empty_database_url(postgres_admin_url: str) -> Iterator[str]:
+    """每個測試一個全新的空資料庫，結束後刪除。"""
+    import uuid
+
+    from sqlalchemy import create_engine, make_url, text
+
+    name = f"posego_test_{uuid.uuid4().hex[:12]}"
+    admin = create_engine(postgres_admin_url, isolation_level="AUTOCOMMIT")
+    try:
+        with admin.connect() as conn:
+            conn.execute(text(f'CREATE DATABASE "{name}"'))
+        yield make_url(postgres_admin_url).set(database=name).render_as_string(hide_password=False)
+        with admin.connect() as conn:
+            conn.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+    finally:
+        admin.dispose()
