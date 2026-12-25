@@ -5,11 +5,24 @@ from http import HTTPStatus
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.request_context import get_request_id
 
 INTERNAL_ERROR_MESSAGE = "伺服器發生未預期的錯誤，請稍後再試。"
+
+
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+    request_id: str | None
+
+
+class ErrorEnvelope(BaseModel):
+    """統一錯誤封包的 schema（供 OpenAPI 文件與合約比對使用）。"""
+
+    error: ErrorBody
 
 
 def error_body(code: str, message: str) -> dict[str, dict[str, str | None]]:

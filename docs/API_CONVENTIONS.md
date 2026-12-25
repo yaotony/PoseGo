@@ -9,3 +9,4 @@
 - Authentication: OIDC/JWT bearer token; local Phase 0 health endpoints are public.
 - Media uploads: production should use a create-upload-intent endpoint and direct signed upload, not proxy large media through the API.
 - Never return internal provider prompts, secrets, or raw exception traces.
+- Operations 端點 `/health`、`/ready` 在伺服器根目錄，不在 `/api/v1` 之下。合約的處理方式見 `openapi/README.md`。

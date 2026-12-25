@@ -38,14 +38,18 @@ posego/
 │   └── agents/
 ├── database/
 │   └── 001_initial_schema.sql
+├── Makefile                    # openapi-lint、openapi-check
+├── redocly.yaml                # OpenAPI lint 設定
 ├── openapi/
-│   └── openapi.yaml
+│   ├── openapi.yaml
+│   └── README.md
 └── backend/
     ├── Dockerfile
     ├── pyproject.toml          # uv 專案設定（依賴與 ruff/mypy/pytest 設定）
     ├── uv.lock
     ├── requirements.txt        # 由 uv.lock 匯出，供 Dockerfile 使用
     ├── app/                    # settings、logging_config、middleware、errors、checks、routers/
+    ├── scripts/                # check_openapi.py（合約與程式比對）
     └── tests/
 ```
 
@@ -72,8 +76,10 @@ CI workflow（`.github/workflows/`）尚未建立，由後續 issue 補上。
    品質檢查（不需要真實資料庫，測試以假依賴取代）：
 
    ```bash
-   cd backend && uv run ruff check . && uv run mypy app && uv run pytest -q
+   cd backend && uv run ruff check . && uv run mypy app scripts && uv run pytest -q
    ```
+
+   OpenAPI 合約檢查（在 repo 根目錄）：`make openapi-lint` 與 `make openapi-check`，說明見 [openapi/README.md](openapi/README.md)。
 
    更新依賴後請重新匯出 Docker 用的 requirements：`uv export --no-dev --no-hashes --no-emit-project -o requirements.txt`。
 
