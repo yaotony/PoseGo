@@ -54,6 +54,20 @@ abstract class CameraService {
   Future<void> dispose();
 }
 
+/// 依序發出剩餘秒數到 0，每格間隔 [tick]。
+///
+/// 取消訂閱後 async* generator 會在下一個 yield 停止，不會再發出值。
+Stream<int> countdownTicks(
+  Duration duration, {
+  Duration tick = const Duration(seconds: 1),
+}) async* {
+  for (var remaining = duration.inSeconds; remaining > 0; remaining--) {
+    yield remaining;
+    await Future<void>.delayed(tick);
+  }
+  yield 0;
+}
+
 /// 不接任何相機套件的 stub，供 app shell 與測試使用。
 class StubCameraService implements CameraService {
   StubCameraService({
@@ -91,13 +105,8 @@ class StubCameraService implements CameraService {
       const ColoredBox(color: Color(0xFF000000), child: SizedBox.expand());
 
   @override
-  Stream<int> startCountdown(Duration duration) async* {
-    for (var remaining = duration.inSeconds; remaining > 0; remaining--) {
-      yield remaining;
-      await Future<void>.delayed(tick);
-    }
-    yield 0;
-  }
+  Stream<int> startCountdown(Duration duration) =>
+      countdownTicks(duration, tick: tick);
 
   @override
   Future<List<CapturedPhoto>> capture({int burstCount = 1}) async {

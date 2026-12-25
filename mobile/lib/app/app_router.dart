@@ -74,7 +74,10 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
       GoRoute(
         parentNavigatorKey: rootKey,
         path: Routes.capturePermission,
-        builder: (context, state) => const CameraPermissionScreen(),
+        builder: (context, state) => CameraPermissionScreen(
+          initiallyBlocked: state.uri.queryParameters['state'] == 'blocked',
+          poseId: state.uri.queryParameters['pose'],
+        ),
       ),
       GoRoute(
         parentNavigatorKey: rootKey,

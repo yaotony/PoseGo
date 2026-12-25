@@ -1,6 +1,22 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 腳架拍攝取景與裝置端姿勢辨識；畫面不會上傳 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- 相機：腳架拍攝取景、拍照與裝置端姿勢辨識；相機畫面只在手機上處理，不會上傳。
+         Android 的權限說明顯示在 App 內的相機權限說明頁（請求前先說明用途）。 -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- camera 套件（camera_android_camerax）會合併進錄音與外部儲存權限。
+         姿拍不錄影也不錄音（enableAudio: false），照片存在 App 自己的目錄，
+         所以移除這兩個權限（與隱含的讀取權限），只保留相機。之後要存到系統相簿時改用 MediaStore
+         （Android 10 以上不需要權限），再評估 Android 9 以下的需求。 -->
+    <uses-permission
+        android:name="android.permission.RECORD_AUDIO"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:node="remove" />
+    <!-- manifest merger 會因上面的 WRITE_EXTERNAL_STORAGE 隱含加入讀取權限，一併移除。 -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        tools:node="remove" />
     <application
         android:label="姿拍"
         android:name="${applicationName}"

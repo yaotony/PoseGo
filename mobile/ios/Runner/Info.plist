@@ -33,6 +33,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>姿拍需要相機來顯示取景畫面，並在手機上辨識姿勢給你即時提示；畫面只在手機上處理，不會上傳。</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>姿拍會把你拍下的照片存進「照片」App，只新增照片、不會讀取相簿裡其他的內容；照片不會上傳。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
