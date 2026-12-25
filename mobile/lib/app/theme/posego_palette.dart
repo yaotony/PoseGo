@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 /// - 紅 [primaryAction]／[needsAdjustment]：只給主要動作（快門、拍攝入口）與「要調整」的提示。
 /// - 黃 [currentStep]：只給「現在這一步」（倒數、作用中的開關）。
 /// - 薄荷 [achieved]：已達成。
-/// - 葡萄紫、珊瑚：只當姿勢貼紙的填色，不承載狀態。
+/// - 葡萄紫、珊瑚：姿勢貼紙的填色與篩選 chip 的選取態，不承載狀態。
 @immutable
 class PoseGoPalette extends ThemeExtension<PoseGoPalette> {
   const PoseGoPalette({
