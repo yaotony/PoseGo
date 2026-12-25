@@ -1,33 +1,25 @@
 from fastapi import FastAPI
-from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.errors import register_exception_handlers
+from app.logging_config import configure_logging
+from app.middleware import RequestContextMiddleware
+from app.routers import meta, operations
+from app.settings import get_settings
 
 
-class Settings(BaseSettings):
-    app_name: str = "PoseGo API"
-    app_env: str = "local"
-    api_v1_prefix: str = "/api/v1"
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+def create_app() -> FastAPI:
+    settings = get_settings()  # 缺少必填設定時在此啟動失敗
+    configure_logging(settings.log_level)
+    application = FastAPI(
+        title=settings.app_name,
+        version="0.1.0",
+        description="PoseGo API — Phase 0 foundation",
+    )
+    register_exception_handlers(application)
+    application.add_middleware(RequestContextMiddleware)
+    application.include_router(operations.router)
+    application.include_router(meta.router, prefix=settings.api_v1_prefix)
+    return application
 
 
-settings = Settings()
-app = FastAPI(
-    title=settings.app_name,
-    version="0.1.0",
-    description="PoseGo API — Phase 0 foundation",
-)
-
-
-@app.get("/health", tags=["Operations"])
-def health() -> dict[str, str]:
-    return {"status": "ok", "service": "posego-api"}
-
-
-@app.get("/ready", tags=["Operations"])
-def ready() -> dict[str, str]:
-    # Phase 0 TODO: verify PostgreSQL and Redis connectivity before returning ready.
-    return {"status": "ready", "environment": settings.app_env}
-
-
-@app.get(f"{settings.api_v1_prefix}/meta", tags=["Meta"])
-def api_meta() -> dict[str, str]:
-    return {"product": "PoseGo", "api_version": "v1"}
+app = create_app()
