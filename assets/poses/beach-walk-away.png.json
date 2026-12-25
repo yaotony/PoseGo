@@ -1,0 +1,10 @@
+{
+ "pose": "海邊背影走",
+ "scene": "beach",
+ "gender": "M",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "背對相機往海邊走，一手插口袋，一手拎著拖鞋",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}
