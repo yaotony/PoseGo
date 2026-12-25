@@ -150,5 +150,13 @@
   "framingHalf": "Half body",
   "homeEmptyTitle": "Group poses coming soon",
   "homeEmptyBody": "Poses for two or more are still being made. Try a solo pose for now.",
-  "homePileCaption": "{scene} · 2 for {gender} + 2 for {other}"
+  "homePileCaption": "{scene} · 2 for {gender} + 2 for {other}",
+  "consentTitle": "Live pose detection",
+  "consentHeadline": "Turn on on-device pose detection?",
+  "consentPointOnDevice": "Keypoints are computed on your phone only. Camera frames and skeleton data are never uploaded.",
+  "consentPointMetrics": "Detection uses Google MediaPipe, which sends usage statistics (which feature ran, processing time, number of frames, and app and OS versions) to Google. No images are included.",
+  "consentPointOptOut": "You can still take photos if you decline: manual shutter only, MediaPipe is not loaded and no usage statistics are produced. You can turn it on or withdraw any time in Me.",
+  "consentPrivacyPolicy": "Read the privacy policy",
+  "consentAgree": "Agree and start",
+  "consentDecline": "No thanks, manual shutter only"
 }

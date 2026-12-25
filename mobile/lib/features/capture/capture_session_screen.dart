@@ -13,6 +13,7 @@ import '../../app/theme/posego_typography.dart';
 import '../../core/camera/camera_lens.dart';
 import '../../core/camera/camera_permission.dart';
 import '../../core/camera/camera_service.dart';
+import '../../core/consent/consent_store.dart';
 import '../../core/di/app_services.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose_catalog.dart';
@@ -137,6 +138,12 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
           poseId: widget.poseId,
         ),
       );
+      return;
+    }
+    // 相機權限之後、拍攝畫面之前：沒有有效的裝置端辨識同意紀錄就先詢問。
+    final consent = AppServicesScope.of(context).consent;
+    if (consent.needsPrompt(ConsentPurpose.onDeviceLiveCoach)) {
+      context.pushReplacement(Routes.captureConsentFor(widget.poseId));
       return;
     }
     try {

@@ -58,8 +58,12 @@
 2. **網路層**（企業或測試環境）：在網路層拒絕連到 `play.googleapis.com/log`；推論不受影響。要「拒絕連線」而不是丟封包，
    否則 task 關閉時會等到逾時（iOS 約 4 秒）。
 
-**待 owner 決定**（AI_SPIKE_REPORT §4.4 第 1 點）：預設開啟還是首次使用前先取得同意（目前維持預設開啟、可隨時撤回，
-首次使用前的同意流程尚未實作）；隱私權政策與 App Privacy 申報內容。iOS 上架前另需在 `ios/Runner/PrivacyInfo.xcprivacy` 宣告 MediaPipe 使用的
+**首次使用前同意（已實作，issue #60）**：預設改為「首次使用前先取得同意」，不再預設開啟。第一次進拍攝畫面時，
+相機權限通過後、拍攝畫面前會先出現「裝置端姿勢辨識」同意畫面，說明關鍵點只在手機上計算且不上傳、MediaPipe 使用量
+metrics 的內容與在「我的」關閉的方式，並連到隱私政策。未同意前不啟動 `PoseEstimator`、不載入 MediaPipe，骨架與提示不出現，
+手動快門照常可用。規則見下一節。
+
+**仍待 owner 決定**：隱私權政策與 App Privacy 申報內容。iOS 上架前另需在 `ios/Runner/PrivacyInfo.xcprivacy` 宣告 MediaPipe 使用的
 required-reason API（FileTimestamp `C617.1`、UserDefaults `CA92.1`，見套件文件），本 issue 尚未加入。
 
 ## 同意與撤回（issue #37）
@@ -68,10 +72,15 @@ required-reason API（FileTimestamp `C617.1`、UserDefaults `CA92.1`，見套件
 
 | 項目 | 代碼（`purpose`） | 預設 | 撤回後的效果 |
 |---|---|---|---|
-| 裝置端姿勢辨識（即時姿勢教練） | `on_device_live_coach` | 開啟 | 拍攝畫面不啟動 `PoseEstimator`、不載入 MediaPipe，因此不產生 MediaPipe 使用量 metrics；拍照照常可用。拍攝中撤回，辨識立即停止 |
+| 裝置端姿勢辨識（即時姿勢教練） | `on_device_live_coach` | 關閉（首次進拍攝畫面前詢問） | 拍攝畫面不啟動 `PoseEstimator`、不載入 MediaPipe，因此不產生 MediaPipe 使用量 metrics；拍照照常可用。拍攝中撤回，辨識立即停止 |
 | 雲端照片分析 | `cloud_photo_critique` | 關閉 | 目前沒有對應功能，只記錄選擇；功能上線前須再說明並徵求同意 |
 
-**本機紀錄**：每個項目存最近一次決定，欄位為 `purpose`、`granted`、`policyVersion`、`recordedAt`（本機時間，UTC ISO-8601），
+**同意畫面何時出現**（`on_device_live_coach`）：沒有紀錄、紀錄的政策版本與目前版本不同（同意或拒絕都算），或使用者在
+「我的」撤回過。在同意畫面按「不同意」也會寫入紀錄（`source: prompt`），之後只用手動拍攝並顯示「即時教練已關閉」，
+不會重複詢問，直到政策版本更新；之後可在「我的」重新同意。在「我的」撤回（`source: settings`）後再進拍攝畫面會再詢問一次。
+
+**本機紀錄**：每個項目存最近一次決定，欄位為 `purpose`、`granted`、`policyVersion`、`recordedAt`（本機時間，UTC ISO-8601）、
+`source`（`prompt` 同意畫面／`settings` 我的頁；舊版紀錄沒有此欄位，視為 `settings`），
 存在 shared_preferences（key：`posego.consent.<purpose>`）。沒有紀錄代表使用者還沒做過選擇，套用預設值；
 紀錄格式損毀時視為沒有紀錄。「撤回」永遠有效；舊政策版本的「同意」在政策版本更新後失效，回到預設值，需重新取得。
 這份本機紀錄只是使用者設定，不等於伺服器端的法律舉證紀錄：#40 接上 API 後，由 `ConsentStore` 介面的另一個實作把決定

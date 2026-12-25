@@ -301,5 +301,21 @@
   "homeEmptyBody": "2 人以上的姿勢還在拍示範照，先試試 1 人的姿勢吧。",
   "@homeEmptyBody": {"description": "首頁：選了 2 人以上時的空狀態說明"},
   "homePileCaption": "{scene} · {gender} 2 式＋{other} 2 式",
-  "@homePileCaption": {"description": "首頁貼紙堆上方的說明：前兩張是所選性別，後兩張是同場景的另一性別", "placeholders": {"scene": {"type": "String"}, "gender": {"type": "String"}, "other": {"type": "String"}}}
+  "@homePileCaption": {"description": "首頁貼紙堆上方的說明：前兩張是所選性別，後兩張是同場景的另一性別", "placeholders": {"scene": {"type": "String"}, "gender": {"type": "String"}, "other": {"type": "String"}}},
+  "consentTitle": "即時姿勢辨識",
+  "@consentTitle": {"description": "同意畫面標題"},
+  "consentHeadline": "要開啟裝置端姿勢辨識嗎？",
+  "@consentHeadline": {"description": "同意畫面：大標"},
+  "consentPointOnDevice": "關鍵點只在你的手機上計算，相機畫面與骨架資料不會上傳。",
+  "@consentPointOnDevice": {"description": "同意畫面：說明 1"},
+  "consentPointMetrics": "辨識使用 Google MediaPipe，它會把使用量統計（功能種類、處理時間、處理張數，以及 App 與系統版本）傳給 Google，不包含任何影像。",
+  "@consentPointMetrics": {"description": "同意畫面：說明 2（metrics 告知）"},
+  "consentPointOptOut": "不同意也能拍照：只用手動快門，不載入 MediaPipe，也不會產生使用量統計。之後可隨時到「我的」開啟或撤回。",
+  "@consentPointOptOut": {"description": "同意畫面：說明 3（關閉方式）"},
+  "consentPrivacyPolicy": "閱讀隱私政策",
+  "@consentPrivacyPolicy": {"description": "同意畫面：隱私政策連結"},
+  "consentAgree": "同意並開始",
+  "@consentAgree": {"description": "同意畫面：同意按鈕"},
+  "consentDecline": "不同意，只用手動拍攝",
+  "@consentDecline": {"description": "同意畫面：拒絕按鈕"}
 }

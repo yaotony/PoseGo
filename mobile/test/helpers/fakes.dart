@@ -1,6 +1,8 @@
 import 'package:posego/core/camera/camera_lens.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/camera/camera_service.dart';
+import 'package:posego/core/about/about_info.dart';
+import 'package:posego/core/consent/consent_store.dart';
 import 'package:posego/core/di/app_services.dart';
 import 'package:posego/core/pose/pose_estimator.dart';
 
@@ -41,11 +43,24 @@ class FakeCameraPermissionGateway implements CameraPermissionGateway {
 AppServices fakeServices({
   FakeCameraPermissionGateway? gateway,
   CameraService? camera,
+  ConsentStore? consent,
+  UrlOpener? openUrl,
 }) => AppServices(
   camera: camera ?? StubCameraService(),
   poseEstimator: StubPoseEstimator(),
   cameraPermission: gateway ?? FakeCameraPermissionGateway(),
+  // 預設已同意裝置端辨識，拍攝畫面測試不會被同意畫面擋住。
+  consent: consent ?? grantedConsentStore(),
+  openUrl: openUrl,
 );
+
+/// 已在同意畫面同意裝置端姿勢辨識的記憶體儲存。
+InMemoryConsentStore grantedConsentStore() => InMemoryConsentStore()
+  ..setGranted(
+    ConsentPurpose.onDeviceLiveCoach,
+    true,
+    source: ConsentSource.prompt,
+  );
 
 /// 記錄開關相機次數、可切換鏡頭的假相機（以 stub 為基礎）。
 class RecordingCameraService extends StubCameraService
