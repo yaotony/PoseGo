@@ -1,0 +1,10 @@
+{
+ "pose": "河堤散步",
+ "scene": "other",
+ "gender": "F",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-webapi-server (gemini-media)",
+ "generated": "2026-12-25",
+ "prompt": "寫實攝影風格的人像示範照，一位年輕女性模特兒在戶外生活場景，全身入鏡。姿勢：沿著河堤步道散步，一手拎著帆布鞋，一手拿冰淇淋，看向河面，穿寬褲與針織衫。自然光，真實相機拍攝質感，直式 2:3 構圖，主體置中、四肢完整不裁切，背景乾淨不雜亂，畫面中不要任何文字或浮水印。",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}
