@@ -21,10 +21,12 @@ import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose_catalog.dart';
 import '../../shared/poses/pose_copy.dart';
 import '../../shared/widgets/sticker_card.dart';
+import 'auto_countdown_controller.dart';
 import 'capture_controls.dart';
 import 'capture_overlays.dart';
 import 'coach_prompt_controller.dart';
 import 'coach_prompt_panel.dart';
+import 'live_pose_coach_controller.dart';
 import 'live_pose_overlay.dart';
 import 'shutter_controller.dart';
 
@@ -77,12 +79,13 @@ enum _CameraPhase { checking, ready, error }
 
 class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     with WidgetsBindingObserver {
-  bool _autoCountdown = true;
   _CameraPhase _phase = _CameraPhase.checking;
   bool _suspended = false;
   late CameraService _camera;
   late CameraPermissionGateway _permission;
   final CoachPromptController _coach = CoachPromptController();
+  late final AutoCountdownController _auto;
+  bool _referenceLoaded = false;
   PoseReferenceRepository? _references;
   String? _referenceSlug;
   ShutterController? _shutterController;
@@ -94,6 +97,12 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _auto = AutoCountdownController(
+      onStart: () => unawaited(_startAutoCountdown()),
+      // 只取消自動啟動的那一次；原因由提示區顯示，不跳 snackbar。
+      onCancel: () => _shutter.cancel(),
+    );
+    _coach.addListener(_syncAutoCountdown);
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
@@ -106,7 +115,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     _shutterController ??= ShutterController(
       camera: _camera,
       store: services.photoStore,
-    );
+    )..addListener(_onShutterChanged);
     _references ??= PoseReferenceRepository(DefaultAssetBundle.of(context));
     unawaited(_loadReference());
   }
@@ -120,7 +129,11 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _shutter.dispose();
+    _coach.removeListener(_syncAutoCountdown);
+    _auto.dispose();
+    _shutter
+      ..removeListener(_onShutterChanged)
+      ..dispose();
     unawaited(_camera.dispose());
     _coach.dispose();
     super.dispose();
@@ -131,10 +144,45 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     final slug = PoseCatalog.byIdOrDefault(widget.poseId).slug;
     if (slug == _referenceSlug) return;
     _referenceSlug = slug;
+    _referenceLoaded = false;
     _coach.setReference(null);
     final reference = await _references!.load(slug);
     if (!mounted || _referenceSlug != slug) return;
     _coach.setReference(reference);
+    _referenceLoaded = true;
+    _syncAutoCountdown();
+  }
+
+  /// 把提示區的狀態（能不能出提示、姿勢是否到位）交給自動倒數判定。
+  void _syncAutoCountdown() {
+    final status = _coach.status;
+    final AutoCountdownUnavailable? unavailable;
+    if (status == LiveCoachStatus.off) {
+      unavailable = AutoCountdownUnavailable.coachOff;
+    } else if (status.isPaused) {
+      unavailable = AutoCountdownUnavailable.coachPaused;
+    } else if (_referenceLoaded && !_coach.coachable) {
+      // 參考姿勢載入完才判斷，避免載入中閃一下「沒有標準」。
+      unavailable = AutoCountdownUnavailable.notCoachable;
+    } else {
+      unavailable = null;
+    }
+    _auto.update(
+      unavailable: unavailable,
+      achieved: _coach.cue?.isAchieved ?? false,
+    );
+  }
+
+  /// 自動倒數達標：用目前選的秒數與連拍張數開始倒數（等同按下「開始倒數」）。
+  Future<void> _startAutoCountdown() async {
+    final outcome = await _shutter.startCountdown();
+    _auto.countdownEnded();
+    await _afterOutcome(outcome);
+  }
+
+  /// 倒數離開 counting（拍完、取消、手動快門接手）時通知自動倒數。
+  void _onShutterChanged() {
+    if (!_shutter.isCounting) _auto.countdownEnded();
   }
 
   /// 開發用隱藏功能：錄製參考姿勢並把 JSON 複製到剪貼簿。
@@ -366,14 +414,15 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                         padding: const EdgeInsets.only(
                           left: PoseGoSpace.gutter,
                         ),
-                        child: CoachPromptPanel(controller: _coach),
+                        child: CoachPromptPanel(
+                          controller: _coach,
+                          autoCountdown: _auto,
+                        ),
                       ),
                       const SizedBox(height: PoseGoSpace.md),
                       CaptureControlBar(
                         controller: _shutter,
-                        autoCountdown: _autoCountdown,
-                        onAutoCountdownChanged: (v) =>
-                            setState(() => _autoCountdown = v),
+                        autoCountdown: _auto,
                         onShutter: _onShutter,
                         onStartCountdown: _onStartCountdown,
                         onFlip: _onFlip,

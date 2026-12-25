@@ -62,6 +62,22 @@
 即時教練暫停、關閉時，提示區改顯示 #31 的說明（「即時教練暫停」「即時教練已關閉」），
 不顯示上表任何提示。
 
+## 自動倒數的說明文案（#38）
+
+自動倒數（控制列開關「穩定後自動倒數」）預設關閉。開啟後姿勢到位連續穩定 2 秒自動倒數；倒數中偏離
+超過 0.4 秒即取消。判定參數見 `AutoCountdownTuning`（`stableDuration`、`cancelGrace`、`noticeDuration`），
+待實機量測後調整。
+
+| 情境 | 位置 | 中文 | English |
+|---|---|---|---|
+| 倒數中偏離姿勢而取消 | 提示區，黃色貼紙，停留 4 秒 | 姿勢跑掉了，倒數已取消。回到姿勢穩定後會重新倒數。 | You moved out of the pose, so the countdown was cancelled. It will start again once you hold the pose. |
+| 倒數中即時教練失效而取消 | 提示區，黃色貼紙，停留 4 秒 | 即時教練暫停了，倒數已取消。現在可以手動按快門。 | Live coach paused, so the countdown was cancelled. You can still tap the shutter. |
+| 開關停用：即時教練被關閉 | 開關下方說明 | 即時教練已關閉，無法自動倒數。要自動倒數請到「我的」開啟，現在可以手動按快門。 | Live coach is off, so auto countdown can't run. Turn it on in Me, or tap the shutter yourself. |
+| 開關停用：即時教練暫停 | 開關下方說明 | 即時教練暫停中，無法自動倒數。現在可以手動按快門。 | Live coach is paused, so auto countdown can't run. You can still tap the shutter. |
+| 開關停用：姿勢未審核或沒有參考檔 | 開關下方說明 | 這個姿勢還沒有可比對的標準，無法自動倒數。現在可以手動按快門。 | This pose has no reference to compare with, so auto countdown can't run. You can still tap the shutter. |
+
+手動快門與手動倒數永遠可用，不受自動倒數影響。拍完或被取消後，姿勢要先離開「到位」再回來才會再次自動倒數。
+
 ## 已知限制（待 owner 審核）
 
 - 「髖」的兩條提示（往前抬／往下放）只看上身與大腿的夾角，分不出是上身前傾還是腿抬起；

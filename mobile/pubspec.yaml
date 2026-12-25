@@ -25,6 +25,8 @@ dev_dependencies:
     sdk: flutter
   # 測試建立假的 CameraImage（camera 套件沒有匯出 CameraImageData）。
   camera_platform_interface: ^2.15.1
+  # 自動倒數的穩定判定單元測試用假時鐘。
+  fake_async: ^1.3.3
   flutter_lints: ^6.0.0
 
 flutter:

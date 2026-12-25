@@ -62,11 +62,14 @@ class CoachPromptController extends ChangeNotifier {
   /// 換參考姿勢。未審核的參考姿勢不建立 [PoseCoach]，因此不會有任何提示。
   void setReference(PoseReference? reference) {
     if (identical(reference, _reference)) return;
+    final wasCoachable = coachable;
     _reference = reference;
     _coach = (reference != null && reference.coachable)
         ? PoseCoach(reference, tuning: tuning)
         : null;
     _setCue(null);
+    // 能不能出提示改變時也要通知（自動倒數依它判斷能不能用）。
+    if (wasCoachable != coachable) _notify();
   }
 
   /// 即時教練每次更新（新畫面或狀態改變）時呼叫。

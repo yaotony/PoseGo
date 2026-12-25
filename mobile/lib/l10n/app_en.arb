@@ -194,5 +194,10 @@
   "meClearPhotosTitle": "Clear all photos on this phone?",
   "meClearPhotosBody": "This deletes {count, plural, =1{1 photo} other{{count} photos}} from PoseGo's private folder and can't be undone. Photos already saved to your gallery are not affected.",
   "meClearPhotosConfirm": "Clear",
-  "meClearPhotosDone": "{count, plural, =1{Cleared 1 photo.} other{Cleared {count} photos.}}"
+  "meClearPhotosDone": "{count, plural, =1{Cleared 1 photo.} other{Cleared {count} photos.}}",
+  "captureAutoUnavailableCoachOff": "Live coach is off, so auto countdown can't run. Turn it on in Me, or tap the shutter yourself.",
+  "captureAutoUnavailableCoachPaused": "Live coach is paused, so auto countdown can't run. You can still tap the shutter.",
+  "captureAutoUnavailableNotCoachable": "This pose has no reference to compare with, so auto countdown can't run. You can still tap the shutter.",
+  "captureAutoCancelledDeviated": "You moved out of the pose, so the countdown was cancelled. It will start again once you hold the pose.",
+  "captureAutoCancelledCoach": "Live coach paused, so the countdown was cancelled. You can still tap the shutter."
 }

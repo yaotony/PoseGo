@@ -389,5 +389,15 @@
   "meClearPhotosConfirm": "清除",
   "@meClearPhotosConfirm": {"description": "清除確認鈕"},
   "meClearPhotosDone": "已清除 {count} 張照片。",
-  "@meClearPhotosDone": {"description": "清除完成的提示", "placeholders": {"count": {"type": "int"}}}
+  "@meClearPhotosDone": {"description": "清除完成的提示", "placeholders": {"count": {"type": "int"}}},
+  "captureAutoUnavailableCoachOff": "即時教練已關閉，無法自動倒數。要自動倒數請到「我的」開啟，現在可以手動按快門。",
+  "@captureAutoUnavailableCoachOff": {"description": "自動倒數停用時的說明：使用者關閉了即時教練"},
+  "captureAutoUnavailableCoachPaused": "即時教練暫停中，無法自動倒數。現在可以手動按快門。",
+  "@captureAutoUnavailableCoachPaused": {"description": "自動倒數停用時的說明：AI 初始化失敗、裝置不支援或處理太慢"},
+  "captureAutoUnavailableNotCoachable": "這個姿勢還沒有可比對的標準，無法自動倒數。現在可以手動按快門。",
+  "@captureAutoUnavailableNotCoachable": {"description": "自動倒數停用時的說明：姿勢沒有經人工審核的參考姿勢"},
+  "captureAutoCancelledDeviated": "姿勢跑掉了，倒數已取消。回到姿勢穩定後會重新倒數。",
+  "@captureAutoCancelledDeviated": {"description": "自動倒數中偏離姿勢而取消時，提示區（黃色）的說明"},
+  "captureAutoCancelledCoach": "即時教練暫停了，倒數已取消。現在可以手動按快門。",
+  "@captureAutoCancelledCoach": {"description": "自動倒數中即時教練失效而取消時，提示區（黃色）的說明"}
 }

@@ -1,0 +1,264 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:posego/app/app_router.dart';
+import 'package:posego/app/posego_app.dart';
+import 'package:posego/app/routes.dart';
+import 'package:posego/app/screen_keys.dart';
+import 'package:posego/app/theme/posego_palette.dart';
+import 'package:posego/core/camera/camera_permission.dart';
+import 'package:posego/core/di/app_services.dart';
+import 'package:posego/core/pose/coach/pose_matcher.dart';
+import 'package:posego/core/pose/live_coach_settings.dart';
+import 'package:posego/features/capture/capture_controls.dart';
+import 'package:posego/features/capture/capture_session_screen.dart';
+import 'package:posego/features/capture/coach_prompt_panel.dart';
+import 'package:posego/shared/widgets/sticker_card.dart';
+
+import 'helpers/coach_fakes.dart';
+import 'helpers/fakes.dart';
+import 'helpers/phone_viewport.dart';
+import 'helpers/pose_fakes.dart';
+
+final _t0 = DateTime.utc(2026, 12, 25, 12);
+
+BodyPoints _wallArms({double leftShoulder = 148}) => poseFromAngles(
+  leftShoulder: leftShoulder,
+  rightShoulder: 148,
+  leftElbow: 172,
+  rightElbow: 172,
+  leftHip: 176,
+  rightHip: 176,
+  leftKnee: 174,
+  rightKnee: 174,
+);
+
+void main() {
+  late GoRouter router;
+  late ControllablePoseEstimator estimator;
+  late DateTime clock;
+
+  setUp(() {
+    estimator = ControllablePoseEstimator();
+    clock = _t0;
+  });
+  tearDown(() => router.dispose());
+
+  Future<void> pumpSession(
+    WidgetTester tester, {
+    String pose = 'wall-arms-up',
+    bool liveCoachEnabled = true,
+  }) async {
+    router = createAppRouter(initialLocation: Routes.captureSessionFor(pose));
+    useZhTwPhone(tester);
+    await tester.pumpWidget(
+      PoseGoApp(
+        services: AppServices(
+          camera: RecordingCameraService(photoPath: '/tmp/p.jpg'),
+          poseEstimator: estimator,
+          cameraPermission: FakeCameraPermissionGateway(
+            currentStatus: CameraPermissionStatus.granted,
+          ),
+          liveCoach: LiveCoachSettings(enabled: liveCoachEnabled),
+        ),
+        router: router,
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// 連續送 12 個畫面（約 0.4 秒）。
+  Future<void> hold(WidgetTester tester, BodyPoints points) async {
+    for (var i = 0; i < 12; i++) {
+      estimator.emit(frameOf(points, timestamp: clock));
+      clock = clock.add(const Duration(milliseconds: 33));
+    }
+    await tester.pump();
+  }
+
+  Future<void> leave(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    // 讓離開時還在跑的倒數計時器走完。
+    await tester.pump(const Duration(seconds: 12));
+  }
+
+  Future<void> enableAuto(WidgetTester tester) async {
+    await tester.tap(find.byKey(CaptureSessionKeys.autoCountdown));
+    await tester.pump();
+  }
+
+  Finder bigCountdown() => find.byKey(CaptureControlKeys.countdownBig);
+
+  Switch toggle(WidgetTester tester) =>
+      tester.widget(find.byKey(CaptureSessionKeys.autoCountdown));
+
+  testWidgets('預設關閉：姿勢到位再久也不會自動倒數', (tester) async {
+    await pumpSession(tester);
+    expect(toggle(tester).value, isFalse);
+    await hold(tester, _wallArms());
+    expect(find.byKey(CaptureSessionKeys.coachAchieved), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    expect(bigCountdown(), findsNothing);
+    await leave(tester);
+  });
+
+  testWidgets('開啟後姿勢到位並穩定 2 秒：自動開始倒數，倒數完拍照進檢視頁', (tester) async {
+    await pumpSession(tester);
+    await enableAuto(tester);
+    expect(toggle(tester).value, isTrue);
+
+    await hold(tester, _wallArms());
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(bigCountdown(), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(bigCountdown(), findsOneWidget);
+
+    // 倒數 5 → 0（預設 5 秒），仍維持姿勢。
+    for (var i = 0; i < 6; i++) {
+      await hold(tester, _wallArms());
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);
+    await leave(tester);
+  });
+
+  testWidgets('穩定途中偏離：計時重來，不會在原本的時間點開始', (tester) async {
+    await pumpSession(tester);
+    await enableAuto(tester);
+    await hold(tester, _wallArms());
+    await tester.pump(const Duration(milliseconds: 1200));
+    await hold(tester, _wallArms(leftShoulder: 90));
+    expect(find.byKey(CaptureSessionKeys.coachAdjust), findsOneWidget);
+    await hold(tester, _wallArms());
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(bigCountdown(), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(bigCountdown(), findsOneWidget);
+    await leave(tester);
+  });
+
+  testWidgets('倒數中偏離姿勢：取消倒數，提示區以黃色說明原因', (tester) async {
+    await pumpSession(tester);
+    await enableAuto(tester);
+    await hold(tester, _wallArms());
+    await tester.pump(const Duration(seconds: 2));
+    expect(bigCountdown(), findsOneWidget);
+
+    await hold(tester, _wallArms(leftShoulder: 90));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(bigCountdown(), findsNothing);
+
+    final notice = find.byKey(CoachPromptKeys.autoCancelled);
+    expect(notice, findsOneWidget);
+    expect(find.textContaining('姿勢跑掉了，倒數已取消'), findsOneWidget);
+    expect(
+      tester.widget<StickerCard>(notice).fill,
+      PoseGoPalette.sticker.currentStep,
+    );
+    // 沒有拍照。
+    expect(find.byKey(ScreenKeys.captureReview), findsNothing);
+
+    // 原因停留一陣子後消失，回到一般提示。
+    await tester.pump(const Duration(seconds: 5));
+    expect(notice, findsNothing);
+    expect(find.byKey(CaptureSessionKeys.coachAdjust), findsOneWidget);
+    await leave(tester);
+  });
+
+  testWidgets('取消後回到姿勢並穩定：重新開始倒數', (tester) async {
+    await pumpSession(tester);
+    await enableAuto(tester);
+    await hold(tester, _wallArms());
+    await tester.pump(const Duration(seconds: 2));
+    await hold(tester, _wallArms(leftShoulder: 90));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(bigCountdown(), findsNothing);
+
+    await hold(tester, _wallArms());
+    await tester.pump(const Duration(seconds: 2));
+    expect(bigCountdown(), findsOneWidget);
+    await leave(tester);
+  });
+
+  testWidgets('倒數中關閉開關：取消倒數，改回手動', (tester) async {
+    await pumpSession(tester);
+    await enableAuto(tester);
+    await hold(tester, _wallArms());
+    await tester.pump(const Duration(seconds: 2));
+    expect(bigCountdown(), findsOneWidget);
+
+    // 倒數大圖不蓋住控制列，開關仍可點。
+    await enableAuto(tester);
+    await tester.pump();
+    expect(toggle(tester).value, isFalse);
+    expect(bigCountdown(), findsNothing);
+    expect(find.byKey(CoachPromptKeys.autoCancelled), findsNothing);
+
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.byKey(ScreenKeys.captureReview), findsNothing);
+    await leave(tester);
+  });
+
+  testWidgets('手動快門不受影響：開著自動倒數也能立刻拍', (tester) async {
+    await pumpSession(tester);
+    await enableAuto(tester);
+    await tester.tap(find.byKey(CaptureSessionKeys.shutter));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);
+    await leave(tester);
+  });
+
+  testWidgets('手動倒數不受自動倒數影響：偏離姿勢不會取消手動倒數', (tester) async {
+    await pumpSession(tester);
+    await enableAuto(tester);
+    await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+    await tester.pump();
+    expect(bigCountdown(), findsOneWidget);
+    await hold(tester, _wallArms(leftShoulder: 90));
+    await tester.pump(const Duration(seconds: 1));
+    expect(bigCountdown(), findsOneWidget);
+    await leave(tester);
+  });
+
+  testWidgets('AI 失效：開關自動停用並說明原因，倒數中失效會取消', (tester) async {
+    await pumpSession(tester);
+    await enableAuto(tester);
+    await hold(tester, _wallArms());
+    await tester.pump(const Duration(seconds: 2));
+    expect(bigCountdown(), findsOneWidget);
+
+    estimator.fail(StateError('GPU delegate 掛了'));
+    await tester.pump();
+    await tester.pump();
+    expect(bigCountdown(), findsNothing);
+    expect(toggle(tester).onChanged, isNull);
+    expect(toggle(tester).value, isFalse);
+    expect(find.byKey(CaptureControlKeys.autoCountdownReason), findsOneWidget);
+    expect(find.textContaining('即時教練暫停中，無法自動倒數'), findsOneWidget);
+    expect(find.byKey(CoachPromptKeys.autoCancelled), findsOneWidget);
+    expect(find.textContaining('即時教練暫停了，倒數已取消'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+    await leave(tester);
+  });
+
+  testWidgets('姿勢未經審核（沒有提示）：開關停用並說明原因', (tester) async {
+    await pumpSession(tester, pose: 'garden-bench-relax');
+    await hold(tester, _wallArms());
+    expect(toggle(tester).onChanged, isNull);
+    expect(find.textContaining('還沒有可比對的標準'), findsOneWidget);
+    await tester.tap(find.byKey(CaptureSessionKeys.autoCountdown));
+    await tester.pump(const Duration(seconds: 5));
+    expect(bigCountdown(), findsNothing);
+    await leave(tester);
+  });
+
+  testWidgets('即時教練被關閉：開關停用並說明原因', (tester) async {
+    await pumpSession(tester, liveCoachEnabled: false);
+    await tester.pump();
+    expect(toggle(tester).onChanged, isNull);
+    expect(find.textContaining('即時教練已關閉，無法自動倒數'), findsOneWidget);
+    await leave(tester);
+  });
+}

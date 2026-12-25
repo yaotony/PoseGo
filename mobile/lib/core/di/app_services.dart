@@ -52,6 +52,7 @@ class AppServices {
 
   /// 即時姿勢教練的開關（關閉時不建立 MediaPipe task）。
   final LiveCoachSettings liveCoach;
+
   /// 拍下的照片：存在 App 私有目錄，不自動上傳。
   final PhotoStore photoStore;
 

@@ -77,15 +77,13 @@ void main() {
     expect(countdownText('10'), findsNothing);
   });
 
-  testWidgets('自動倒數開關可切換，快門在未接相機時顯示示意提示', (tester) async {
+  testWidgets('自動倒數預設關閉，快門在未接相機時顯示示意提示', (tester) async {
     await pumpSession(tester);
 
-    Switch toggle() =>
-        tester.widget(find.byKey(CaptureSessionKeys.autoCountdown));
-    expect(toggle().value, isTrue);
-    await tester.tap(find.byKey(CaptureSessionKeys.autoCountdown));
-    await tester.pumpAndSettle();
-    expect(toggle().value, isFalse);
+    final toggle = tester.widget<Switch>(
+      find.byKey(CaptureSessionKeys.autoCountdown),
+    );
+    expect(toggle.value, isFalse);
 
     await tester.tap(find.byKey(CaptureSessionKeys.shutter));
     await tester.pump();
