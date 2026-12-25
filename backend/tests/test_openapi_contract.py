@@ -96,3 +96,9 @@ def test_contract_operation_without_security_inherits_default(
     del broken["paths"]["/meta"]["get"]["security"]
     diffs = compare(broken, generated)
     assert any("GET /api/v1/meta：授權要求不一致（合約 bearerAuth，程式 公開）" in d for d in diffs)
+
+
+def test_rate_limit_response_missing_in_contract(contract: Doc, generated: Doc) -> None:
+    broken = copy.deepcopy(contract)
+    del broken["paths"]["/health"]["get"]["responses"]["429"]
+    assert any("GET /health：回應狀態碼不一致" in d for d in compare(broken, generated))

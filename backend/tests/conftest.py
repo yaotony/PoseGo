@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E40
 from pathlib import Path  # noqa: E402
 from typing import Annotated, Any  # noqa: E402
 
+import fakeredis  # noqa: E402
 import pytest  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
 from fastapi import APIRouter, Depends, FastAPI, Request  # noqa: E402
@@ -42,6 +43,7 @@ from app.db.models import CaptureSession  # noqa: E402
 from app.db.session import get_db_session  # noqa: E402
 from app.logging_config import APP_LOGGER, JsonFormatter  # noqa: E402
 from app.main import app as real_app  # noqa: E402
+from app.rate_limit import RateLimiter, get_rate_limiter, sensitive  # noqa: E402
 from scripts.dev_auth import generate_rsa_key, mint_token, public_jwk  # noqa: E402
 
 TEST_ISSUER = os.environ["OIDC_ISSUER"]
@@ -96,6 +98,20 @@ def app() -> FastAPI:
     ) -> dict[str, str]:
         found = get_owned_or_404(db, CaptureSession, session_id, user)
         return {"id": str(found.id), "user_id": str(found.user_id)}
+
+    # 敏感端點探針（速率限制 fail-closed 測試用）：需要登入與公開各一個。
+    @real_app.post("/_test/sensitive")
+    @sensitive
+    def sensitive_probe(
+        claims: Annotated[TokenClaims, Depends(get_token_claims)],
+    ) -> dict[str, str]:
+        return {"sub": claims.subject}
+
+    @real_app.post("/_test/sensitive-public")
+    @public
+    @sensitive
+    def sensitive_public_probe() -> dict[str, str]:
+        return {"ok": "yes"}
 
     # 經 include_router 掛上的新路由同樣預設需要登入。
     probe_router = APIRouter()
@@ -196,6 +212,19 @@ def _ok(_: object) -> None:
     return None
 
 
+def make_limiter(**overrides: Any) -> RateLimiter:
+    """以 fakeredis 建立的速率限制器；預設額度很高，一般測試不會碰到 429。"""
+    options: dict[str, Any] = {
+        "enabled": True,
+        "window_seconds": 60,
+        "ip_limit": 10_000,
+        "user_limit": 10_000,
+    }
+    store = overrides.pop("store", None) or fakeredis.FakeRedis()
+    options.update(overrides)
+    return RateLimiter(store, **options)
+
+
 @pytest.fixture
 def client(app: FastAPI, jwks_url: str) -> Iterator[TestClient]:
     app.dependency_overrides[get_dependency_checks] = lambda: DependencyChecks(
@@ -203,6 +232,8 @@ def client(app: FastAPI, jwks_url: str) -> Iterator[TestClient]:
     )
     verifier = make_verifier(jwks_url)
     app.dependency_overrides[get_token_verifier] = lambda: verifier
+    limiter = make_limiter()
+    app.dependency_overrides[get_rate_limiter] = lambda: limiter
     with TestClient(app, raise_server_exceptions=False) as c:
         yield c
     app.dependency_overrides.clear()

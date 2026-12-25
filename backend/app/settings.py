@@ -30,6 +30,16 @@ class Settings(BaseSettings):
     oidc_leeway_seconds: int = 30
     oidc_jwks_cache_seconds: int = 300
 
+    # --- 速率限制（見 app/rate_limit.py）---
+    rate_limit_enabled: bool = True
+    rate_limit_window_seconds: int = 60
+    # 每個來源 IP 每個時間窗的請求數（行動網路 CGNAT 會讓多人共用 IP，所以比每使用者寬鬆）。
+    rate_limit_ip_requests: int = 300
+    # 每個登入使用者每個時間窗的請求數。
+    rate_limit_user_requests: int = 120
+    # Redis 失敗後，這段時間內不再嘗試連線（一般端點放行、敏感端點回 503）。
+    rate_limit_redis_retry_seconds: float = 5.0
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @field_validator("oidc_algorithms")
@@ -46,6 +56,22 @@ class Settings(BaseSettings):
     @field_validator("oidc_leeway_seconds")
     @classmethod
     def _check_leeway(cls, value: int) -> int:
+        if not 0 <= value <= 300:
+            raise ValueError("必須介於 0 到 300 秒")
+        return value
+
+    @field_validator(
+        "rate_limit_window_seconds", "rate_limit_ip_requests", "rate_limit_user_requests"
+    )
+    @classmethod
+    def _check_positive(cls, value: int) -> int:
+        if value < 1:
+            raise ValueError("必須是正整數")
+        return value
+
+    @field_validator("rate_limit_redis_retry_seconds")
+    @classmethod
+    def _check_retry(cls, value: float) -> float:
         if not 0 <= value <= 300:
             raise ValueError("必須介於 0 到 300 秒")
         return value
