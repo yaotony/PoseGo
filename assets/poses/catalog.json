@@ -1,0 +1,392 @@
+{
+ "generated": "2026-12-25",
+ "note": "示範照全部為 AI 合成（Gemini），上架前換成真人授權照。",
+ "scenes": [
+  {
+   "slug": "beach",
+   "name": "海邊"
+  },
+  {
+   "slug": "mountain",
+   "name": "山"
+  },
+  {
+   "slug": "city",
+   "name": "城市"
+  },
+  {
+   "slug": "garden",
+   "name": "花園"
+  },
+  {
+   "slug": "cafe",
+   "name": "咖啡廳"
+  },
+  {
+   "slug": "landmark",
+   "name": "地標"
+  },
+  {
+   "slug": "indoor",
+   "name": "室內"
+  },
+  {
+   "slug": "other",
+   "name": "其他"
+  }
+ ],
+ "poses": [
+  {
+   "scene": "beach",
+   "gender": "F",
+   "slug": "beach-look-back",
+   "name": "海邊回眸",
+   "pose": "背對相機站在沙灘，上半身轉回來回眸，一手輕撥頭髮",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/beach-look-back.jpg",
+   "existing": true
+  },
+  {
+   "scene": "beach",
+   "gender": "F",
+   "slug": "beach-sit-knees",
+   "name": "海邊抱膝",
+   "pose": "坐在沙灘上側身抱膝，下巴靠膝蓋看向海面，光腳",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/beach-sit-knees.jpg",
+   "existing": false
+  },
+  {
+   "scene": "beach",
+   "gender": "M",
+   "slug": "beach-walk-away",
+   "name": "海邊背影走",
+   "pose": "背對相機往海邊走，一手插口袋，一手拎著拖鞋",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/beach-walk-away.jpg",
+   "existing": false
+  },
+  {
+   "scene": "beach",
+   "gender": "M",
+   "slug": "beach-squat-look",
+   "name": "海邊蹲看鏡頭",
+   "pose": "單膝蹲在浪邊，手肘靠膝蓋，微笑看鏡頭",
+   "difficulty": "mid",
+   "framing": "full",
+   "asset": "assets/poses/beach-squat-look.jpg",
+   "existing": false
+  },
+  {
+   "scene": "mountain",
+   "gender": "F",
+   "slug": "mountain-arms-wide",
+   "name": "山頂張開雙臂",
+   "pose": "站在山頂步道邊，背對山景張開雙臂深呼吸，側臉",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/mountain-arms-wide.jpg",
+   "existing": false
+  },
+  {
+   "scene": "mountain",
+   "gender": "F",
+   "slug": "mountain-sit-rock",
+   "name": "岩石坐姿",
+   "pose": "坐在大石頭上，一腳伸直一腳曲起，看向遠方",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/mountain-sit-rock.jpg",
+   "existing": false
+  },
+  {
+   "scene": "mountain",
+   "gender": "M",
+   "slug": "mountain-point-far",
+   "name": "指向遠方",
+   "pose": "站著伸手指向遠處山峰，另一手扶登山背包肩帶",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/mountain-point-far.jpg",
+   "existing": false
+  },
+  {
+   "scene": "mountain",
+   "gender": "M",
+   "slug": "mountain-trail-walk",
+   "name": "步道回頭",
+   "pose": "走在步道上回頭看鏡頭，背後是山景",
+   "difficulty": "mid",
+   "framing": "full",
+   "asset": "assets/poses/mountain-trail-walk.jpg",
+   "existing": false
+  },
+  {
+   "scene": "city",
+   "gender": "F",
+   "slug": "street-walk-turn",
+   "name": "街頭回頭走",
+   "pose": "往前走並回頭看鏡頭，一手拿小包包",
+   "difficulty": "mid",
+   "framing": "full",
+   "asset": "assets/poses/street-walk-turn.jpg",
+   "existing": true
+  },
+  {
+   "scene": "city",
+   "gender": "F",
+   "slug": "city-lean-pole",
+   "name": "斜倚路燈",
+   "pose": "側身斜靠路燈柱，一腳交叉，低頭看手機後抬眼",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/city-lean-pole.jpg",
+   "existing": false
+  },
+  {
+   "scene": "city",
+   "gender": "M",
+   "slug": "wall-arms-up",
+   "name": "靠牆張手",
+   "pose": "背靠彩色牆雙手向上張開呈 V 字",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/wall-arms-up.jpg",
+   "existing": true
+  },
+  {
+   "scene": "city",
+   "gender": "M",
+   "slug": "city-crosswalk-stride",
+   "name": "斑馬線大步",
+   "pose": "在斑馬線上大步走的瞬間，雙手自然擺動，看向前方",
+   "difficulty": "mid",
+   "framing": "full",
+   "asset": "assets/poses/city-crosswalk-stride.jpg",
+   "existing": false
+  },
+  {
+   "scene": "garden",
+   "gender": "F",
+   "slug": "garden-smell-flower",
+   "name": "俯身聞花",
+   "pose": "彎腰靠近花叢聞花，閉眼微笑",
+   "difficulty": "beginner",
+   "framing": "half",
+   "asset": "assets/poses/garden-smell-flower.jpg",
+   "existing": false
+  },
+  {
+   "scene": "garden",
+   "gender": "F",
+   "slug": "garden-twirl",
+   "name": "花園轉圈",
+   "pose": "穿裙子在草地上轉圈，裙擺飛起",
+   "difficulty": "mid",
+   "framing": "full",
+   "asset": "assets/poses/garden-twirl.jpg",
+   "existing": false
+  },
+  {
+   "scene": "garden",
+   "gender": "M",
+   "slug": "garden-bench-relax",
+   "name": "長椅放鬆",
+   "pose": "坐在花園長椅上雙臂攤開靠椅背，翹腳，笑看鏡頭",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/garden-bench-relax.jpg",
+   "existing": false
+  },
+  {
+   "scene": "garden",
+   "gender": "M",
+   "slug": "garden-path-hands-pocket",
+   "name": "小徑漫步",
+   "pose": "雙手插口袋走在花園小徑，側臉看花",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/garden-path-hands-pocket.jpg",
+   "existing": false
+  },
+  {
+   "scene": "cafe",
+   "gender": "F",
+   "slug": "cafe-hair-tuck",
+   "name": "撥髮側站",
+   "pose": "側身站立一手撥髮到耳後，一手插口袋，眼神看側邊",
+   "difficulty": "beginner",
+   "framing": "half",
+   "asset": "assets/poses/cafe-hair-tuck.jpg",
+   "existing": true
+  },
+  {
+   "scene": "cafe",
+   "gender": "F",
+   "slug": "cafe-cup-window",
+   "name": "窗邊捧杯",
+   "pose": "坐在窗邊雙手捧咖啡杯，看向窗外",
+   "difficulty": "beginner",
+   "framing": "half",
+   "asset": "assets/poses/cafe-cup-window.jpg",
+   "existing": false
+  },
+  {
+   "scene": "cafe",
+   "gender": "M",
+   "slug": "cafe-chin-rest",
+   "name": "托腮看書",
+   "pose": "坐在咖啡桌前一手托腮，桌上有書與咖啡，看鏡頭",
+   "difficulty": "beginner",
+   "framing": "half",
+   "asset": "assets/poses/cafe-chin-rest.jpg",
+   "existing": false
+  },
+  {
+   "scene": "cafe",
+   "gender": "M",
+   "slug": "cafe-door-lean",
+   "name": "門邊倚靠",
+   "pose": "站在咖啡廳門口斜靠門框，一手拿外帶杯",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/cafe-door-lean.jpg",
+   "existing": false
+  },
+  {
+   "scene": "landmark",
+   "gender": "F",
+   "slug": "landmark-back-look",
+   "name": "地標回望",
+   "pose": "背對地標建築，回頭看鏡頭，一手比向地標",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/landmark-back-look.jpg",
+   "existing": false
+  },
+  {
+   "scene": "landmark",
+   "gender": "F",
+   "slug": "landmark-jump",
+   "name": "地標跳躍",
+   "pose": "在地標前原地跳起，雙手舉高，笑",
+   "difficulty": "mid",
+   "framing": "full",
+   "asset": "assets/poses/landmark-jump.jpg",
+   "existing": false
+  },
+  {
+   "scene": "landmark",
+   "gender": "M",
+   "slug": "landmark-arms-cross",
+   "name": "雙手環胸",
+   "pose": "站在地標前雙手環胸，微微側身，自信看鏡頭",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/landmark-arms-cross.jpg",
+   "existing": false
+  },
+  {
+   "scene": "landmark",
+   "gender": "M",
+   "slug": "landmark-step-up",
+   "name": "踏階回頭",
+   "pose": "一腳踏上階梯，回頭看鏡頭，背後是地標",
+   "difficulty": "mid",
+   "framing": "full",
+   "asset": "assets/poses/landmark-step-up.jpg",
+   "existing": false
+  },
+  {
+   "scene": "indoor",
+   "gender": "F",
+   "slug": "indoor-window-light",
+   "name": "窗光側臉",
+   "pose": "站在室內窗邊，自然光照在側臉，一手扶窗框",
+   "difficulty": "beginner",
+   "framing": "half",
+   "asset": "assets/poses/indoor-window-light.jpg",
+   "existing": false
+  },
+  {
+   "scene": "indoor",
+   "gender": "F",
+   "slug": "indoor-sofa-curl",
+   "name": "沙發蜷坐",
+   "pose": "蜷坐在沙發上抱著抱枕，看鏡頭微笑",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/indoor-sofa-curl.jpg",
+   "existing": false
+  },
+  {
+   "scene": "indoor",
+   "gender": "M",
+   "slug": "indoor-stair-sit",
+   "name": "樓梯坐姿",
+   "pose": "坐在室內樓梯上，手肘靠膝，看鏡頭",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/indoor-stair-sit.jpg",
+   "existing": false
+  },
+  {
+   "scene": "indoor",
+   "gender": "M",
+   "slug": "indoor-doorframe",
+   "name": "門框倚站",
+   "pose": "斜靠在室內門框，雙手插口袋，側臉",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/indoor-doorframe.jpg",
+   "existing": false
+  },
+  {
+   "scene": "other",
+   "gender": "F",
+   "slug": "other-umbrella",
+   "name": "撐傘低頭",
+   "pose": "撐一把素色雨傘，低頭微笑，雨後街道",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/other-umbrella.jpg",
+   "existing": false
+  },
+  {
+   "scene": "other",
+   "gender": "F",
+   "slug": "other-bike-lean",
+   "name": "腳踏車倚靠",
+   "pose": "站在腳踏車旁一手扶車把，一腳踩踏板",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/other-bike-lean.jpg",
+   "existing": false
+  },
+  {
+   "scene": "other",
+   "gender": "M",
+   "slug": "other-skateboard",
+   "name": "滑板腋下",
+   "pose": "腋下夾著滑板站著，一手插口袋，看鏡頭",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/other-skateboard.jpg",
+   "existing": false
+  },
+  {
+   "scene": "other",
+   "gender": "M",
+   "slug": "other-sunset-silhouette",
+   "name": "夕陽剪影",
+   "pose": "站在夕陽下的河堤，側身望向遠方，剪影",
+   "difficulty": "mid",
+   "framing": "full",
+   "asset": "assets/poses/other-sunset-silhouette.jpg",
+   "existing": false
+  }
+ ]
+}
