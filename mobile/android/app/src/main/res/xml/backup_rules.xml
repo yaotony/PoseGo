@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11（API 30）以下的 Auto Backup（android:fullBackupContent）：
+     排除照片目錄 `filesDir/photos`（見 data_extraction_rules.xml 的說明）。 -->
+<full-backup-content>
+    <exclude domain="file" path="photos" />
+</full-backup-content>
