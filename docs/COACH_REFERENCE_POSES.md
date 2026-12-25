@@ -108,16 +108,16 @@
 
 | slug | 狀態 | 來源 |
 | --- | --- | --- |
-| `wall-arms-up` | reviewed | 依示範照推估，**待 owner 實機覆核** |
-| `landmark-jump` | reviewed | 依示範照推估，**待 owner 實機覆核** |
-| `landmark-arms-cross` | reviewed | 依示範照推估，**待 owner 實機覆核**（手腕被手臂遮住時信心可能偏低） |
-| `mountain-point-far` | reviewed | 依示範照推估，**待 owner 實機覆核** |
+| `wall-arms-up` | 未審核 | 依示範照推估，**待 owner 實機覆核** |
+| `landmark-jump` | 未審核 | 依示範照推估，**待 owner 實機覆核** |
+| `landmark-arms-cross` | 未審核 | 依示範照推估，**待 owner 實機覆核**（手腕被手臂遮住時信心可能偏低） |
+| `mountain-point-far` | 未審核 | 依示範照推估，**待 owner 實機覆核** |
 | `garden-bench-relax` | 未審核（範例） | 依示範照推估；坐姿 2D 角度易失真，需實機錄製 |
 
-四個 reviewed 姿勢的角度是 Claude Code 在 2026-12-25 依 AI 合成示範照（根目錄
-`assets/poses/<slug>.png`）目測關節位置推估，`reviewedBy` 註明「待 owner 實機覆核」。
-owner 實機確認後，把 `reviewedBy` 改成實際審核者、`reviewedAt` 改成審核日期；不同意的姿勢
-改回 `reviewed: false`。
+目前沒有已審核姿勢，覆核流程見下方「審核流程（實機錄製工具）」。上面四個姿勢的角度是
+Claude Code 在 2026-12-25 依 AI 合成示範照（根目錄 `assets/poses/<slug>.png`）目測關節位置
+推估，PRODUCT_SPEC 要求人工審核後才出提示，因此 owner 實機覆核前維持 `reviewed: false`。
+覆核通過後，填入實際審核者 `reviewedBy`、審核日期 `reviewedAt`，再改成 `reviewed: true`。
 
 ## 審核流程（實機錄製工具）
 

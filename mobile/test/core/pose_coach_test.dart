@@ -93,7 +93,7 @@ void main() {
 
   group('參考姿勢：靠牆張手（assets）', () {
     late PoseReference reference;
-    setUp(() => reference = loadReferenceAsset('wall-arms-up'));
+    setUp(() => reference = loadReviewedReferenceAsset('wall-arms-up'));
 
     test('照做時顯示「姿勢到位」', () {
       final coach = PoseCoach(reference);
@@ -163,7 +163,7 @@ void main() {
 
   group('左右鏡像（指向遠方：一手平舉、一手扶肩帶）', () {
     late PoseReference reference;
-    setUp(() => reference = loadReferenceAsset('mountain-point-far'));
+    setUp(() => reference = loadReviewedReferenceAsset('mountain-point-far'));
 
     BodyPoints pointing({double pointShoulder = 100, bool swapSides = false}) =>
         poseFromAngles(
@@ -337,7 +337,7 @@ void main() {
   });
 
   test('比對耗時：固定輸入 1000 個畫面遠低於 500 ms', () {
-    final reference = loadReferenceAsset('landmark-arms-cross');
+    final reference = loadReviewedReferenceAsset('landmark-arms-cross');
     final coach = PoseCoach(reference);
     final points = [
       wallArmsUp(),

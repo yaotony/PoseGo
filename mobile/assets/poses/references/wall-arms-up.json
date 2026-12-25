@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "slug": "wall-arms-up",
-  "reviewed": true,
-  "reviewedBy": "Claude Code（依示範照推估，待 owner 實機覆核）",
-  "reviewedAt": "2026-12-25",
+  "reviewed": false,
+  "reviewedBy": null,
+  "reviewedAt": null,
   "source": "photo-estimate",
   "notes": "依根目錄 assets/poses/wall-arms-up.png 示範照（AI 合成）目測關節位置推估。雙手往斜上方張開成 V 字、手肘伸直、站直。肩角約 143–153 度（左右略不同，取中間值）。",
   "mirrorable": true,

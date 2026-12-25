@@ -135,6 +135,21 @@ PoseReference loadReferenceAsset(String slug) {
   );
 }
 
+/// 讀 repo 裡的參考姿勢檔，但視為已審核（測試用）。
+///
+/// repo 內的參考檔目前都是 `reviewed: false`（待實機覆核）；這裡沿用檔內的角度數值，
+/// 只在測試中套上審核欄位，用來驗證「已審核姿勢會出提示」的行為。
+PoseReference loadReviewedReferenceAsset(String slug) {
+  final json =
+      (jsonDecode(
+          File('assets/poses/references/$slug.json').readAsStringSync(),
+        ) as Map).cast<String, Object?>()
+        ..['reviewed'] = true
+        ..['reviewedBy'] = 'test'
+        ..['reviewedAt'] = '2026-12-25';
+  return PoseReference.fromJson(json);
+}
+
 /// 只有關節角度目標的參考姿勢（測試遲滯用）。
 PoseReference referenceOf(
   Map<CoachJoint, double> targets, {

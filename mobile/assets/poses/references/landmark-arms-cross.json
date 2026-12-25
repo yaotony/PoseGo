@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "slug": "landmark-arms-cross",
-  "reviewed": true,
-  "reviewedBy": "Claude Code（依示範照推估，待 owner 實機覆核）",
-  "reviewedAt": "2026-12-25",
+  "reviewed": false,
+  "reviewedBy": null,
+  "reviewedAt": null,
   "source": "photo-estimate",
   "notes": "依根目錄 assets/poses/landmark-arms-cross.png 示範照（AI 合成）目測關節位置推估。雙手環胸：上臂貼近身體（肩角約 20 度）、手肘彎約 60 度、雙手腕靠近。手腕被手臂遮住時信心可能偏低，實機要特別確認。",
   "mirrorable": true,

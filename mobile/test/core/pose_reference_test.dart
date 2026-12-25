@@ -38,16 +38,29 @@ void main() {
       }
     });
 
-    test('至少 4 個姿勢經人工審核，且都有審核者與日期', () {
+    test('已標審核的檔案都有審核者與日期（目前沒有已審核姿勢，待實機覆核）', () {
       final reviewed = [
         for (final file in files)
           PoseReference.fromJson(_json(file.readAsStringSync())),
       ].where((r) => r.reviewed).toList();
-      expect(reviewed.length, greaterThanOrEqualTo(4));
       for (final r in reviewed) {
         expect(r.reviewedBy, isNotEmpty, reason: r.slug);
         expect(DateTime.tryParse(r.reviewedAt!), isNotNull, reason: r.slug);
         expect(r.coachable, isTrue, reason: r.slug);
+      }
+    });
+
+    test('尚未實機覆核的姿勢不會產生提示', () {
+      for (final slug in [
+        'wall-arms-up',
+        'landmark-jump',
+        'landmark-arms-cross',
+        'mountain-point-far',
+      ]) {
+        final reference = loadReferenceAsset(slug);
+        expect(reference.reviewed, isFalse, reason: slug);
+        expect(reference.reviewedBy, isNull, reason: slug);
+        expect(reference.coachable, isFalse, reason: slug);
       }
     });
 
@@ -135,10 +148,11 @@ void main() {
   });
 
   group('讀取 assets', () {
-    test('讀得到已審核的參考姿勢', () async {
+    test('讀得到參考姿勢（目前為未審核）', () async {
       final repo = PoseReferenceRepository(_FileBundle());
       final reference = await repo.load('wall-arms-up');
-      expect(reference?.reviewed, isTrue);
+      expect(reference, isNotNull);
+      expect(reference?.reviewed, isFalse);
     });
 
     test('沒有檔案或格式錯誤時回傳 null（只畫骨架，不出提示）', () async {
