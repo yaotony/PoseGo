@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:posego/app/app_router.dart';
 import 'package:posego/app/posego_app.dart';
 import 'package:posego/app/screen_keys.dart';
+import 'package:posego/features/gallery/gallery_screen.dart';
 import 'package:posego/features/home/home_screen.dart';
 import 'package:posego/features/pose_detail/pose_detail_screen.dart';
 import 'package:posego/shared/poses/pose.dart';
 import 'package:posego/shared/poses/pose_filter.dart';
+import 'package:posego/shared/poses/pose_sticker.dart';
 import 'package:posego/shared/widgets/sticker_card.dart';
 
 import 'helpers/fakes.dart';
@@ -57,15 +59,21 @@ void main() {
     // 首頁沒有難度列。
     expect(find.byKey(keys.difficulty(null)), findsNothing);
 
-    // 預設 1 人・女生＋海邊：只有女生 2 式。
-    for (final name in ['海邊回眸', '海邊抱膝']) {
+    // 預設 1 人・女生＋海邊：女生的前 4 式，說明寫全部 20 式。
+    for (final name in ['海邊回眸', '海邊抱膝', '提裙踏浪', '壓帽望海']) {
       expect(find.text(name), findsOneWidget, reason: '缺少姿勢貼紙：$name');
     }
     expect(find.text('海邊背影走'), findsNothing);
     expect(find.text('海邊蹲看鏡頭'), findsNothing);
-    expect(find.text('BEGINNER · 女生'), findsNWidgets(2));
+    expect(find.text('BEGINNER · 女生'), findsNWidgets(4));
     expect(find.textContaining('· 男生'), findsNothing);
-    expect(find.text('海邊 · 女生 2 式'), findsOneWidget);
+    expect(find.text('海邊 · 女生 20 式'), findsOneWidget);
+    // 合成標示在貼紙堆與「看全部」下方，ListView 要捲過去才會建出來。
+    await tester.scrollUntilVisible(
+      find.textContaining('AI 合成'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('AI 合成'), findsOneWidget);
 
     for (final slug in ['beach-look-back', 'beach-sit-knees']) {
@@ -92,7 +100,7 @@ void main() {
       chipOf(tester, keys.people(PeopleFilter.soloFemale)).selected,
       false,
     );
-    expect(find.text('海邊 · 男生 2 式'), findsOneWidget);
+    expect(find.text('海邊 · 男生 20 式'), findsOneWidget);
 
     // 只剩男生的兩張，女生的不再出現。
     expect(find.byKey(HomeKeys.pose('beach-walk-away')), findsOneWidget);
@@ -105,7 +113,7 @@ void main() {
     await pumpHome(tester);
 
     await tapChip(tester, keys.scene(PoseScene.cafe));
-    for (final name in ['撥髮側站', '窗邊捧杯']) {
+    for (final name in ['撥髮側站', '窗邊捧杯', '翻看菜單', '吧台倚靠']) {
       expect(find.text(name), findsOneWidget, reason: '缺少姿勢貼紙：$name');
     }
     expect(find.text('托腮看書'), findsNothing);
@@ -129,5 +137,31 @@ void main() {
 
     expect(find.byKey(ScreenKeys.poseDetail), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(PoseDetailKeys.name)).data, '海邊抱膝');
+  });
+
+  testWidgets('「看全部 20 式」清掉難度後進圖鑑，顯示該場景該性別全部 20 式', (tester) async {
+    await pumpHome(tester);
+
+    await tester.ensureVisible(find.byKey(HomeKeys.seeAll));
+    await tester.pumpAndSettle();
+    expect(find.text('看全部 20 式'), findsOneWidget);
+    await tester.tap(find.byKey(HomeKeys.seeAll));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(ScreenKeys.gallery), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(GalleryKeys.section(PoseScene.beach)),
+        matching: find.byType(PoseSticker, skipOffstage: false),
+      ),
+      findsNWidgets(20),
+    );
+  });
+
+  testWidgets('選 2 人時沒有「看全部」', (tester) async {
+    await pumpHome(tester);
+
+    await tapChip(tester, keys.people(PeopleFilter.duo));
+    expect(find.byKey(HomeKeys.seeAll), findsNothing);
   });
 }

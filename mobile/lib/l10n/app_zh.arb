@@ -225,5 +225,13 @@
   "homeEmptyBody": "2 人以上的姿勢還在拍示範照，先試試 1 人的姿勢吧。",
   "@homeEmptyBody": {"description": "首頁：選了 2 人以上時的空狀態說明"},
   "homePileCaption": "{scene} · {gender} {count} 式",
-  "@homePileCaption": {"description": "首頁貼紙堆上方的說明：所選場景、所選性別與式數", "placeholders": {"scene": {"type": "String"}, "gender": {"type": "String"}, "count": {"type": "int"}}}
+  "@homePileCaption": {"description": "首頁貼紙堆上方的說明：所選場景、所選性別與式數", "placeholders": {"scene": {"type": "String"}, "gender": {"type": "String"}, "count": {"type": "int"}}},
+  "homeSeeAll": "看全部 {count} 式",
+  "@homeSeeAll": {"description": "首頁貼紙堆下方：進圖鑑看所選場景與性別全部姿勢的按鈕", "placeholders": {"count": {"type": "int"}}},
+  "gallerySeeAll": "看全部 {count} 式",
+  "@gallerySeeAll": {"description": "圖鑑場景分組底部：展開該場景全部姿勢的按鈕", "placeholders": {"count": {"type": "int"}}},
+  "galleryCollapse": "收合",
+  "@galleryCollapse": {"description": "圖鑑場景分組底部：展開後收回只顯示前 4 式的按鈕"},
+  "posePhotoPending": "示範照準備中",
+  "@posePhotoPending": {"description": "姿勢示範照還沒到時，佔位圖上的說明"}
 }

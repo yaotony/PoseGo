@@ -112,5 +112,9 @@
   "framingHalf": "Half body",
   "homeEmptyTitle": "Group poses coming soon",
   "homeEmptyBody": "Poses for two or more are still being made. Try a solo pose for now.",
-  "homePileCaption": "{scene} · {count} poses for {gender}"
+  "homePileCaption": "{scene} · {count} poses for {gender}",
+  "homeSeeAll": "See all {count}",
+  "gallerySeeAll": "See all {count}",
+  "galleryCollapse": "Show less",
+  "posePhotoPending": "Photo coming soon"
 }
