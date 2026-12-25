@@ -1,0 +1,191 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:posego/app/app_router.dart';
+import 'package:posego/app/posego_app.dart';
+import 'package:posego/app/routes.dart';
+import 'package:posego/app/screen_keys.dart';
+import 'package:posego/features/gallery/gallery_screen.dart';
+import 'package:posego/features/home/home_screen.dart';
+import 'package:posego/features/pose_detail/pose_detail_screen.dart';
+import 'package:posego/features/shell/app_shell.dart';
+import 'package:posego/shared/poses/pose.dart';
+import 'package:posego/shared/poses/pose_catalog.dart';
+import 'package:posego/shared/poses/pose_filter.dart';
+import 'package:posego/shared/poses/pose_sticker.dart';
+
+import 'helpers/fakes.dart';
+import 'helpers/phone_viewport.dart';
+
+void main() {
+  late GoRouter router;
+
+  setUp(() => router = createAppRouter(initialLocation: Routes.gallery));
+  tearDown(() => router.dispose());
+
+  const keys = GalleryKeys.filterKeys;
+
+  Future<void> pumpGallery(WidgetTester tester) async {
+    useZhTwPhone(tester);
+    await tester.pumpWidget(
+      PoseGoApp(services: fakeServices(), router: router),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapChip(WidgetTester tester, Key key) async {
+    await tester.ensureVisible(find.byKey(key));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(key));
+    await tester.pumpAndSettle();
+  }
+
+  /// 把圖鑑篩選清成「全部」。
+  Future<void> showAll(WidgetTester tester) async {
+    await tapChip(tester, keys.people(null));
+    await tapChip(tester, keys.scene(null));
+  }
+
+  Finder poseFinder(String slug) =>
+      find.byKey(GalleryKeys.pose(slug), skipOffstage: false);
+
+  /// 從頂端捲到底，收集圖鑑裡出現過的姿勢（ListView 只建出畫面附近的項目）。
+  Future<Set<String>> collectSlugs(WidgetTester tester) async {
+    final scrollable = find
+        .descendant(
+          of: find.byKey(GalleryKeys.list),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final position = tester.state<ScrollableState>(scrollable).position;
+    position.jumpTo(0);
+    await tester.pump();
+    final slugs = <String>{};
+    while (true) {
+      slugs.addAll(
+        tester
+            .widgetList<PoseSticker>(
+              find.byType(PoseSticker, skipOffstage: false),
+            )
+            .map((w) => w.pose.slug),
+      );
+      if (position.pixels >= position.maxScrollExtent) break;
+      position.jumpTo(
+        math.min(position.pixels + 300, position.maxScrollExtent),
+      );
+      await tester.pump();
+    }
+    return slugs;
+  }
+
+  testWidgets('圖鑑顯示人數、場景、難度三列篩選，預設沿用首頁的 1 人・女生＋海邊', (tester) async {
+    await pumpGallery(tester);
+
+    expect(find.byKey(ScreenKeys.gallery), findsOneWidget);
+    expect(find.text('姿勢圖鑑'), findsOneWidget);
+    for (final label in ['1 人・女生', '1 人・男生', '2 人', '3 人以上', '不限難度']) {
+      expect(find.text(label), findsOneWidget, reason: '缺少 chip：$label');
+    }
+    expect(find.byKey(GalleryKeys.section(PoseScene.beach)), findsOneWidget);
+    expect(poseFinder('beach-look-back'), findsOneWidget);
+    expect(poseFinder('beach-sit-knees'), findsOneWidget);
+    expect(poseFinder('beach-walk-away'), findsNothing);
+  });
+
+  testWidgets('全部篩選清掉後，8 個場景各 4 式、32 式都在圖鑑裡', (tester) async {
+    await pumpGallery(tester);
+    await showAll(tester);
+
+    final slugs = await collectSlugs(tester);
+    expect(slugs, PoseCatalog.all.map((p) => p.slug).toSet());
+    final scrollable = find
+        .descendant(
+          of: find.byKey(GalleryKeys.list),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+    await tester.pump();
+    for (final scene in PoseScene.values) {
+      final section = find.byKey(GalleryKeys.section(scene));
+      await tester.scrollUntilVisible(section, 300, scrollable: scrollable);
+      expect(
+        find.descendant(
+          of: section,
+          matching: find.byType(PoseSticker, skipOffstage: false),
+        ),
+        findsNWidgets(4),
+        reason: '$scene 應有 4 式',
+      );
+    }
+  });
+
+  testWidgets('切到 1 人・男生後每個場景只剩男生 2 式', (tester) async {
+    await pumpGallery(tester);
+    await showAll(tester);
+    await tapChip(tester, keys.people(PeopleFilter.soloMale));
+
+    final slugs = await collectSlugs(tester);
+    expect(
+      slugs,
+      PoseCatalog.all
+          .where((p) => p.gender == PoseGender.male)
+          .map((p) => p.slug)
+          .toSet(),
+    );
+    expect(slugs, hasLength(16));
+  });
+
+  testWidgets('難度篩選只留該難度', (tester) async {
+    await pumpGallery(tester);
+    await showAll(tester);
+    await tapChip(tester, keys.difficulty(PoseDifficulty.mid));
+
+    final slugs = await collectSlugs(tester);
+    expect(
+      slugs,
+      PoseCatalog.all
+          .where((p) => p.difficulty == PoseDifficulty.mid)
+          .map((p) => p.slug)
+          .toSet(),
+    );
+  });
+
+  testWidgets('2 人沒有資料時顯示空狀態，清除篩選後恢復', (tester) async {
+    await pumpGallery(tester);
+    await tapChip(tester, keys.people(PeopleFilter.duo));
+
+    expect(find.byKey(GalleryKeys.empty), findsOneWidget);
+    expect(find.text('沒有符合的姿勢'), findsOneWidget);
+
+    await tester.tap(find.byKey(GalleryKeys.clearFilters));
+    await tester.pumpAndSettle();
+    expect(find.byKey(GalleryKeys.empty), findsNothing);
+    expect(poseFinder('beach-look-back'), findsOneWidget);
+  });
+
+  testWidgets('點貼紙開啟詳情', (tester) async {
+    await pumpGallery(tester);
+    await tester.ensureVisible(find.byKey(GalleryKeys.pose('beach-sit-knees')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(GalleryKeys.pose('beach-sit-knees')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(ScreenKeys.poseDetail), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(PoseDetailKeys.name)).data, '海邊抱膝');
+  });
+
+  testWidgets('圖鑑改篩選後回到首頁，首頁跟著變', (tester) async {
+    await pumpGallery(tester);
+    await tapChip(tester, keys.people(PeopleFilter.soloMale));
+    await tapChip(tester, keys.scene(PoseScene.mountain));
+
+    await tester.tap(find.byKey(NavKeys.home));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.home), findsOneWidget);
+    expect(find.text('山 · 男生 2 式＋女生 2 式'), findsOneWidget);
+    expect(find.byKey(HomeKeys.pose('mountain-point-far')), findsOneWidget);
+  });
+}

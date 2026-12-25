@@ -1,0 +1,10 @@
+{
+ "pose": "雙手環胸",
+ "scene": "landmark",
+ "gender": "M",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "站在地標前雙手環胸，微微側身，自信看鏡頭",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}
