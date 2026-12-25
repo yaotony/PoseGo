@@ -1,0 +1,10 @@
+{
+ "pose": "衝浪板趴姿",
+ "scene": "beach",
+ "gender": "M",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "趴在沙灘上的衝浪板上，雙手撐起上半身，抬頭看鏡頭，雙腳翹起，穿長袖防寒衣",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}
