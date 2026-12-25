@@ -54,26 +54,16 @@ void main() {
   });
 
   group('PoseFilter.homePile（首頁貼紙堆）', () {
-    test('1 人・女生＋海邊：女生 2 式在前，接著男生 2 式', () {
+    test('1 人・女生＋海邊：只有女生 2 式', () {
       final pile = PoseFilter.initial.homePile(all);
-      expect(slugs(pile), [
-        'beach-look-back',
-        'beach-sit-knees',
-        'beach-walk-away',
-        'beach-squat-look',
-      ]);
+      expect(slugs(pile), ['beach-look-back', 'beach-sit-knees']);
     });
 
-    test('切到 1 人・男生：男生 2 式在前', () {
+    test('切到 1 人・男生：只有男生 2 式，不混入女生', () {
       final pile = PoseFilter.initial
           .withPeople(PeopleFilter.soloMale)
           .homePile(all);
-      expect(slugs(pile), [
-        'beach-walk-away',
-        'beach-squat-look',
-        'beach-look-back',
-        'beach-sit-knees',
-      ]);
+      expect(slugs(pile), ['beach-walk-away', 'beach-squat-look']);
     });
 
     test('人數不限時依 catalog 順序取該場景 4 式', () {
@@ -90,7 +80,7 @@ void main() {
       final pile = PoseFilter.initial
           .withDifficulty(PoseDifficulty.mid)
           .homePile(all);
-      expect(pile, hasLength(4));
+      expect(pile, hasLength(2));
     });
 
     test('2 人以上回傳空清單', () {
