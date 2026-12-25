@@ -37,16 +37,24 @@ posego/
 │   ├── CONTRIBUTING.md         # Conventional Commits 與 SemVer
 │   └── agents/
 ├── database/
-│   └── 001_initial_schema.sql
+│   └── 001_initial_schema.sql  # 僅供參考；schema 正本是 Alembic migration
+├── Makefile                    # openapi-lint、openapi-check
+├── redocly.yaml                # OpenAPI lint 設定
 ├── openapi/
-│   └── openapi.yaml
-├── mobile/                     # Flutter App（姿拍 PoseGo）
+│   ├── openapi.yaml
+│   └── README.md
+├── mobile/                     # Flutter App（姿拍 PoseGo），見 mobile/README.md
 └── backend/
     ├── Dockerfile
-    ├── requirements.txt
-    └── app/
-        ├── __init__.py
-        └── main.py
+    ├── pyproject.toml          # uv 專案設定（依賴與 ruff/mypy/pytest 設定）
+    ├── uv.lock
+    ├── requirements.txt        # 由 uv.lock 匯出，供 Dockerfile 使用
+    ├── alembic.ini
+    ├── docker-entrypoint.sh    # 容器啟動前執行 alembic upgrade head
+    ├── migrations/             # Alembic migration（schema 正本）
+    ├── app/                    # settings、logging_config、middleware、errors、checks、routers/、db/、seed.py
+    ├── scripts/                # check_openapi.py（合約與程式比對）
+    └── tests/
 ```
 
 CI workflow（`.github/workflows/`）尚未建立，由後續 issue 補上。
@@ -60,11 +68,49 @@ CI workflow（`.github/workflows/`）尚未建立，由後續 issue 補上。
    docker compose up --build
    ```
 
+   api 容器啟動時會先執行 `alembic upgrade head`（`backend/docker-entrypoint.sh`），migration 成功才啟動 API；失敗時容器直接結束，可用 `docker compose logs api` 查看原因。PostgreSQL 不再透過 initdb 套用 `database/001_initial_schema.sql`。
+
+   寫入參考資料（場景、風格、姿勢分類）與 4 個示範姿勢（可重複執行，以 slug upsert，筆數不變；內容全為合成資料，資產 URL 為 `placeholder://` 佔位）：
+
+   ```bash
+   docker compose exec api python -m app.seed
+   ```
+
+   > 從舊版升級：若本機的 `posego-postgres-data` 資料卷是先前由 initdb 套用 SQL 建立的，資料表已存在但沒有 `alembic_version`，api 會因 migration 失敗而無法啟動。開發資料可丟棄時執行 `docker compose down -v` 重建；要保留資料時，先確認 schema 與 migration 0001 相同，再執行 `docker compose run --rm api alembic stamp 0001` 標記版本。
+
+   不經 compose、直接在本機跑 API（需自備 PostgreSQL 與 Redis，並設定 `DATABASE_URL`、`REDIS_URL`，缺少時啟動即失敗）：
+
+   ```bash
+   cd backend
+   uv sync
+   set -a; source ../.env; set +a
+   uv run alembic upgrade head      # 建立或升級 schema
+   uv run python -m app.seed        # 參考資料與示範姿勢（可重複執行）
+   uv run uvicorn app.main:app --reload
+   ```
+
+   資料庫 schema 由 Alembic 管理（`backend/migrations/`），連線字串讀 `DATABASE_URL`。新增 migration：`uv run alembic revision -m "說明"`，內容手寫並同步更新 `app/db/models.py`；退回：`uv run alembic downgrade -1`。`APP_ENV=production` 時 seed 預設拒絕執行，需加 `--allow-production`。
+
+   品質檢查：
+
+   ```bash
+   cd backend && uv run ruff check . && uv run mypy app scripts && uv run pytest -q
+   ```
+
+   OpenAPI 合約檢查（在 repo 根目錄）：`make openapi-lint` 與 `make openapi-check`，說明見 [openapi/README.md](openapi/README.md)。
+
+   API 測試以假依賴取代資料庫。`tests/test_migrations.py`（upgrade／downgrade、schema 與原 SQL 比對、ORM 與 migration 一致、seed 重跑）需要 PostgreSQL：預設用 testcontainers 自動起 `postgres:17`（需要 Docker，使用隨機埠）；也可設定 `TEST_DATABASE_URL`（`postgresql+psycopg://`，帳號需有 CREATE DATABASE 權限）指向自備的伺服器。兩者都沒有時這些測試會 skip。
+
+   更新依賴後請重新匯出 Docker 用的 requirements：`uv export --no-dev --no-hashes --no-emit-project -o requirements.txt`。
+
 3. API health：`http://localhost:8000/health`（應回 200）
+   API ready（實際查詢 PostgreSQL 與 Redis，任一失敗回 503）：`http://localhost:8000/ready`
 4. OpenAPI docs：`http://localhost:8000/docs`
 5. 停止：`docker compose down`（加 `-v` 會一併刪除資料卷）
 
 貢獻方式、commit 格式與版本策略見 [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)。
+
+資料庫 schema 的正本是 Alembic migration（`backend/migrations/`）。`database/001_initial_schema.sql` 只保留作為審閱過的參考基準，不要在任何環境手動執行。
 
 ## Mobile app（Flutter）
 
@@ -101,8 +147,6 @@ App 原始碼在 `mobile/`（package `posego`，iOS bundle id 與 Android applic
 - 相機與姿勢辨識：畫面只依賴 `CameraService` 與 `PoseEstimator` 兩個抽象介面，app shell 只注入 stub，尚未接 camera 套件與 MediaPipe。
 - iOS 外掛以 Swift Package Manager 整合（沒有 Podfile）。permission_handler 會依 `Info.plist` 的 `NSCameraUsageDescription` 自動啟用相機權限；若從 Xcode.app 直接建置，需設定環境變數 `PERMISSION_HANDLER_INFO_PLIST` 指向 `mobile/ios/Runner/Info.plist`（見 permission_handler_apple 的 Package.swift 說明）。
 - Android：本機以 Homebrew 的 Android command line tools 建置成功；CI 尚未建立，CI 上的 Android／iOS 建置待後續 issue 驗證。Release APK 目前仍用 debug 簽章，正式簽章屬部署工作。
-
-The database schema is provided as a reviewed baseline. For Phase 0, use a migration tool (Alembic) in the actual backend; do not rely on manually re-running the SQL in production.
 
 ## Version policy
 

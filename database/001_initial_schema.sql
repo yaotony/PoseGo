@@ -1,4 +1,8 @@
--- PoseGo initial schema. Apply through Alembic migrations in application environments.
+-- PoseGo 初始 schema（僅供參考）。
+-- 正本是 Alembic migration：backend/migrations/versions/0001_initial_schema.py。
+-- 本檔不再由 docker compose 自動套用，也不要手動在任何環境執行；schema 變更一律新增 Alembic migration。
+-- 檔尾的參考資料 INSERT 已改由 `uv run python -m app.seed` 以 slug upsert，名稱以 backend/app/seed.py 為準。
+-- backend/tests/test_migrations.py 會比對本檔與 migration 建出的 schema（欄位、約束、索引）必須相同。
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;

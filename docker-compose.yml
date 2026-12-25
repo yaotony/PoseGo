@@ -11,7 +11,6 @@ services:
       - "5432:5432"
     volumes:
       - posego-postgres-data:/var/lib/postgresql/data
-      - ./database/001_initial_schema.sql:/docker-entrypoint-initdb.d/001_initial_schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-posego} -d ${POSTGRES_DB:-posego}"]
       interval: 5s
@@ -33,6 +32,7 @@ services:
       timeout: 3s
       retries: 20
 
+  # api 容器啟動時先執行 `alembic upgrade head`（backend/docker-entrypoint.sh），成功後才啟動 uvicorn。
   api:
     build:
       context: ./backend
