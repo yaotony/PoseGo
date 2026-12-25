@@ -86,6 +86,8 @@ void main() {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     );
     expect(File(missing.imageAsset).existsSync(), isFalse);

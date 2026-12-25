@@ -45,7 +45,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/beach-look-back.jpg",
-   "existing": true
+   "existing": true,
+   "style": "romantic",
+   "camera_angle": "low"
   },
   {
    "scene": "beach",
@@ -56,7 +58,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/beach-sit-knees.jpg",
-   "existing": false
+   "existing": false,
+   "style": "natural",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "beach",
@@ -67,7 +71,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/beach-walk-away.jpg",
-   "existing": false
+   "existing": false,
+   "style": "natural",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "beach",
@@ -78,7 +84,9 @@
    "difficulty": "mid",
    "framing": "full",
    "asset": "assets/poses/beach-squat-look.jpg",
-   "existing": false
+   "existing": false,
+   "style": "friends",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "mountain",
@@ -89,7 +97,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/mountain-arms-wide.jpg",
-   "existing": false
+   "existing": false,
+   "style": "natural",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "mountain",
@@ -100,7 +110,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/mountain-sit-rock.jpg",
-   "existing": false
+   "existing": false,
+   "style": "natural",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "mountain",
@@ -111,7 +123,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/mountain-point-far.jpg",
-   "existing": false
+   "existing": false,
+   "style": "friends",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "mountain",
@@ -122,7 +136,9 @@
    "difficulty": "mid",
    "framing": "full",
    "asset": "assets/poses/mountain-trail-walk.jpg",
-   "existing": false
+   "existing": false,
+   "style": "playful",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "city",
@@ -133,7 +149,9 @@
    "difficulty": "mid",
    "framing": "full",
    "asset": "assets/poses/street-walk-turn.jpg",
-   "existing": true
+   "existing": true,
+   "style": "editorial",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "city",
@@ -144,7 +162,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/city-lean-pole.jpg",
-   "existing": false
+   "existing": false,
+   "style": "editorial",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "city",
@@ -155,7 +175,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/wall-arms-up.jpg",
-   "existing": true
+   "existing": true,
+   "style": "playful",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "city",
@@ -166,7 +188,9 @@
    "difficulty": "mid",
    "framing": "full",
    "asset": "assets/poses/city-crosswalk-stride.jpg",
-   "existing": false
+   "existing": false,
+   "style": "editorial",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "garden",
@@ -177,7 +201,9 @@
    "difficulty": "beginner",
    "framing": "half",
    "asset": "assets/poses/garden-smell-flower.jpg",
-   "existing": false
+   "existing": false,
+   "style": "romantic",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "garden",
@@ -188,7 +214,9 @@
    "difficulty": "mid",
    "framing": "full",
    "asset": "assets/poses/garden-twirl.jpg",
-   "existing": false
+   "existing": false,
+   "style": "playful",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "garden",
@@ -199,7 +227,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/garden-bench-relax.jpg",
-   "existing": false
+   "existing": false,
+   "style": "family",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "garden",
@@ -210,7 +240,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/garden-path-hands-pocket.jpg",
-   "existing": false
+   "existing": false,
+   "style": "natural",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "cafe",
@@ -221,7 +253,9 @@
    "difficulty": "beginner",
    "framing": "half",
    "asset": "assets/poses/cafe-hair-tuck.jpg",
-   "existing": true
+   "existing": true,
+   "style": "romantic",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "cafe",
@@ -232,7 +266,9 @@
    "difficulty": "beginner",
    "framing": "half",
    "asset": "assets/poses/cafe-cup-window.jpg",
-   "existing": false
+   "existing": false,
+   "style": "natural",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "cafe",
@@ -243,7 +279,9 @@
    "difficulty": "beginner",
    "framing": "half",
    "asset": "assets/poses/cafe-chin-rest.jpg",
-   "existing": false
+   "existing": false,
+   "style": "natural",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "cafe",
@@ -254,7 +292,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/cafe-door-lean.jpg",
-   "existing": false
+   "existing": false,
+   "style": "editorial",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "landmark",
@@ -265,7 +305,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/landmark-back-look.jpg",
-   "existing": false
+   "existing": false,
+   "style": "friends",
+   "camera_angle": "low"
   },
   {
    "scene": "landmark",
@@ -276,7 +318,9 @@
    "difficulty": "mid",
    "framing": "full",
    "asset": "assets/poses/landmark-jump.jpg",
-   "existing": false
+   "existing": false,
+   "style": "playful",
+   "camera_angle": "low"
   },
   {
    "scene": "landmark",
@@ -287,7 +331,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/landmark-arms-cross.jpg",
-   "existing": false
+   "existing": false,
+   "style": "editorial",
+   "camera_angle": "low"
   },
   {
    "scene": "landmark",
@@ -298,7 +344,9 @@
    "difficulty": "mid",
    "framing": "full",
    "asset": "assets/poses/landmark-step-up.jpg",
-   "existing": false
+   "existing": false,
+   "style": "friends",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "indoor",
@@ -309,7 +357,9 @@
    "difficulty": "beginner",
    "framing": "half",
    "asset": "assets/poses/indoor-window-light.jpg",
-   "existing": false
+   "existing": false,
+   "style": "romantic",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "indoor",
@@ -320,7 +370,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/indoor-sofa-curl.jpg",
-   "existing": false
+   "existing": false,
+   "style": "family",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "indoor",
@@ -331,7 +383,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/indoor-stair-sit.jpg",
-   "existing": false
+   "existing": false,
+   "style": "family",
+   "camera_angle": "low"
   },
   {
    "scene": "indoor",
@@ -342,7 +396,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/indoor-doorframe.jpg",
-   "existing": false
+   "existing": false,
+   "style": "editorial",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "other",
@@ -353,7 +409,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/other-umbrella.jpg",
-   "existing": false
+   "existing": false,
+   "style": "romantic",
+   "camera_angle": "high"
   },
   {
    "scene": "other",
@@ -364,7 +422,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/other-bike-lean.jpg",
-   "existing": false
+   "existing": false,
+   "style": "natural",
+   "camera_angle": "eye_level"
   },
   {
    "scene": "other",
@@ -375,7 +435,9 @@
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/other-skateboard.jpg",
-   "existing": false
+   "existing": false,
+   "style": "playful",
+   "camera_angle": "low"
   },
   {
    "scene": "other",
@@ -386,7 +448,9 @@
    "difficulty": "mid",
    "framing": "full",
    "asset": "assets/poses/other-sunset-silhouette.jpg",
-   "existing": false
+   "existing": false,
+   "style": "editorial",
+   "camera_angle": "low"
   }
  ]
 }

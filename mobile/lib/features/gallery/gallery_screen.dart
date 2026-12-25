@@ -24,7 +24,7 @@ abstract final class GalleryKeys {
   static Key pose(String id) => Key('gallery.pose.$id');
 }
 
-/// 姿勢圖鑑：頂部篩選列（人數、場景、難度），下方依場景分組的姿勢貼紙網格。
+/// 姿勢圖鑑：頂部搜尋框與篩選列（人數、場景、難度、風格、相機角度），下方依場景分組的姿勢貼紙網格。
 ///
 /// 篩選狀態與首頁共用（[PoseFilterScope]）；篩選結果為空時顯示空狀態與「清除篩選」。
 class GalleryScreen extends StatelessWidget {
@@ -44,7 +44,10 @@ class GalleryScreen extends StatelessWidget {
         key: GalleryKeys.list,
         padding: EdgeInsets.only(bottom: bottomInset + PoseGoSpace.xl),
         children: [
-          const PoseFilterBar(keys: GalleryKeys.filterKeys),
+          const PoseFilterBar(
+            keys: GalleryKeys.filterKeys,
+            showSearchAndExtras: true,
+          ),
           const SizedBox(height: PoseGoSpace.sm),
           if (groups.isEmpty)
             Column(

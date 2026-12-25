@@ -34,7 +34,7 @@ void main() {
       );
     });
 
-    test('每個姿勢的場景、性別、難度、構圖、示範照路徑相同', () {
+    test('每個姿勢的場景、性別、難度、構圖、風格、相機角度、示範照路徑相同', () {
       for (final entry in entries) {
         final pose = PoseCatalog.byId(entry['slug'] as String)!;
         final reason = '姿勢 ${pose.slug}';
@@ -42,6 +42,8 @@ void main() {
         expect(pose.gender.code, entry['gender'], reason: reason);
         expect(pose.difficulty.slug, entry['difficulty'], reason: reason);
         expect(pose.framing.slug, entry['framing'], reason: reason);
+        expect(pose.style.slug, entry['style'], reason: reason);
+        expect(pose.cameraAngle.slug, entry['camera_angle'], reason: reason);
         expect(pose.imageAsset, entry['asset'], reason: reason);
         expect(pose.people, 1, reason: reason);
       }

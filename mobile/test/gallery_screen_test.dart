@@ -188,4 +188,122 @@ void main() {
     expect(find.text('山 · 男生 2 式＋女生 2 式'), findsOneWidget);
     expect(find.byKey(HomeKeys.pose('mountain-point-far')), findsOneWidget);
   });
+
+  group('搜尋與風格、相機角度篩選', () {
+    Future<void> search(WidgetTester tester, String text) async {
+      await tester.enterText(find.byKey(keys.search), text);
+      await tester.pumpAndSettle();
+    }
+
+    Set<String> slugsWhere(bool Function(Pose) test) =>
+        PoseCatalog.all.where(test).map((p) => p.slug).toSet();
+
+    testWidgets('圖鑑有搜尋框，以及風格、相機角度兩列 chip', (tester) async {
+      await pumpGallery(tester);
+
+      expect(find.byKey(keys.search), findsOneWidget);
+      for (final label in [
+        '全部風格',
+        '自然',
+        '浪漫',
+        '朋友',
+        '家庭',
+        '俏皮',
+        '雜誌感',
+        '不限角度',
+        '平視',
+        '低角度',
+        '高角度',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: '缺少 chip：$label');
+      }
+    });
+
+    testWidgets('搜尋即時過濾姿勢名，清除後恢復', (tester) async {
+      await pumpGallery(tester);
+      await showAll(tester);
+
+      await search(tester, '回眸');
+      final found = await collectSlugs(tester);
+      expect(found, contains('beach-look-back'));
+      expect(found, isNot(contains('cafe-cup-window')));
+      expect(found.length, lessThan(32));
+
+      await tester.tap(find.byKey(keys.searchClear));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byKey(keys.search)).controller!.text,
+        isEmpty,
+      );
+      expect(await collectSlugs(tester), hasLength(32));
+    });
+
+    testWidgets('搜尋比對說明文字，英文也能搜', (tester) async {
+      await pumpGallery(tester);
+      await showAll(tester);
+
+      await search(tester, '滑板');
+      expect(await collectSlugs(tester), contains('other-skateboard'));
+
+      await search(tester, 'SKATEBOARD');
+      expect(await collectSlugs(tester), contains('other-skateboard'));
+    });
+
+    testWidgets('搜尋沒有結果時顯示空狀態，清除篩選連搜尋文字一起清掉', (tester) async {
+      await pumpGallery(tester);
+      await search(tester, 'zzzz不存在');
+
+      expect(find.byKey(GalleryKeys.empty), findsOneWidget);
+      await tester.tap(find.byKey(GalleryKeys.clearFilters));
+      await tester.pumpAndSettle();
+      expect(find.byKey(GalleryKeys.empty), findsNothing);
+      expect(
+        tester.widget<TextField>(find.byKey(keys.search)).controller!.text,
+        isEmpty,
+      );
+      expect(poseFinder('beach-look-back'), findsOneWidget);
+    });
+
+    testWidgets('風格篩選只留該風格', (tester) async {
+      await pumpGallery(tester);
+      await showAll(tester);
+      await tapChip(tester, keys.style(PoseStyle.romantic));
+
+      expect(
+        await collectSlugs(tester),
+        slugsWhere((p) => p.style == PoseStyle.romantic),
+      );
+    });
+
+    testWidgets('相機角度篩選只留該角度', (tester) async {
+      await pumpGallery(tester);
+      await showAll(tester);
+      await tapChip(tester, keys.cameraAngle(CameraAngle.lowAngle));
+
+      expect(
+        await collectSlugs(tester),
+        slugsWhere((p) => p.cameraAngle == CameraAngle.lowAngle),
+      );
+    });
+
+    testWidgets('風格、角度、搜尋、場景、性別、難度可以組合', (tester) async {
+      await pumpGallery(tester);
+      await showAll(tester);
+      await tapChip(tester, keys.people(PeopleFilter.soloMale));
+      await tapChip(tester, keys.difficulty(PoseDifficulty.mid));
+      await tapChip(tester, keys.style(PoseStyle.editorial));
+      await tapChip(tester, keys.cameraAngle(CameraAngle.lowAngle));
+
+      expect(await collectSlugs(tester), {'other-sunset-silhouette'});
+
+      await tapChip(tester, keys.scene(PoseScene.landmark));
+      expect(find.byKey(GalleryKeys.empty), findsOneWidget);
+
+      await tapChip(tester, keys.scene(PoseScene.other));
+      await search(tester, '夕陽');
+      expect(await collectSlugs(tester), {'other-sunset-silhouette'});
+      await search(tester, '滑板');
+      expect(find.byKey(GalleryKeys.empty), findsOneWidget);
+    });
+  });
 }
