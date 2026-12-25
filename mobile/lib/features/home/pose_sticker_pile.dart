@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
-import '../../app/theme/posego_typography.dart';
-import '../../l10n/app_localizations.dart';
-import '../../shared/demo/demo_poses.dart';
-import '../../shared/widgets/sticker_card.dart';
+import '../../shared/poses/pose.dart';
+import '../../shared/poses/pose_sticker.dart';
 
 /// 一張貼紙在堆裡的擺法：旋轉角、在欄內的水平位置、往下錯開的距離。
 class _Placement {
@@ -28,9 +25,9 @@ class PoseStickerPile extends StatelessWidget {
     this.keyFor,
   });
 
-  final List<DemoPose> poses;
-  final ValueChanged<DemoPose> onTap;
-  final Key Function(DemoPose pose)? keyFor;
+  final List<Pose> poses;
+  final ValueChanged<Pose> onTap;
+  final Key Function(Pose pose)? keyFor;
 
   static const _pattern = [
     _Placement(-5, -0.85, 0),
@@ -87,70 +84,6 @@ class PoseStickerPile extends StatelessWidget {
           child: Column(children: rows),
         );
       },
-    );
-  }
-}
-
-/// 一張姿勢貼紙：白色模切邊、單一飽和填色、示範照、姿勢名與規格字。
-class PoseSticker extends StatelessWidget {
-  const PoseSticker({
-    super.key,
-    required this.pose,
-    required this.onTap,
-    this.angle = 0,
-  });
-
-  final DemoPose pose;
-  final VoidCallback onTap;
-  final double angle;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final p = context.palette;
-    final fg = pose.tone.foreground(p);
-    final title = pose.title(l10n);
-    return StickerCard.tone(
-      tone: pose.tone,
-      palette: p,
-      angle: angle,
-      edgeWidth: PoseGoSticker.edgeLarge,
-      padding: const EdgeInsets.fromLTRB(
-        PoseGoSpace.sm,
-        PoseGoSpace.sm,
-        PoseGoSpace.sm,
-        PoseGoSpace.md,
-      ),
-      onTap: onTap,
-      semanticLabel: l10n.poseStickerSemantics(
-        title,
-        pose.difficultyLabel(l10n),
-        pose.people,
-      ),
-      child: Column(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(PoseGoRadius.photo),
-            child: AspectRatio(
-              aspectRatio: 112 / 132,
-              child: Image.asset(pose.imageAsset, fit: BoxFit.cover),
-            ),
-          ),
-          const SizedBox(height: PoseGoSpace.sm),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleSmall!.copyWith(color: fg),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            pose.spec(l10n).toUpperCase(),
-            style: context.type.spec.copyWith(color: fg),
-          ),
-        ],
-      ),
     );
   }
 }

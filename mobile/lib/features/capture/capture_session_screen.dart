@@ -11,7 +11,8 @@ import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
 import '../../core/di/app_services.dart';
 import '../../l10n/app_localizations.dart';
-import '../../shared/demo/demo_poses.dart';
+import '../../shared/poses/pose_catalog.dart';
+import '../../shared/poses/pose_copy.dart';
 import '../../shared/widgets/sticker_card.dart';
 import 'capture_overlays.dart';
 
@@ -71,7 +72,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final p = context.palette;
-    final pose = DemoPoses.byId(widget.poseId);
+    final pose = PoseCatalog.byIdOrDefault(widget.poseId);
     final camera = AppServicesScope.of(context).camera;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -120,7 +121,9 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _TopBar(
-                        poseLabel: l10n.capturePoseTripodMode(pose.title(l10n)),
+                        poseLabel: l10n.capturePoseTripodMode(
+                          PoseCopy.of(l10n, pose.slug).name,
+                        ),
                         onClose: _close,
                       ),
                       const SizedBox(height: PoseGoSpace.md),
