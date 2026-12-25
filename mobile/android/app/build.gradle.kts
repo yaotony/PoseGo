@@ -20,7 +20,9 @@ android {
         applicationId = "com.jbjob.posego"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // mediapipe_vision（MediaPipe Tasks）要求 Android 9（API 28）以上；
+        // 低於 28 的裝置無法安裝，見 docs/BUILD_MATRIX.md。
+        minSdk = 28
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)

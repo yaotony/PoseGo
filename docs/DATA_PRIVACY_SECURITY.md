@@ -22,15 +22,45 @@
 
 ```
 相機感光元件 ──> camera 套件（原生 CameraX／AVFoundation）──> 預覽 texture ──> 拍攝畫面
-                                                      └─> takePicture ──> App 暫存目錄的 JPEG
+                                                      ├─> takePicture ──> App 暫存目錄的 JPEG
+                                                      └─> image stream（記憶體）──> 裝置上的 MediaPipe ──> 骨架關鍵點 ──> 拍攝畫面疊圖
 ```
 
 1. **權限**：進入腳架拍攝畫面時只「查詢」權限（不跳系統對話框）。未詢問或拒絕時先顯示 App 內說明頁，使用者按下「允許相機」才呼叫系統請求；永久拒絕或受限制時只提供「前往設定」。`PluginCameraService.initialize` 在權限未允許時直接拒絕開相機。
-2. **預覽影格**：只在記憶體裡交給原生預覽 texture 顯示，不寫檔、不經過 Dart 端的影像串流、不送出裝置。目前沒有開啟 `startImageStream`；之後接裝置端姿勢辨識（`PoseEstimator`）時，影格同樣只在裝置上處理。
+2. **預覽影格**：只在記憶體裡交給原生預覽 texture 顯示，不寫檔、不送出裝置。即時姿勢教練開啟時（issue #31），`PluginCameraService` 以 `startImageStream` 把影格交給 `MediaPipePoseEstimator`：Android 在 Dart 記憶體中降取樣並轉成 RGBA、iOS 直接複製 BGRA，交給裝置上的 MediaPipe 後即丟棄，不寫檔、不上傳。輸出只有 33 個關鍵點座標與可信度，只用來畫骨架，不記錄、不上傳。
 3. **不錄音**：`CameraController` 以 `enableAudio: false` 建立。Android manifest 移除 camera 套件合併進來的 `RECORD_AUDIO` 與 `WRITE_EXTERNAL_STORAGE`，只保留 `CAMERA`。
 4. **照片**：按下快門後由 camera 套件寫到 App 自己的暫存目錄（Android 為 App cache、iOS 為 `NSTemporaryDirectory()`），其他 App 讀不到，系統可能在空間不足時清除。這個版本還沒有存進系統相簿，也沒有任何上傳；上傳只會在使用者主動選擇雲端功能時發生（見上方 Default behavior 第 3 點）。iOS `Info.plist` 已備好 `NSPhotoLibraryAddUsageDescription`（只新增、不讀取），供之後「存到照片」使用。
 5. **生命週期**：App 進背景（`inactive`／`hidden`／`paused`）或離開拍攝畫面時釋放相機，回前景再重新查詢權限並開啟；開關相機依呼叫順序排隊，不會在背景留下開著的相機。系統的相機使用指示燈是最後一道防線。
-6. **網路**：相機相關程式碼沒有任何網路呼叫；release 版 Android 合併後的 manifest 仍沒有 `INTERNET` 權限（camera 套件依賴的 androidx.media3 會帶入 `ACCESS_NETWORK_STATE`，只能查詢網路狀態，不能連網）。
+6. **網路**：相機相關程式碼沒有任何網路呼叫；release 版 Android 合併後的 manifest 仍沒有 `INTERNET` 權限（camera 套件依賴的 androidx.media3 會帶入 `ACCESS_NETWORK_STATE`，只能查詢網路狀態，不能連網；2026-12-25 以 `aapt2 dump permissions` 確認 issue #31 的 release APK 仍是如此）。MediaPipe 的使用量 metrics 見下一節。
+
+## MediaPipe 使用量 metrics（issue #31）
+
+即時姿勢教練使用 Google 官方 `mediapipe_vision` 0.7.0（MediaPipe 原生庫 1.4.0）。依套件隨附 `NOTICE` 開頭的
+「MediaPipe Tasks Privacy Notice」（Last modified: June 5, 2026）與套件文件
+[privacy_and_licenses.md](https://github.com/google/flutter-mediapipe/blob/main/doc/privacy_and_licenses.md)（查閱日期 2026-12-25）：
+
+| 項目 | 內容 |
+|---|---|
+| 會送出什麼 | 使用量與效能 metrics：task 種類、執行模式、處理延遲、輸入數量；附 App ID 與版本、OS／Dart／Flutter 版本（舊版 runtime 在 iPhone 上的 User-Agent 另含裝置型號）。**不含影像或關鍵點** |
+| 送到哪裡 | Google（`https://play.googleapis.com/log`），用途依 Google 隱私權政策 |
+| 什麼時候 | 套件文件觀察到的行為是每次 MediaPipe task 關閉時送一次 |
+| 能否由套件關閉 | 不能。`NOTICE` 要求開發者依法取得使用者的告知同意；App Store 的 App Privacy 也要申報 |
+| Android 目前狀態 | release 版沒有 `INTERNET` 權限，metrics 送不出去；之後加入 `INTERNET`（例如接 API）就會送出 |
+| iOS 目前狀態 | 不需要任何權限即可送出 |
+
+**告知**：App「我的 → AI 與授權說明」說明上述 metrics 與關閉方式，並可開啟完整授權頁（含 `NOTICE` 全文）。
+
+**關閉方式**：
+
+1. **App 內**：「我的 → 即時姿勢教練」關閉後，拍攝畫面不再建立 MediaPipe task、不再送任何畫面給 MediaPipe，
+   因此不會再產生新的 metrics；拍照、計時器、快門照常可用。若本次執行期間已建立過 task，關閉後該 task 不再處理畫面。
+   **限制**：這個設定目前只存在記憶體，App 重開會回到「開啟」，持久化與首次使用前的同意流程待 owner 決定（見下方）。
+2. **網路層**（企業或測試環境）：在網路層拒絕連到 `play.googleapis.com/log`；推論不受影響。要「拒絕連線」而不是丟封包，
+   否則 task 關閉時會等到逾時（iOS 約 4 秒）。
+
+**待 owner 決定**（AI_SPIKE_REPORT §4.4 第 1 點）：預設開啟還是首次使用前先取得同意；同意紀錄是否納入下方 Consent events；
+隱私權政策與 App Privacy 申報內容。iOS 上架前另需在 `ios/Runner/PrivacyInfo.xcprivacy` 宣告 MediaPipe 使用的
+required-reason API（FileTimestamp `C617.1`、UserDefaults `CA92.1`，見套件文件），本 issue 尚未加入。
 
 ## Required controls
 - TLS in transit; encryption at rest.
@@ -46,7 +76,8 @@
 Record the purpose, policy version, timestamp, user, and withdrawal where applicable. Consent must be granular for:
 - optional cloud photo critique,
 - optional cloud scene analysis,
-- optional product-improvement data contribution (off by default).
+- optional product-improvement data contribution (off by default),
+- on-device live pose coach, if the owner decides that MediaPipe usage metrics require prior consent (see above).
 
 ## Incident response
 Define breach triage, containment, notification decision process, credential rotation and evidence preservation before public launch.
