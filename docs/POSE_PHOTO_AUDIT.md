@@ -12,7 +12,7 @@
 
 第一輪結果：169 張，通過 153，不通過 16。不通過的圖以更新後的提示詞（`assets/poses/tool/gen_missing_photos.py --redo`）重產，最多三輪，最終 16 張全部通過（見文末）。舊圖留在 `assets/poses/_replaced/`（不入版控）。
 
-注意：2026-12-25 另一批補齊的 151 張缺圖（commit 5900c17）是用舊提示詞產的，尚未依指南審核，另開 issue 處理。
+另一批補齊的 151 張缺圖（commit 5900c17，舊提示詞）在第二批審核（#73，見文末）。
 
 ## 不通過
 
@@ -238,3 +238,216 @@
 | beach-coconut-sip | 通過 | 半身、人在右三分之一，海平線在胸口以下，下緣切在大腿上段 |
 | beach-towel-cross-legs | 通過 | 全身盤坐、腳靠近下緣，海平線落在肩線（邊緣案例，未切臉與脖子） |
 | garden-flower-crown | 通過 | 半身、雙臂與手肘完整在畫面內，下緣切在腰以下 |
+
+# 第二批：151 張舊提示詞補圖（#73）
+
+日期：2026-12-26。依 #66 的構圖指南逐張檢查 `assets/poses/*.png`，由 AI 看圖判定，檢查項：
+
+1. 景別
+2. 切關節
+3. 腳下留白
+4. 水平線
+5. 頭頂長東西
+6. 姿勢不符
+7. 畫面瑕疵
+
+結果：151 張，通過 140，不通過 11。不通過的圖以更新後的提示詞（`assets/poses/tool/gen_missing_photos.py --redo`）重產，三輪後 10 張通過、1 張保留（見下）。舊圖留在 `assets/poses/_replaced/`（不入版控）。
+
+注意：2026-12-25 另一批補齊的 151 張缺圖（commit 5900c17）是用舊提示詞產的，尚未依指南審核，另開 issue 處理。
+
+## 不通過
+
+| slug | 姿勢 | 景別 | 問題 |
+|---|---|---|---|
+| cafe-balcony-rail | 露台扶欄 | full | 5：電線桿從頭部正後方直立穿出頭頂 |
+| cafe-laptop-arms | 筆電沉思 | full | 5：頭頂正上方窗外有細長電線桿／路燈桿直立穿出 |
+| cafe-sketchbook | 窗邊素描 | full | 1：右腳鞋子被下緣切掉；2：腳部貼邊被裁切 |
+| cafe-window-bar | 窗邊吧台 | full | 5：頭部左側窗外路燈桿貼著頭頂直立向上穿出 |
+| cafe-window-silhouette | 窗前剪影 | half | 6：姿勢要求逆光柔和剪影，實際為順光、可清楚見臉部細節，且非背對窗戶 |
+| landmark-scarf-side | 圍巾側臉 | half | 4：遠岸地平線/天際線約在下巴與頸部高度橫過臉側與圍巾，貼著下巴 |
+| other-haystack | 稻草堆旁 | full | 1：全身照右腳靴子被畫面右緣切掉，雙腳不完整 |
+| other-kite | 拉線放風箏 | full | 4：遠方地平線／丘陵線落在人物下巴與脖子高度，貼著下巴 |
+| other-maple-lean | 楓樹倚靠 | full | 5：粗樹幹緊貼在頭部正後方、穿出頭頂 |
+| other-snow-footprints | 雪地腳印 | full | 4：雪地地平線與樹線正好切過臉部下緣/下巴與頸部；3：腳底到下緣約佔畫面高度19%，接近上限但尚可（僅供參考） |
+| other-train-window | 車窗望外 | full | 6：描述為頭輕靠車窗，畫面中頭部直立、未靠窗，離窗約一個頭寬 |
+
+## 通過
+
+| slug | 姿勢 | 景別 | 畫面 |
+|---|---|---|---|
+| cafe-barista-watch | 吧台看沖煮 | half | 半身坐吧台雙手托腮看手沖，右側有咖啡師的手 |
+| cafe-beans-smell | 捧咖啡豆 | half | 男子閉眼雙手捧咖啡豆袋聞香，背景咖啡機，腰上入鏡 |
+| cafe-bench-outside | 店外長凳 | full | 男子坐木長凳雙手握外帶杯，全身入鏡，腳下留白適中 |
+| cafe-bike-stop | 停車買咖啡 | full | 扶腳踏車拿外帶杯的男生，全身入鏡 |
+| cafe-books-hug | 抱書站立 | full | 書牆前雙手抱書、微笑，全身含雙腳入鏡 |
+| cafe-booth-phone | 滑手機等餐 | full | 男子坐沙發翹腳滑手機，全身含雙腳入鏡 |
+| cafe-cake-bite | 甜點一口 | half | 咖啡廳女子叉蛋糕微笑看鏡頭 |
+| cafe-chalkboard | 看黑板菜單 | full | 男子托下巴看黑板菜單，全身入鏡 |
+| cafe-counter-lean | 吧台倚靠 | full | 全身側靠吧台拿杯子看鏡頭 |
+| cafe-croissant-peace | 可頌比耶 | half | 女子持可頌貼臉、另一手比V，條紋針織，胸部以上入鏡 |
+| cafe-cup-toast | 舉杯敬鏡頭 | half | 男子坐桌前舉杯微笑，半身含桌面 |
+| cafe-door-push | 推門而入 | full | 推玻璃門回頭微笑的女生，全身入鏡 |
+| cafe-doorstep-sit | 門階小坐 | full | 坐咖啡廳門口階梯，手拿杯，全身入鏡 |
+| cafe-espresso-stand | 站飲濃縮 | half | 西裝男站吧台端濃縮咖啡，大腿以上半身，側臉看窗外 |
+| cafe-headphones | 窗邊戴耳機 | full | 窗邊男子扶耳機閉眼，全身入鏡 |
+| cafe-journal-write | 手帳書寫 | full | 女子坐窗邊低頭寫手帳，鞋尖貼近下緣但完整 |
+| cafe-laptop-think | 筆電工作 | full | 女子坐木桌前用筆電，抬頭望窗外，全身含雙腳入鏡 |
+| cafe-latte-shot | 俯拍拉花 | half | 女子手持手機俯拍拿鐵，桌上有甜點，半身 |
+| cafe-menu-peek | 翻看菜單 | half | 女生雙手拿菜單舉到下巴，半身 |
+| cafe-paper-rattan | 藤椅看報 | full | 藤椅翹腳，報紙放低，手拿咖啡，全身入鏡 |
+| cafe-plant-wall | 綠植角落 | full | 女子站植物牆前雙手背後，全身含涼鞋，腳下留白小 |
+| cafe-pour-over | 手沖示範 | half | 吧台後男子低頭手沖，腰部以上 |
+| cafe-sofa-corner | 角落沙發 | full | 全身盤腿坐沙發捧杯吹咖啡 |
+| cafe-stairs-turn | 店內樓梯 | full | 女子站木樓梯扶扶手，轉身微笑看鏡頭，全身入鏡 |
+| cafe-stool-elbows | 高腳椅轉身 | full | 男子坐高腳椅手肘靠吧台，腳踩橫桿，全身入鏡 |
+| cafe-stool-sit | 高腳椅坐 | full | 坐吧台高腳椅捧杯的女生，雙腳完整 |
+| cafe-takeaway-sip | 外帶出門 | full | 走出門口喝外帶杯，全身入鏡 |
+| cafe-terrace-seat | 露天座位 | full | 女子坐露天座翹腳拿咖啡，全身含短靴 |
+| cafe-tray-carry | 端盤找座位 | full | 男子端托盤走向鏡頭微笑，全身入鏡 |
+| cafe-walk-past | 拿杯走過 | full | 男子拿外帶杯走過店面，全身入鏡 |
+| cafe-window-outside | 窗外望入 | full | 女子站窗外手扶玻璃望店內，駝色大衣，全身入鏡 |
+| garden-coin-toss | 噴泉丟硬幣 | half | 噴泉前越肩丟硬幣的男生，半身至腰 |
+| garden-ivy-wall | 藤牆側站 | full | 側靠長春藤磚牆、雙手插口袋，全身入鏡 |
+| garden-lawn-leap | 草地騰空 | full | 男子草坪跨步跳起大笑，全身雙腳在內 |
+| garden-phone-macro | 近拍花朵 | half | 花園男子彎腰用手機拍花，半身 |
+| garden-picnic-recline | 野餐側躺 | full | 男子側躺野餐布拿葡萄看鏡頭 |
+| garden-sunflower-tall | 向日葵比高 | full | 全身站向日葵旁仰望一手扶莖一手扠腰 |
+| garden-walk-toward | 迎面走來 | full | 男子走在花叢小徑整理袖口，看側邊，全身入鏡 |
+| indoor-armchair | 單人椅翹腳 | half | 男子坐皮椅一手托腮一手放扶手，翹腳看鏡頭 |
+| indoor-banister-lean | 樓梯扶手 | full | 樓梯底倚扶手的女生，全身 |
+| indoor-bed-edge | 床邊捧杯 | full | 坐床邊雙手握馬克杯望窗外，全身含赤腳入鏡 |
+| indoor-bed-read | 床上閱讀 | full | 女子盤坐床上看書拿馬克杯，全身含雙腳 |
+| indoor-blanket-wrap | 毯子裹身 | half | 沙發上女子裹針織毯微笑 |
+| indoor-bookcase | 書櫃前翻書 | full | 戴眼鏡男子倚書櫃翻書 |
+| indoor-chair-backward | 反坐椅子 | full | 全身反坐木椅下巴靠手臂看鏡頭 |
+| indoor-counter-lean | 流理台倚靠 | full | 男子倚流理台雙手撐檯面、腳交叉微笑，全身入鏡 |
+| indoor-cufflink | 鏡前扣袖扣 | half | 男子站衣櫃前低頭扣袖扣，半身 |
+| indoor-curtain-open | 拉開窗簾 | full | 雙手拉開白窗簾的女生，全身赤腳 |
+| indoor-desk-lamp | 書桌寫字 | half | 書桌前一手持筆一手托腮看檯燈，腰部以上入鏡 |
+| indoor-desk-stretch | 書桌伸懶腰 | full | 男子坐辦公椅後仰伸懶腰，全身含拖鞋，桌上有筆電檯燈耳機 |
+| indoor-dumbbell | 客廳舉啞鈴 | full | 客廳男子單手啞鈴彎舉另手扠腰，全身 |
+| indoor-entry-door | 玄關出門 | full | 男子在玄關拿鑰匙拉門把回頭看鏡頭 |
+| indoor-floor-bedside | 地板倚床 | full | 全身坐地板背靠床邊捧杯望窗外 |
+| indoor-floor-book | 躺地讀書 | full | 男子仰躺地毯舉書閱讀、雙腿屈起，全身入鏡 |
+| indoor-flower-vase | 桌前插花 | half | 女子站桌前插花入瓶，半身 |
+| indoor-french-press | 濾壓煮咖啡 | half | 廚房壓法式濾壓壺的男生，半身 |
+| indoor-game-pad | 沙發前打電動 | full | 盤腿坐地握遊戲手把，全身入鏡 |
+| indoor-hallway-walk | 走廊走來 | full | 長洋裝女子從明亮走廊走來拎小提包，全身 |
+| indoor-kitchen-whisk | 廚房料理 | full | 廚房女子攪拌麵糊回頭笑，全身 |
+| indoor-living-dance | 客廳跳舞 | full | 女子戴耳機客廳跳舞閉眼笑 |
+| indoor-mirror-collar | 鏡前整裝 | full | 全身站鏡前整理衣領，鏡中有倒影 |
+| indoor-morning-twist | 晨起伸展 | full | 男子床邊雙臂展開閉眼深呼吸，全身入鏡，扭轉不明顯 |
+| indoor-pan-flip | 爐前甩鍋 | full | 男子在廚房持鍋鏟與平底鍋微笑，全身入鏡 |
+| indoor-plant-mist | 照顧盆栽 | full | 蹲著噴水澆盆栽的女生，全身 |
+| indoor-records-box | 翻看唱片 | full | 坐木地板翻黑膠箱、拿唱片看鏡頭，全身入鏡 |
+| indoor-repot | 盆栽換盆 | full | 男子蹲在報紙上換盆，雙腳在內抬頭看鏡頭 |
+| indoor-shelf-reach | 書架取書 | full | 女子踮腳從書架取書，全身 |
+| indoor-sofa-sprawl | 沙發攤坐 | full | 男子攤坐沙發雙腳放腳凳看鏡頭笑 |
+| indoor-tea-table | 矮桌倒茶 | half | 半身跪坐矮桌前倒茶 |
+| indoor-tie-mirror | 鏡前打領帶 | half | 男子對鏡打領帶看鏡頭，白襯衫，腰帶處入鏡 |
+| indoor-vinyl | 放黑膠唱片 | half | 女子雙手放黑膠唱片上唱盤，微笑，半身 |
+| indoor-window-mug | 窗邊咖啡 | half | 窗邊拿馬克杯望窗外的男生，半身至大腿 |
+| indoor-window-seat | 窗台小坐 | full | 側坐窗台軟墊，書放膝上看窗外，全身入鏡 |
+| indoor-yoga-lunge | 瑜伽伸展 | full | 女子瑜伽墊側弓步，一手上伸，全身雙腳入鏡 |
+| landmark-arch-exit | 穿過拱門 | full | 拱門下風衣男子整理衣襟，全身 |
+| landmark-arch-frame | 門洞框景 | full | 女子站拱門中央雙手扶門框 |
+| landmark-backpack-pass | 背包行走 | full | 全身背後背包走過城堡前，側臉看遠方 |
+| landmark-bike-wave | 單車經過 | full | 男子騎單車揮手，背景艾菲爾鐵塔，全身入鏡 |
+| landmark-bridge-walk | 橋上漫步 | full | 男子長大衣圍巾走在橋上，雙手插口袋，全身入鏡 |
+| landmark-camera-strap | 相機掛胸 | half | 胸前掛相機、背後鐵塔的男生，半身 |
+| landmark-coffee-sip | 地標喝咖啡 | half | 半身喝外帶咖啡，背景艾菲爾鐵塔，下緣約在腰臀間 |
+| landmark-column-lean | 石柱倚靠 | full | 女子倚古蹟石柱抬頭看建築，全身含涼鞋 |
+| landmark-guidebook | 讀旅遊書 | half | 男子拿旅遊書推眼鏡望向競技場，半身 |
+| landmark-hat-wave | 揮帽合影 | full | 女子舉帽揮舞另手扠腰，背景鐵塔 |
+| landmark-leap-split | 地標跨跳 | full | 全身跳躍跨步，艾菲爾鐵塔在後，腳下留白約21% |
+| landmark-look-up | 仰望建築 | full | 女子站鐵塔前仰頭驚嘆，雙手背後，全身入鏡 |
+| landmark-low-wall | 矮牆小坐 | full | 女子坐石牆上雙腳交叉，側臉微笑，全身入鏡 |
+| landmark-map-find | 拿地圖找路 | full | 廣場拿地圖抬頭看鐵塔的女生，全身 |
+| landmark-map-open | 攤開地圖 | half | 半身戴棒球帽攤開地圖，轉頭看鐵塔，下緣約在腰部 |
+| landmark-night-lights | 夜景剪影 | full | 夜晚男子站鐵塔前插口袋抬頭，全身含靴 |
+| landmark-peace-sign | 比耶合照 | half | 紅毛衣女子雙手比V，鐵塔在後，半身 |
+| landmark-pigeons | 廣場餵鴿 | full | 戴貝雷帽女子蹲著撒飼料給鴿子 |
+| landmark-pillar-stand | 柱前站姿 | full | 全身靠石柱雙手插袋望遠方（背後另有一根石柱貼近頭部但屬場景） |
+| landmark-plaza-bench | 廣場長椅 | full | 女子坐廣場長椅捧相機望向地標，全身入鏡 |
+| landmark-plaza-cross-legs | 廣場席地坐 | full | 男子盤腿坐廣場，旁有相機，全身入鏡 |
+| landmark-point-top | 指向塔頂 | full | 鐵塔下指向塔頂的男生，全身 |
+| landmark-postcard | 寫明信片 | half | 露天座寫明信片、筆停嘴邊看鏡頭，背景鐵塔 |
+| landmark-river-rail | 河岸扶欄 | full | 碎花洋裝草帽女子倚河岸欄杆回頭笑，全身，遠景有鐵塔 |
+| landmark-statue-mimic | 模仿雕像 | full | 男子在雕像旁模仿舉手扠腰 |
+| landmark-steps-run | 階梯小跑 | full | 全身提裙上階梯回頭笑 |
+| landmark-steps-sit | 廣場階梯坐 | full | 女子坐大階梯雙手撐後、腿交疊看鏡頭，全身入鏡 |
+| landmark-steps-think | 階梯沉思 | half | 男子坐階梯雙手托下巴望向遠方，半身 |
+| landmark-suitcase-sit | 坐行李箱 | full | 坐行李箱上微笑的男生，全身 |
+| landmark-suitcase-walk | 走向地標 | full | 背對相機拉行李箱朝鐵塔走、撩頭髮，全身入鏡 |
+| landmark-tickets | 秀出門票 | half | 黃上衣女子舉兩張門票眨眼，腰上半身，背景博物館 |
+| landmark-tower-palm | 掌心托塔 | full | 洋裝女子對鐵塔伸掌錯位，全身 |
+| landmark-tower-push | 推倒高塔 | full | 男子做推比薩斜塔的錯位動作 |
+| landmark-wall-steps | 城牆歇坐 | full | 全身坐城牆石階雙腿交疊雙手撐地 |
+| landmark-wish-fountain | 許願池祈願 | half | 女子背對許願池閉眼合十，胸部以上入鏡 |
+| other-autumn-bench | 落葉長椅 | full | 女子坐落葉長椅雙手捧熱飲，全身入鏡 |
+| other-basketball | 球場運球 | full | 球場運球的男生，全身 |
+| other-bike-fix | 蹲修單車 | full | 蹲在腳踏車旁調鏈條、抬頭笑，全身入鏡 |
+| other-bubbles | 公園吹泡泡 | half | 黃針織衫女子吹泡泡，腰上半身，公園背景 |
+| other-camera-aim | 街拍舉相機 | half | 條紋T男子舉相機對鏡頭，半身 |
+| other-ferris-balloon | 摩天輪氣球 | full | 女子拿氣球回頭微笑，背景摩天輪 |
+| other-film-camera | 底片相機 | full | 全身老街舉底片相機對鏡頭 |
+| other-fishing | 河邊釣魚 | full | 男子坐折疊椅握釣竿看浮標，全身入鏡 |
+| other-frisbee | 跳接飛盤 | full | 男子在草地跳起伸手接飛盤，全身入鏡 |
+| other-ice-cream | 吃冰淇淋 | half | 半身咬甜筒看鏡頭，背景藍天與木棧道 |
+| other-lantern-alley | 燈籠巷回眸 | full | 燈籠老街旗袍女子扶燈籠穗回眸，全身 |
+| other-lantern-gaze | 燈籠仰望 | half | 男子半身仰頭看紅燈籠，下緣約在腰胯但被外套遮住 |
+| other-leaves-kick | 踢起落葉 | full | 全身落葉步道踢葉子低頭看 |
+| other-leaves-toss | 拋撒落葉 | half | 女子楓樹下雙手拋落葉仰頭笑，腰上入鏡 |
+| other-motorbike | 機車倚坐 | full | 倚復古機車雙手抱胸的男生，全身 |
+| other-night-market | 夜市小吃 | half | 半身咬烤串微笑看鏡頭，背景燈籠攤位 |
+| other-night-market-tea | 夜市逛街 | full | 男子夜市拿珍奶插口袋走路，全身 |
+| other-platform-suitcase | 月台等車 | full | 月台女子提皮箱側臉望遠，全身 |
+| other-puddle-boots | 雨鞋踩水 | full | 女子撐透明傘踩水窪笑 |
+| other-rain-hood | 雨中帽兜 | half | 半身雨中拉帽兜抬頭看天 |
+| other-rice-field | 稻田小路 | full | 女子走稻田小路手撫稻穗，草帽白洋裝，全身入鏡 |
+| other-riverbank-basket | 河堤草坡 | full | 女子坐河堤草坡抱野餐籃撥頭髮望向河面，全身入鏡 |
+| other-riverside-icecream | 河堤散步 | full | 河堤赤腳走路拿冰淇淋與鞋的女生，全身 |
+| other-skate-push | 滑板滑行 | full | 單腳踩滑板、另一腳後蹬，全身入鏡 |
+| other-snow-catch | 雪中接雪 | half | 毛帽羽絨衣女子閉眼接雪，半身 |
+| other-snowball | 雪地丟雪球 | full | 男子在雪地做丟雪球動作 |
+| other-snowman-scarf | 替雪人圍巾 | full | 全身蹲在雪人旁圍圍巾回頭笑 |
+| other-sparkler | 仙女棒畫圈 | half | 女子夜晚手持仙女棒畫圈微笑，腰上入鏡 |
+| other-station-sign | 車站站牌 | full | 男子站站牌旁一手搭牌一手拎背包，全身入鏡 |
+| other-temple-steps | 廟埕石階 | full | 坐廟前石階雙手交握的男生，全身 |
+| other-tree-tunnel | 樹洞背影 | full | 白長裙女子背對走在樹隧道，全身含鞋 |
+
+## 第一輪重產後複審
+
+依指南提示詞重產 11 張後再審一次：11 張，通過 8，不通過 3。
+
+| slug | 結果 | 問題／畫面 |
+|---|---|---|
+| cafe-balcony-rail | 通過 | 男子站在露台欄杆內側，前臂靠欄杆手持杯子望向街景，全身含雙腳入鏡 |
+| cafe-laptop-arms | 通過 | 戴眼鏡男子坐木桌前雙手抱胸看筆電，桌上有咖啡，全身入鏡 |
+| cafe-sketchbook | 通過 | 格紋襯衫男子坐窗邊持鉛筆在素描本上，抬眼望窗外，桌上有咖啡，全身入鏡 |
+| cafe-window-bar | 通過 | 女子側背坐吧台高腳椅，一手撐下巴一手搭杯，穿米色外套，全身入鏡 |
+| cafe-window-silhouette | 不通過 | 下緣剛好切在毛衣下擺／胯部附近；畫面為正常受光而非逆光柔和剪影，與 pose 描述不符 |
+| landmark-scarf-side | 通過 | 穿駝色大衣女子雙手攏圍巾側臉望向富士山，半身；湖面地平線落在領口下方，略近但未穿過脖子 |
+| other-haystack | 不通過 | 遠方田野地平線／樹線落在下巴到脖子高度，貼著下巴 |
+| other-kite | 通過 | 運動外套女子一手高舉拉風箏線仰頭看，另一手握線軸，全身入鏡 |
+| other-maple-lean | 通過 | 黑色高領男子倚紅葉楓樹，雙手插袋一腳踩樹幹抬頭看紅葉，全身入鏡 |
+| other-snow-footprints | 不通過 | 遠處山丘稜線從臉部／下巴高度穿過頭後方 |
+| other-train-window | 通過 | 女子坐火車窗邊座位，雙手放膝上包包望向海景，全身入鏡；頭未明顯靠窗但可接受 |
+
+## 第二輪重產後複審
+
+把相機高度與地平線規則擴到山、地標、其他場景後重產仍不通過的 3 張（主審看圖判定）：3 張，通過 2，不通過 1。
+
+| slug | 結果 | 問題／畫面 |
+|---|---|---|
+| cafe-window-silhouette | 不通過 | 6：正常受光的側臉，不是背對窗戶的逆光剪影 |
+| other-haystack | 通過 | 全身坐姿、腳靠近下緣，田野地平線在胸口高度 |
+| other-snow-footprints | 通過 | 全身回眸、腳靠近下緣，雪地地平線在腰部高度 |
+
+## 第三輪重產後複審
+
+再重產 1 張（主審看圖判定）：1 張，通過 0，不通過 1。
+
+| slug | 結果 | 問題／畫面 |
+|---|---|---|
+| cafe-window-silhouette | 不通過 | 6：三輪都產出順光側臉，Gemini 做不出「背對窗戶逆光剪影」；構圖本身（半身、下緣在大腿、窗框在身側）符合指南，先保留，建議改 catalog 的姿勢描述為「側身站在窗邊，窗外光打在臉側」 |
