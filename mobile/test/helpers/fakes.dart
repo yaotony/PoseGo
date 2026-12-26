@@ -1,5 +1,6 @@
 import 'package:posego/core/accessibility/accessibility_settings.dart';
 import 'package:posego/core/api/pose_api_client.dart';
+import 'package:posego/core/auth/auth_session.dart';
 import 'package:posego/core/camera/camera_lens.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/camera/camera_service.dart';
@@ -8,6 +9,7 @@ import 'package:posego/core/capture/gallery_access.dart';
 import 'package:posego/core/capture/photo_store.dart';
 import 'package:posego/core/di/app_services.dart';
 import 'package:posego/core/pose/pose_estimator.dart';
+import 'package:posego/core/sync/capture_session_recorder.dart';
 
 /// 記錄呼叫次數的假權限 gateway。
 class FakeCameraPermissionGateway implements CameraPermissionGateway {
@@ -50,6 +52,8 @@ AppServices fakeServices({
   GalleryAccess? galleryAccess,
   PoseCollectionStore? poseCollection,
   AccessibilitySettings? accessibility,
+  AuthSession? auth,
+  CaptureSessionRecorder? captureSessions,
   PoseApiClient? poseApi,
 }) => AppServices(
   camera: camera ?? StubCameraService(),
@@ -59,6 +63,8 @@ AppServices fakeServices({
   galleryAccess: galleryAccess,
   poseCollection: poseCollection ?? InMemoryPoseCollectionStore(),
   accessibility: accessibility,
+  auth: auth,
+  captureSessions: captureSessions,
   poseApi: poseApi,
 );
 
