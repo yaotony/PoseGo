@@ -13,6 +13,7 @@ os.environ.setdefault("OIDC_JWKS_URL", "https://issuer.test.invalid/jwks.json")
 import json  # noqa: E402
 import threading  # noqa: E402
 import uuid  # noqa: E402
+from collections import Counter  # noqa: E402
 from collections.abc import Callable, Iterator  # noqa: E402
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
 from pathlib import Path  # noqa: E402
@@ -29,8 +30,10 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from app.auth import (  # noqa: E402
     CurrentUser,
+    MultiIssuerVerifier,
     TokenClaims,
     TokenVerifier,
+    build_token_verifier,
     get_owned_or_404,
     get_token_claims,
     get_token_verifier,
@@ -44,6 +47,7 @@ from app.db.session import get_db_session  # noqa: E402
 from app.logging_config import APP_LOGGER, JsonFormatter  # noqa: E402
 from app.main import app as real_app  # noqa: E402
 from app.rate_limit import RateLimiter, get_rate_limiter, sensitive  # noqa: E402
+from app.settings import Settings  # noqa: E402
 from scripts.dev_auth import generate_rsa_key, mint_token, public_jwk  # noqa: E402
 
 TEST_ISSUER = os.environ["OIDC_ISSUER"]
@@ -173,6 +177,90 @@ def jwks_file_url(signing_key: rsa.RSAPrivateKey, tmp_path: Path) -> str:
     path = tmp_path / "jwks.json"
     path.write_bytes(_jwks_document(signing_key))
     return path.as_uri()
+
+
+class JwksServer:
+    """127.0.0.1 隨機埠上的多路徑 JWKS 服務（每個提供者一個 path），並記錄每個 path 被抓幾次。"""
+
+    def __init__(self) -> None:
+        self._documents: dict[str, bytes] = {}
+        self._lock = threading.Lock()
+        self.hits: Counter[str] = Counter()
+        server = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                with server._lock:
+                    server.hits[self.path] += 1
+                    body = server._documents.get(self.path)
+                if body is None:
+                    self.send_error(404)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_: Any) -> None:
+                return None
+
+        self._httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._thread = threading.Thread(target=self._httpd.serve_forever, daemon=True)
+
+    def url(self, path: str) -> str:
+        return f"http://127.0.0.1:{self._httpd.server_address[1]}{path}"
+
+    def set_keys(self, path: str, keys: list[tuple[rsa.RSAPrivateKey, str]]) -> None:
+        document = {"keys": [public_jwk(key, kid) for key, kid in keys]}
+        with self._lock:
+            self._documents[path] = json.dumps(document).encode()
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._httpd.shutdown()
+        self._httpd.server_close()
+
+
+@pytest.fixture
+def jwks_server() -> Iterator[JwksServer]:
+    server = JwksServer()
+    server.start()
+    try:
+        yield server
+    finally:
+        server.stop()
+
+
+def make_multi_verifier(
+    *,
+    issuer: str,
+    audience: str,
+    jwks_url: str,
+    apple_audience: str | None = None,
+    apple_issuer: str | None = None,
+    apple_jwks_url: str | None = None,
+    refresh_cooldown_seconds: int = 60,
+) -> MultiIssuerVerifier:
+    """以真正的 Settings 與 build_token_verifier 組出多 issuer verifier（不讀 .env）。"""
+    values: dict[str, Any] = {
+        "database_url": "postgresql+psycopg://u:p@db.invalid/x",
+        "redis_url": "redis://cache.invalid:6379/0",
+        "oidc_issuer": issuer,
+        "oidc_audience": audience,
+        "oidc_jwks_url": jwks_url,
+        "oidc_apple_audience": apple_audience,
+        "oidc_jwks_refresh_cooldown_seconds": refresh_cooldown_seconds,
+        "oidc_leeway_seconds": 0,
+        "_env_file": None,
+    }
+    if apple_issuer is not None:
+        values["oidc_apple_issuer"] = apple_issuer
+    if apple_jwks_url is not None:
+        values["oidc_apple_jwks_url"] = apple_jwks_url
+    return build_token_verifier(Settings(**values))
 
 
 def make_verifier(jwks_url: str) -> TokenVerifier:

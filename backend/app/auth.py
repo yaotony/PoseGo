@@ -3,21 +3,29 @@
 - 預設拒絕：`require_authentication` 掛在 app 層級（`create_app` 的 `dependencies`），
   所有路由都要帶有效的 Bearer token；只有以 `@public` 標記的端點例外
   （目前只有 /health、/ready、/api/v1/meta）。新端點不加註就需要登入。
-- token 驗證：以 OIDC 提供者的 JWKS 驗簽章（演算法白名單，不接受 HS*／none），
-  並檢查 iss、aud、exp、iat、sub。JWKS 由 PyJWKClient 快取，遇到未知 kid 會重新抓取（金鑰輪替）。
-- 使用者：`get_current_user` 依 token 的 `sub` 對應 `users.auth_subject`，第一次出現時建立；
-  帳號不是 active 回 403。不從 token 存 email 等個資。
+- 多個 OIDC 提供者（issue #64）：主要提供者（正式環境 Google、本機開發金鑰）加上選用的 Apple。
+  `MultiIssuerVerifier` 先讀 token 的 `iss`（未驗簽，只拿來選提供者），不在設定清單就直接回 401、
+  不發出任何網路請求；再交給該提供者自己的 `TokenVerifier`，以它自己的 JWKS 驗簽章。
+  JWKS 網址只來自設定，絕不從 token 推導（防 SSRF），不同提供者的金鑰不能互通。
+- token 驗證：演算法白名單（不接受 HS*／none），並檢查 iss、aud、exp、iat、sub。
+  JWKS 由 PyJWKClient 快取；遇到未知 kid 會重抓一次（金鑰輪替），但兩次強制重抓之間有冷卻時間，
+  避免攻擊者以亂編的 kid 讓我們不斷去打提供者的 JWKS。
+- 使用者：`get_current_user` 以 (正規 issuer, sub) 對應 `users.auth_issuer`＋`users.auth_subject`，
+  第一次出現時建立；同一個 sub 在不同 issuer 下是不同使用者。帳號不是 active 回 403。
+  不從 token 存 email、姓名等個資（名稱與 email 只存在 App 本機）。
 - 使用者資源：一律用 `scope_to_user` / `get_owned_or_404` 以目前使用者過濾，
   他人資源回 404（不透露資源是否存在），防 IDOR。
 """
 
 import json
+import threading
+import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Protocol
 from urllib.parse import unquote, urlparse
 
 import jwt
@@ -30,7 +38,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.db.models import Base, User
 from app.db.session import get_db_session
 from app.errors import AuthenticationError, PermissionDeniedError, ServiceUnavailableError
-from app.settings import get_settings
+from app.settings import Settings, get_settings
 
 KeyResolver = Callable[[str], Any]
 """依 token（讀 header 的 kid）回傳驗簽用的公鑰。"""
@@ -61,20 +69,38 @@ def is_public(endpoint: Callable[..., Any]) -> bool:
 class TokenClaims:
     subject: str
     claims: dict[str, Any]
+    # 正規 issuer（提供者設定的第一個 issuer），不是 token 裡的原始 iss：
+    # Google 的 iss 有 "https://accounts.google.com" 與 "accounts.google.com" 兩種寫法，
+    # 統一成同一個值才不會把同一個人拆成兩個帳號。
+    issuer: str
+
+
+class SupportsVerify(Protocol):
+    def verify(self, token: str) -> TokenClaims: ...
+
+
+def _as_tuple(value: str | Sequence[str]) -> tuple[str, ...]:
+    items = (value,) if isinstance(value, str) else tuple(value)
+    if not items:
+        raise ValueError("至少要有一個值")
+    return items
 
 
 class TokenVerifier:
+    """單一 OIDC 提供者的 token 驗證（一組 issuer、audience 與 JWKS）。"""
+
     def __init__(
         self,
         *,
-        issuer: str,
-        audience: str,
+        issuer: str | Sequence[str],
+        audience: str | Sequence[str],
         algorithms: list[str],
         key_resolver: KeyResolver,
         leeway_seconds: int = 0,
     ) -> None:
-        self.issuer = issuer
-        self.audience = audience
+        # issuers[0] 是正規 issuer，其餘是同一提供者的別名寫法。
+        self.issuers = _as_tuple(issuer)
+        self.audiences = _as_tuple(audience)
         self.algorithms = algorithms
         self.key_resolver = key_resolver
         self.leeway_seconds = leeway_seconds
@@ -90,8 +116,8 @@ class TokenVerifier:
                 token,
                 key,
                 algorithms=self.algorithms,
-                audience=self.audience,
-                issuer=self.issuer,
+                audience=list(self.audiences),
+                issuer=self.issuers,
                 leeway=self.leeway_seconds,
                 options={"require": ["exp", "iat", "iss", "aud", "sub"]},
             )
@@ -107,21 +133,90 @@ class TokenVerifier:
         subject = claims.get("sub")
         if not isinstance(subject, str) or not subject or len(subject) > _MAX_SUBJECT_LENGTH:
             raise AuthenticationError("invalid_token", _MSG_INVALID, token_presented=True)
-        return TokenClaims(subject=subject, claims=claims)
+        return TokenClaims(subject=subject, claims=claims, issuer=self.issuers[0])
 
 
-def jwks_key_resolver(jwks_url: str, *, cache_seconds: int, timeout: float) -> KeyResolver:
-    """以 PyJWKClient 從 JWKS 端點取公鑰：快取 JWK Set，遇到未知 kid 會重抓一次（金鑰輪替）。"""
+def _invalid_token() -> AuthenticationError:
+    return AuthenticationError("invalid_token", _MSG_INVALID, token_presented=True)
+
+
+class MultiIssuerVerifier:
+    """依 token 的 `iss` 選出對應提供者的 `TokenVerifier` 再驗證。
+
+    驗簽前只讀 `iss` 拿來選提供者，不信任其他內容；`iss` 不在任何提供者的清單就直接回 401，
+    不發出任何網路請求。
+    """
+
+    def __init__(self, verifiers: Sequence[TokenVerifier]) -> None:
+        if not verifiers:
+            raise ValueError("至少要有一個 OIDC 提供者")
+        self.verifiers = tuple(verifiers)
+        self._by_issuer: dict[str, TokenVerifier] = {}
+        for verifier in self.verifiers:
+            for issuer in verifier.issuers:
+                if issuer in self._by_issuer:
+                    raise ValueError(f"OIDC 提供者的 issuer 重疊：{issuer}")
+                self._by_issuer[issuer] = verifier
+
+    def verify(self, token: str) -> TokenClaims:
+        try:
+            unverified = jwt.decode(token, options={"verify_signature": False})
+        except jwt.PyJWTError:
+            raise _invalid_token() from None
+        issuer = unverified.get("iss")
+        verifier = self._by_issuer.get(issuer) if isinstance(issuer, str) else None
+        if verifier is None:
+            raise _invalid_token()
+        return verifier.verify(token)
+
+
+def jwks_key_resolver(
+    jwks_url: str,
+    *,
+    cache_seconds: int,
+    timeout: float,
+    refresh_cooldown_seconds: float = 60,
+    clock: Callable[[], float] = time.monotonic,
+) -> KeyResolver:
+    """以 PyJWKClient 從 JWKS 端點取公鑰。
+
+    JWK Set 快取 `cache_seconds` 秒。token 的 kid 不在快取裡時強制重抓一次（金鑰輪替），
+    但距上次強制重抓不到 `refresh_cooldown_seconds` 秒就不重抓、直接視為無效 token，
+    避免攻擊者每個請求帶一個亂編的 kid，讓我們不斷去打提供者的 JWKS。
+    連線失敗仍是 PyJWKClientConnectionError（對外 503）。
+    """
     client = jwt.PyJWKClient(
         jwks_url,
-        cache_keys=True,
+        cache_keys=False,
         cache_jwk_set=True,
         lifespan=cache_seconds,
         timeout=timeout,
     )
+    lock = threading.Lock()
+    last_forced_refresh: float | None = None
 
     def resolve(token: str) -> Any:
-        return client.get_signing_key_from_jwt(token).key
+        nonlocal last_forced_refresh
+        kid = jwt.get_unverified_header(token).get("kid")
+        if not isinstance(kid, str) or not kid:
+            raise jwt.PyJWKClientError("token 沒有 kid")
+        key = client.match_kid(client.get_signing_keys(), kid)
+        if key is None:
+            with lock:
+                # 等鎖的期間可能已有其他請求重抓過，先再查一次快取。
+                key = client.match_kid(client.get_signing_keys(), kid)
+                if key is None:
+                    now = clock()
+                    if (
+                        last_forced_refresh is not None
+                        and now - last_forced_refresh < refresh_cooldown_seconds
+                    ):
+                        raise jwt.PyJWKClientError("找不到對應 kid 的金鑰（重抓冷卻中）")
+                    last_forced_refresh = now
+                    key = client.match_kid(client.get_signing_keys(refresh=True), kid)
+        if key is None:
+            raise jwt.PyJWKClientError("找不到對應 kid 的金鑰")
+        return key.key
 
     return resolve
 
@@ -147,28 +242,49 @@ def file_jwks_key_resolver(path: Path) -> KeyResolver:
     return resolve
 
 
-def key_resolver_for(jwks_url: str, *, cache_seconds: int, timeout: float) -> KeyResolver:
+def key_resolver_for(
+    jwks_url: str,
+    *,
+    cache_seconds: int,
+    timeout: float,
+    refresh_cooldown_seconds: float = 60,
+) -> KeyResolver:
     parsed = urlparse(jwks_url)
     if parsed.scheme == "file":
         return file_jwks_key_resolver(Path(unquote(parsed.path)))
-    return jwks_key_resolver(jwks_url, cache_seconds=cache_seconds, timeout=timeout)
+    return jwks_key_resolver(
+        jwks_url,
+        cache_seconds=cache_seconds,
+        timeout=timeout,
+        refresh_cooldown_seconds=refresh_cooldown_seconds,
+    )
+
+
+def build_token_verifier(settings: Settings) -> MultiIssuerVerifier:
+    """依設定的 OIDC 提供者建 verifier；每個提供者有自己的 JWKS resolver 與快取。"""
+    return MultiIssuerVerifier(
+        [
+            TokenVerifier(
+                issuer=provider.issuers,
+                audience=provider.audiences,
+                algorithms=settings.jwt_algorithms,
+                key_resolver=key_resolver_for(
+                    provider.jwks_url,
+                    cache_seconds=settings.oidc_jwks_cache_seconds,
+                    timeout=settings.dependency_timeout_seconds,
+                    refresh_cooldown_seconds=settings.oidc_jwks_refresh_cooldown_seconds,
+                ),
+                leeway_seconds=settings.oidc_leeway_seconds,
+            )
+            for provider in settings.oidc_providers
+        ]
+    )
 
 
 @lru_cache
-def get_token_verifier() -> TokenVerifier:
+def get_token_verifier() -> MultiIssuerVerifier:
     """FastAPI 依賴；JWKS 快取跟著這個單例。測試以 dependency_overrides 換成測試金鑰的 verifier。"""
-    settings = get_settings()
-    return TokenVerifier(
-        issuer=settings.oidc_issuer,
-        audience=settings.oidc_audience,
-        algorithms=settings.jwt_algorithms,
-        key_resolver=key_resolver_for(
-            settings.oidc_jwks_url,
-            cache_seconds=settings.oidc_jwks_cache_seconds,
-            timeout=settings.dependency_timeout_seconds,
-        ),
-        leeway_seconds=settings.oidc_leeway_seconds,
-    )
+    return build_token_verifier(get_settings())
 
 
 def _bearer_token(request: Request) -> str | None:
@@ -181,7 +297,7 @@ def _bearer_token(request: Request) -> str | None:
     return token.strip()
 
 
-def _authenticate(request: Request, verifier: TokenVerifier) -> TokenClaims:
+def _authenticate(request: Request, verifier: SupportsVerify) -> TokenClaims:
     cached = getattr(request.state, _CLAIMS_STATE_KEY, None)
     if isinstance(cached, TokenClaims):
         return cached
@@ -195,7 +311,7 @@ def _authenticate(request: Request, verifier: TokenVerifier) -> TokenClaims:
 
 
 def require_authentication(
-    request: Request, verifier: Annotated[TokenVerifier, Depends(get_token_verifier)]
+    request: Request, verifier: Annotated[SupportsVerify, Depends(get_token_verifier)]
 ) -> None:
     """app 層級依賴：除了 `@public` 端點外，一律要求有效 token（預設拒絕）。"""
     route = request.scope.get("route")
@@ -206,7 +322,7 @@ def require_authentication(
 
 
 def get_token_claims(
-    request: Request, verifier: Annotated[TokenVerifier, Depends(get_token_verifier)]
+    request: Request, verifier: Annotated[SupportsVerify, Depends(get_token_verifier)]
 ) -> TokenClaims:
     return _authenticate(request, verifier)
 
@@ -215,16 +331,22 @@ def get_current_user(
     claims: Annotated[TokenClaims, Depends(get_token_claims)],
     db: Annotated[Session, Depends(get_db_session)],
 ) -> User:
-    """目前使用者；第一次登入時以 `sub` 建立 users 列（只存 auth_subject）。"""
-    user = db.scalars(select(User).where(User.auth_subject == claims.subject)).one_or_none()
+    """目前使用者；第一次登入時以 (正規 issuer, sub) 建立 users 列。
+
+    只存 auth_issuer 與 auth_subject，不存 token 裡的 email、name 等個資。
+    """
+    identity = select(User).where(
+        User.auth_issuer == claims.issuer, User.auth_subject == claims.subject
+    )
+    user = db.scalars(identity).one_or_none()
     if user is None:
         db.execute(
             insert(User)
-            .values(auth_subject=claims.subject)
-            .on_conflict_do_nothing(index_elements=[User.auth_subject])
+            .values(auth_issuer=claims.issuer, auth_subject=claims.subject)
+            .on_conflict_do_nothing(index_elements=[User.auth_issuer, User.auth_subject])
         )
         db.commit()
-        user = db.scalars(select(User).where(User.auth_subject == claims.subject)).one()
+        user = db.scalars(identity).one()
     if user.status != "active":
         raise PermissionDeniedError("account_inactive", _MSG_INACTIVE)
     return user

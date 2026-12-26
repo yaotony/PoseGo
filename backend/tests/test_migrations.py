@@ -120,7 +120,7 @@ def test_upgrade_and_downgrade_on_empty_database(empty_database_url: str, engine
     command.upgrade(cfg, "head")
     assert _public_tables(engine) == EXPECTED_TABLES
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0004"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0005"
         fk_rules: dict[str, str] = dict(
             conn.execute(
                 text(
@@ -145,12 +145,18 @@ def test_upgrade_and_downgrade_on_empty_database(empty_database_url: str, engine
             "poses_gender_check",
             "poses_framing_check",
             "users_status_check",
+            "users_auth_identity_check",
             "photo_evaluations_score_check",
         } <= checks
         uniques = set(
             conn.execute(text("SELECT conname FROM pg_constraint WHERE contype = 'u'")).scalars()
         )
-        assert {"poses_slug_key", "pose_keypoints_pose_id_template_name_version_key"} <= uniques
+        assert {
+            "poses_slug_key",
+            "pose_keypoints_pose_id_template_name_version_key",
+            "users_auth_issuer_auth_subject_key",
+        } <= uniques
+        assert "users_auth_subject_key" not in uniques
 
     command.downgrade(cfg, "base")
     assert _public_tables(engine) == set()
@@ -451,3 +457,57 @@ def test_0004_migrates_existing_consent_records(empty_database_url: str, engine:
     command.downgrade(cfg, "0003")
     with engine.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM consent_records")).scalar_one() == 0
+
+
+def test_0005_backfills_auth_issuer(empty_database_url: str, engine: Engine) -> None:
+    """0005 把既有使用者的 auth_issuer 回填成 Google，唯一鍵改成 (auth_issuer, auth_subject)。"""
+    from sqlalchemy.exc import IntegrityError
+
+    google = "https://accounts.google.com"
+    cfg = _alembic_config(empty_database_url)
+    command.upgrade(cfg, "0004")
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO users (auth_subject) VALUES ('oidc|existing')"))
+        conn.execute(text("INSERT INTO users (email) VALUES ('no-subject@example.invalid')"))
+
+    command.upgrade(cfg, "0005")
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text("SELECT auth_issuer, auth_subject FROM users ORDER BY auth_subject NULLS LAST")
+        ).all()
+    assert [tuple(r) for r in rows] == [(google, "oidc|existing"), (None, None)]
+
+    insert = text("INSERT INTO users (auth_issuer, auth_subject) VALUES (:i, :s)")
+    # 同 issuer 同 sub：違反唯一鍵。
+    with (
+        pytest.raises(IntegrityError, match="users_auth_issuer_auth_subject_key"),
+        engine.begin() as conn,
+    ):
+        conn.execute(insert, {"i": google, "s": "oidc|existing"})
+    # 不同 issuer 同 sub：可以。
+    with engine.begin() as conn:
+        conn.execute(insert, {"i": "https://appleid.apple.com", "s": "oidc|existing"})
+    # 只有 issuer 或只有 subject：違反 check。
+    for issuer, subject in ((google, None), (None, "oidc|lonely")):
+        with (
+            pytest.raises(IntegrityError, match="users_auth_identity_check"),
+            engine.begin() as conn,
+        ):
+            conn.execute(insert, {"i": issuer, "s": subject})
+
+    # downgrade：先移除跨 issuer 的重複 sub，才能重建只有 sub 的唯一鍵。
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM users WHERE auth_issuer = 'https://appleid.apple.com'"))
+    command.downgrade(cfg, "0004")
+    with engine.connect() as conn:
+        columns = set(
+            conn.execute(
+                text("SELECT column_name FROM information_schema.columns WHERE table_name='users'")
+            ).scalars()
+        )
+        assert "auth_issuer" not in columns
+        uniques = set(
+            conn.execute(text("SELECT conname FROM pg_constraint WHERE contype = 'u'")).scalars()
+        )
+        assert "users_auth_subject_key" in uniques
+        assert "users_auth_issuer_auth_subject_key" not in uniques

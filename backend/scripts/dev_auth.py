@@ -7,6 +7,8 @@ API 以 `OIDC_JWKS_URL=file://.../jwks.json` 讀公鑰；file:// 只在 APP_ENV=
     uv run python -m scripts.dev_auth init               # 產生金鑰與 jwks.json
     uv run python -m scripts.dev_auth token --sub alice  # 簽 token（讀 OIDC_ISSUER、OIDC_AUDIENCE）
 
+OIDC_ISSUER、OIDC_AUDIENCE 是逗號分隔清單時，token 取各自的第一個值（正規 issuer）。
+
 tests/ 也用同一組函式在測試內動態產生金鑰。
 """
 
@@ -87,9 +89,16 @@ def _init(directory: Path, force: bool) -> int:
     return 0
 
 
+def _first(value: str | None) -> str | None:
+    """逗號分隔清單的第一個非空值（與 API 的正規 issuer 一致）。"""
+    if not value:
+        return None
+    return next((part.strip() for part in value.split(",") if part.strip()), None)
+
+
 def _token(directory: Path, subject: str, ttl_seconds: int) -> int:
-    issuer = os.environ.get("OIDC_ISSUER")
-    audience = os.environ.get("OIDC_AUDIENCE")
+    issuer = _first(os.environ.get("OIDC_ISSUER"))
+    audience = _first(os.environ.get("OIDC_AUDIENCE"))
     if not issuer or not audience:
         print("請先設定 OIDC_ISSUER 與 OIDC_AUDIENCE（與 API 相同）。", file=sys.stderr)
         return 2

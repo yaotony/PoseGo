@@ -67,10 +67,17 @@ class User(Base):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint("status IN ('active', 'suspended', 'deleted')", name="users_status_check"),
+        # 使用者以 (OIDC issuer, sub) 識別：sub 只在同一個提供者內唯一（issue #64、0005）。
+        UniqueConstraint("auth_issuer", "auth_subject"),
+        CheckConstraint(
+            "(auth_issuer IS NULL) = (auth_subject IS NULL)", name="users_auth_identity_check"
+        ),
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    auth_subject: Mapped[str | None] = mapped_column(String(255), unique=True)
+    # 正規 issuer（設定中該提供者的第一個 issuer），例如 https://accounts.google.com。
+    auth_issuer: Mapped[str | None] = mapped_column(String(255))
+    auth_subject: Mapped[str | None] = mapped_column(String(255))
     email: Mapped[str | None] = mapped_column(String(320), unique=True)
     display_name: Mapped[str | None] = mapped_column(String(100))
     locale: Mapped[str] = mapped_column(String(12), nullable=False, server_default="zh-TW")

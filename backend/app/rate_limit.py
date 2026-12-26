@@ -166,7 +166,9 @@ def limit_by_ip(request: Request, limiter: Limiter) -> None:
 def limit_by_user(request: Request, limiter: Limiter) -> None:
     """app 層級依賴（排在 require_authentication 之後）：每個登入使用者的請求數上限。
 
-    使用者以 token 的 `iss`＋`sub` 識別（與 users.auth_subject 一對一），不必為了計數查資料庫。
+    使用者以 (正規 issuer, sub) 識別（與 users 的 auth_issuer＋auth_subject 一對一），
+    不必為了計數查資料庫。用正規 issuer 而不是 token 原始的 `iss`：Google 的兩種 iss 寫法
+    是同一個使用者，要共用同一個額度。
     公開端點沒有驗 token，只受每 IP 限制。
     """
     if not limiter.enabled:
@@ -174,5 +176,5 @@ def limit_by_user(request: Request, limiter: Limiter) -> None:
     claims = getattr(request.state, "auth_claims", None)
     if not isinstance(claims, TokenClaims):
         return
-    issuer = str(claims.claims.get("iss", ""))
-    _enforce(request, limiter, "user", f"{issuer}\x00{claims.subject}", limiter.user_limit)
+    key = f"{claims.issuer}\x00{claims.subject}"
+    _enforce(request, limiter, "user", key, limiter.user_limit)
