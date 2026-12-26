@@ -6,7 +6,9 @@ import '../accessibility/capture_feedback.dart';
 import '../account/account_service.dart';
 import '../api/pose_api_client.dart';
 import '../api/posego_api_client.dart';
+import '../auth/account_profile.dart';
 import '../auth/auth_session.dart';
+import '../auth/sign_in_provider.dart';
 import '../camera/camera_permission.dart';
 import '../camera/camera_service.dart';
 import '../camera/plugin_camera_service.dart';
@@ -45,6 +47,8 @@ class AppServices {
     GalleryAccess? galleryAccess,
     PoseCollectionStore? poseCollection,
     AuthSession? auth,
+    SignInProvider? signInProvider,
+    AccountProfile? accountProfile,
     CaptureSessionRecorder? captureSessions,
     PoseGoApiClient? apiClient,
   }) : captureOnboarding =
@@ -59,6 +63,8 @@ class AppServices {
        galleryAccess = galleryAccess ?? StubGalleryAccess(),
        poseCollection = poseCollection ?? InMemoryPoseCollectionStore(),
        auth = auth ?? InMemoryAuthSession(),
+       signInProvider = signInProvider ?? StubSignInProvider(),
+       accountProfile = accountProfile ?? AccountProfile(),
        captureSessions = captureSessions ?? const NoopCaptureSessionRecorder() {
     this.liveCoach = liveCoach ?? LiveCoachSettings(consent: this.consent);
     feedback = CaptureFeedback(
@@ -90,6 +96,8 @@ class AppServices {
     CompositionGuideSettings? compositionGuide,
     PoseCollectionStore? poseCollection,
     AuthSession? auth,
+    SignInProvider? signInProvider,
+    AccountProfile? accountProfile,
     CaptureSessionRecorder? captureSessions,
     PoseApiClient? poseApi,
     PoseGoApiClient? apiClient,
@@ -109,6 +117,8 @@ class AppServices {
       galleryAccess: const GalGalleryAccess(),
       poseCollection: poseCollection,
       auth: auth,
+      signInProvider: signInProvider ?? NativeSignInProvider(),
+      accountProfile: accountProfile,
       captureSessions: captureSessions,
       poseApi: poseApi ?? HttpPoseApiClient(),
       apiClient: apiClient,
@@ -159,6 +169,12 @@ class AppServices {
 
   /// 登入狀態與 API token 的來源（目前沒有登入畫面，開發與測試用假 token）。
   final AuthSession auth;
+
+  /// 向 Apple／Google 取得 ID token（#95）。預設是 stub；`AppServices.shell` 用原生登入。
+  final SignInProvider signInProvider;
+
+  /// 登入帳號的顯示資料（名稱、Email），供「我的」頁帳號卡顯示。
+  final AccountProfile accountProfile;
 
   /// 拍攝結束時記錄這次拍攝；上傳失敗不影響拍攝，之後補送。
   final CaptureSessionRecorder captureSessions;

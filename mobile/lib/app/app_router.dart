@@ -12,6 +12,7 @@ import '../features/gallery/gallery_screen.dart';
 import '../features/guide/composition_guide_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/me/me_screen.dart';
+import '../features/me/sign_in_screen.dart';
 import '../features/pose_detail/pose_detail_screen.dart';
 import '../features/shell/app_shell.dart';
 import 'routes.dart';
@@ -69,6 +70,11 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
         path: Routes.poseDetailPattern,
         builder: (context, state) =>
             PoseDetailScreen(poseId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: Routes.signIn,
+        builder: (context, state) => const SignInScreen(),
       ),
       GoRoute(
         parentNavigatorKey: rootKey,

@@ -10,6 +10,13 @@ const privacyPolicyUrl = String.fromEnvironment(
   defaultValue: 'https://github.com/yaotony/PoseGo/blob/main/docs/DATA_PRIVACY_SECURITY.md',
 );
 
+/// 使用者條款網址。條款頁確定後以 `--dart-define=POSEGO_TERMS_URL=<網址>` 帶入。
+const termsUrl = String.fromEnvironment(
+  'POSEGO_TERMS_URL',
+  defaultValue:
+      'https://github.com/yaotony/PoseGo/blob/main/docs/TERMS_OF_SERVICE.md',
+);
+
 /// 開啟外部網址。測試注入假的實作，避免真的叫起瀏覽器。
 typedef UrlOpener = Future<bool> Function(Uri url);
 

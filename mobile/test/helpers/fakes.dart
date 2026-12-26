@@ -1,7 +1,9 @@
 import 'package:posego/core/accessibility/accessibility_settings.dart';
 import 'package:posego/core/api/pose_api_client.dart';
 import 'package:posego/core/api/posego_api_client.dart';
+import 'package:posego/core/auth/account_profile.dart';
 import 'package:posego/core/auth/auth_session.dart';
+import 'package:posego/core/auth/sign_in_provider.dart';
 import 'package:posego/core/camera/camera_lens.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/camera/camera_service.dart';
@@ -59,6 +61,8 @@ AppServices fakeServices({
   PhotoMetadataWriter? photoMetadata,
   LocationProvider? location,
   AuthSession? auth,
+  SignInProvider? signInProvider,
+  AccountProfile? accountProfile,
   CaptureSessionRecorder? captureSessions,
   PoseApiClient? poseApi,
   ConsentStore? consent,
@@ -75,6 +79,8 @@ AppServices fakeServices({
   photoMetadata: photoMetadata,
   location: location,
   auth: auth,
+  signInProvider: signInProvider,
+  accountProfile: accountProfile,
   captureSessions: captureSessions,
   poseApi: poseApi,
   // 預設已同意裝置端辨識，拍攝畫面測試不會被同意畫面擋住。
