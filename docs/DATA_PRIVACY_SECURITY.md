@@ -37,7 +37,7 @@
    - **刪除與清除**：檢視頁刪除單張前一定先確認（已存進系統相簿的副本不會被刪）；「我的」頁的「清除本機照片」會在確認後刪除私有目錄裡所有照片並顯示張數。
    - **系統備份**：私有照片目錄已排除系統備份（#61），照片不會進入 iCloud／iTunes 裝置備份、Android 雲端備份或裝置對裝置遷移。Android 12 以上由 `data_extraction_rules.xml`（`cloud-backup` 與 `device-transfer` 都排除 `photos`）、Android 11 以下由 `backup_rules.xml`（`android:fullBackupContent`）處理，規則的 domain 為 `file`（`filesDir` 即 `getApplicationSupportDirectory()`）；iOS 在照片目錄建立或首次使用時，由 `BackupExclusion` adapter 經 MethodChannel 對目錄設定 `NSURLIsExcludedFromBackupKey`。設定失敗時不阻擋拍照，下次使用重試。使用者按「存進相簿」寫入系統相簿的副本不在私有目錄，依使用者自己的系統相簿設定備份（例如 iCloud 照片），不受此排除影響；換新手機時，App 私有照片不會還原，需先存進系統相簿。見 THREAT_MODEL PHO-01。
 5. **生命週期**：App 進背景（`inactive`／`hidden`／`paused`）或離開拍攝畫面時釋放相機，回前景再重新查詢權限並開啟；開關相機依呼叫順序排隊，不會在背景留下開著的相機。系統的相機使用指示燈是最後一道防線。
-6. **網路**：相機相關程式碼沒有任何網路呼叫；release 版 Android 合併後的 manifest 仍沒有 `INTERNET` 權限（camera 套件依賴的 androidx.media3 會帶入 `ACCESS_NETWORK_STATE`，只能查詢網路狀態，不能連網；2026-12-25 以 `aapt2 dump permissions` 確認 issue #31 的 release APK 仍是如此）。MediaPipe 的使用量 metrics 見下一節。
+6. **網路**：相機相關程式碼沒有任何網路呼叫。#31 的 release APK 沒有 `INTERNET` 權限（2026-12-25 以 `aapt2 dump permissions` 確認）；#39 為了登入後同步收藏與拍攝 session metadata 在 main manifest 加入 `INTERNET`，合併 #39 之後 release 版有網路能力，但相機畫面、照片與關鍵點仍不經任何網路呼叫。MediaPipe 的使用量 metrics 見下一節。
 
 ## MediaPipe 使用量 metrics（issue #31）
 
@@ -51,7 +51,7 @@
 | 送到哪裡 | Google（`https://play.googleapis.com/log`），用途依 Google 隱私權政策 |
 | 什麼時候 | 套件文件觀察到的行為是每次 MediaPipe task 關閉時送一次 |
 | 能否由套件關閉 | 不能。`NOTICE` 要求開發者依法取得使用者的告知同意；App Store 的 App Privacy 也要申報 |
-| Android 目前狀態 | release 版沒有 `INTERNET` 權限，metrics 送不出去；之後加入 `INTERNET`（例如接 API）就會送出 |
+| Android 目前狀態 | #39 起 main manifest 有 `INTERNET`，metrics 會送出（#31 單獨時 release 版沒有 `INTERNET`，送不出去） |
 | iOS 目前狀態 | 不需要任何權限即可送出 |
 
 **告知**：App「我的 → AI 與授權說明」說明上述 metrics 與關閉方式，並可開啟完整授權頁（含 `NOTICE` 全文）。
@@ -71,6 +71,57 @@ metrics 的內容與在「我的」關閉的方式，並連到隱私政策。未
 
 **仍待 owner 決定**：隱私權政策與 App Privacy 申報內容。iOS 上架前另需在 `ios/Runner/PrivacyInfo.xcprivacy` 宣告 MediaPipe 使用的
 required-reason API（FileTimestamp `C617.1`、UserDefaults `CA92.1`，見套件文件），本 issue 尚未加入。
+## 同意紀錄同步（issue #40）
+
+設定了 API 位址（`POSEGO_API_BASE_URL`）且已登入時，`SyncedConsentStore` 把**雲端用途**的決定寫到伺服器；
+裝置端姿勢辨識（`on_device_live_coach`）只存本機，不送伺服器。未登入時完全只有本機行為。
+
+- **本機為準、先生效**：開關一按就生效，網路結果不影響目前狀態。送不出去（網路、逾時、5xx、401、429）時，
+  用途代碼記在 shared_preferences（`posego.consent.pendingSync`），App 啟動、登入或下一次變更時補送；
+  送的永遠是該用途目前的本機決定。被伺服器明確拒絕（其他 4xx）的不再重送。登出時清空待送。
+- **送出的內容**：用途代碼、同意或拒絕、政策版本、畫面顯示語系、畫面上該項目標題與說明文字的 SHA-256、
+  `source`（ios／android）、App 版本（例如 `0.1.0+1`）。**不送時間**，伺服器以收到的時間為準。
+  撤回只送用途代碼（`POST /consents/{purpose}/withdraw`）。
+- **伺服器端（`/api/v1/consents`）**：一筆紀錄代表一次決定，只新增；撤回是對有效同意設定一次 `withdrawn_at`。
+  另記 `request_id`（對照 access log）與 `subject_ref`（見下方「帳號刪除」）。資料庫 trigger 擋下 DELETE
+  與其他欄位的 UPDATE（THREAT_MODEL §6、CON-04）。
+- **限制**：伺服器目前只檢查用途代碼與格式，沒有「各用途最低政策版本」的設定；也沒有伺服器端同意檢查點
+  （雲端功能尚未實作，CON-01）。條款全文尚未定稿，雜湊對象暫時是 App 畫面上該項目的標題與說明。
+
+## 帳號刪除（issue #40）
+
+「我的 → 帳號 → 刪除帳號」，兩步確認（說明會刪除什麼 → 無法復原）後執行：
+
+1. **已登入**：呼叫 `DELETE /api/v1/me`。伺服器在同一個交易內：
+   - 撤回所有有效同意；
+   - 刪除該使用者的拍攝 session（連帶 `session_participants`、`photo_records`、`photo_evaluations`）與 `recommendations`，
+     不留下無主資料（THREAT_MODEL DB-06）；
+   - 刪除 `users` 列：`favorites`、`user_preferences`、`subscriptions` 隨外鍵一併刪除；
+   - `consent_records` 的 `user_id` 設為 NULL，只留以 `subject_ref`（`HMAC-SHA256(CONSENT_SUBJECT_KEY, OIDC sub)`）
+     對應的假名化紀錄，作為同意與撤回的舉證：紀錄本身看不出是誰，只有拿同一個 OIDC sub 與伺服器金鑰重算才對得上；
+   - `ai_usage_logs` 的 `user_id` 設為 NULL（目前沒有寫入；保存方式待法務決定）。
+   API 成功後才清本機資料（收藏、最近看過、同意紀錄、待送）並登出；API 失敗時什麼都不刪，可以再試一次。
+   刪除後若同一個 OIDC token 還有效又呼叫 API，會是一個全新的空帳號。
+2. **未登入**（或沒有設定 API 位址）：伺服器上沒有這個人的資料，只清本機資料。
+3. 無障礙設定與「已看過拍攝教學」是這支手機的設定，不清除。
+4. 照片物件儲存尚未建置，沒有 bucket 物件要刪；建置時刪除流程要先刪物件（THREAT_MODEL OBJ-04）。
+5. 同意與帳號刪除端點都標 `@sensitive`：Redis 不可用時速率限制 fail-closed，回 503（#35）。
+
+**待 owner 決定**（THREAT_MODEL §9 Q2）：刪帳號後同意紀錄的保存方式。目前實作 §6.2 的建議（保留假名化紀錄）；
+假名化紀錄要保存多久（法務建議的舉證期間）尚未決定，目前沒有清除這些紀錄的排程。
+
+## 資料保存期限（issue #40）
+
+| 資料 | 保存期限 | 清除方式 |
+|---|---|---|
+| 拍攝 session（`sessions`，含其 `photo_records` 等） | `DATA_RETENTION_DAYS` 天，以 `started_at` 計算；**預設 365 天為暫定值，待 owner 決定** | 排程每天執行 `python -m app.retention`（`--dry-run` 只計數）；帳號已刪除的無主 session 一樣清除 |
+| 收藏（`favorites`） | 到使用者移除或刪除帳號 | 使用者操作、刪除帳號 |
+| 同意紀錄（`consent_records`） | 帳號存在期間保留；刪除帳號後以假名化形式保留，期間待法務決定 | 尚未實作 |
+| 其他（照片、評論、`ai_usage_logs`、營運 log） | 見 THREAT_MODEL §7 的提案，待 owner 決定 | 尚未實作 |
+
+設定：`DATA_RETENTION_DAYS`（1～3650，預設 365），見 `.env.example`。排程本身（cron、平台排程工作）
+隨部署平台決定（THREAT_MODEL §9 Q7），目前沒有在 docker compose 裡設定。
+
 ## Account sync: favorites and capture sessions
 Signed-in users get two things synced with the API (#39). Signed-out users stay fully local and the app makes no network calls for these features.
 
@@ -89,7 +140,7 @@ A session upload never contains photos, video, frames, pose landmarks/keypoints,
 Handling rules:
 - Everything is filtered by the signed-in user; another user's rows are never returned (`404` for direct access).
 - A failed upload does not affect capturing. The record waits in a local queue (at most 50) and is retried at the next app start or capture. Signing out clears the queue, so the next account never sends the previous account's records.
-- These records are personal data (account-linked usage history). Retention period and deletion on account removal follow the account deletion workflow (see THREAT_MODEL DB-04, DB-06, SYN-06); both are still open decisions.
+- These records are personal data (account-linked usage history). Capture sessions are deleted after `DATA_RETENTION_DAYS` (default 365, provisional) and on account deletion; favorites are deleted on account deletion (see 「帳號刪除」 and 「資料保存期限」 above).
 - The sync code must not log tokens, slugs together with user identifiers, or request bodies.
 
 ## 同意與撤回（issue #37）

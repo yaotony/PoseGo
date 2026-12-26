@@ -14,9 +14,11 @@ lib/
 │   ├── screen_keys.dart      # 各畫面根節點 key（測試用）
 │   └── theme/                # AppTheme、PoseGoPalette、PoseGoType（ThemeExtension）與間距／圓角／陰影 token
 ├── core/
-│   ├── api/                  # PoseGoApiClient（收藏、session）、PoseApiClient（姿勢圖鑑 API，http）與 API JSON ↔ Pose 映射
+│   ├── account/              # AccountService：刪除帳號（伺服器＋本機資料）
+│   ├── api/                  # PoseGoApiClient（收藏、session、同意、刪帳號）、PoseApiClient（姿勢圖鑑 API，http）與 API JSON ↔ Pose 映射
 │   ├── auth/                 # AuthSession：登入狀態與 token 來源（目前只有記憶體實作）
 │   ├── camera/               # CameraService、camera 套件 adapter、權限 gateway 與 stub
+│   ├── consent/              # ConsentStore（本機）與 SyncedConsentStore（登入後同步雲端用途）
 │   ├── collection/           # PoseCollectionStore（本機）與 SyncedPoseCollectionStore（登入後同步）
 │   ├── sync/                 # 拍攝 session 記錄與補送 queue
 │   ├── capture/              # CaptureOnboardingStore、PhotoStore（App 私有目錄的照片）、GalleryAccess（存進系統相簿，gal 套件）
@@ -41,6 +43,8 @@ tool/update_third_party_notices.sh  # 升級 mediapipe_vision 後更新 assets/l
 ## 帳號同步（#39）
 
 - 未登入：收藏只存本機，不碰網路。
+- 同意（#40）：登入後「雲端照片分析」的同意與撤回寫到 `/api/v1/consents`（`SyncedConsentStore`，本機先生效、失敗補送）；「即時姿勢教練」只存本機。
+- 刪除帳號（#40）：「我的 → 帳號 → 刪除帳號」兩步確認；登入時先呼叫 `DELETE /api/v1/me`，成功後清本機收藏、最近看過、同意紀錄並登出（`AccountService`）；未登入只清本機。
 - 登入後：收藏雙向同步（衝突以伺服器時間較新者為準，規則見 `synced_pose_collection_store.dart`）；拍攝結束上傳 session metadata（姿勢、場景、時間、張數、是否用自動倒數，不含照片與關鍵點），失敗時留在本機 queue，下次啟動補送。
 - 目前沒有登入畫面。開發時用 `--dart-define` 指定 API 位址與假 token（release build 會忽略 token）：
 

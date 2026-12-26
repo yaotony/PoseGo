@@ -68,6 +68,21 @@ class HttpPoseGoApiClient implements PoseGoApiClient {
     await _send('POST', '/sessions', body: record.toJson());
   }
 
+  @override
+  Future<void> recordConsent(ConsentSubmission submission) async {
+    await _send('POST', '/consents', body: submission.toJson());
+  }
+
+  @override
+  Future<void> withdrawConsent(String purpose) async {
+    await _send('POST', '/consents/${Uri.encodeComponent(purpose)}/withdraw');
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    await _send('DELETE', '/me');
+  }
+
   Future<Object?> _send(String method, String path, {Object? body}) async {
     final token = await auth.accessToken();
     if (token == null) throw const ApiException(401, 'not signed in');

@@ -65,6 +65,45 @@ class FakeApiClient implements PoseGoApiClient {
     _maybeFail();
     sessions.add(record);
   }
+
+  /// 收到的同意（含重送）。
+  final List<ConsentSubmission> consents = [];
+
+  /// 伺服器上各用途目前是否有有效同意。
+  final Map<String, bool> serverConsent = {};
+
+  /// 是否收過刪除帳號請求（成功的）。
+  bool accountDeleted = false;
+
+  /// 讓 deleteAccount 等這個 Completer 完成才回傳，用來測刪除進行中的畫面。
+  Completer<void>? holdDelete;
+
+  @override
+  Future<void> recordConsent(ConsentSubmission submission) async {
+    calls.add('consent:${submission.purpose}:${submission.granted}');
+    _maybeFail();
+    consents.add(submission);
+    serverConsent[submission.purpose] = submission.granted;
+  }
+
+  @override
+  Future<void> withdrawConsent(String purpose) async {
+    calls.add('withdraw:$purpose');
+    _maybeFail();
+    serverConsent[purpose] = false;
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    calls.add('deleteAccount');
+    final hold = holdDelete;
+    if (hold != null) await hold.future;
+    _maybeFail();
+    accountDeleted = true;
+    serverFavorites.clear();
+    sessions.clear();
+    serverConsent.clear();
+  }
 }
 
 CaptureSessionRecord sampleRecord({

@@ -83,13 +83,12 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    // 落在底部浮動分頁列後面（內容延伸到它後面）時，再捲一點。
-    final bottom =
-        tester.view.physicalSize.height / tester.view.devicePixelRatio;
-    if (tester.getCenter(find.byKey(key)).dy > bottom - 160) {
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -160));
-      await tester.pumpAndSettle();
-    }
+    // 目標可能落在底部浮動分頁列後面（內容延伸到它後面），捲到畫面中央。
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(key)),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
   }
 
   Future<void> tapKey(WidgetTester tester, Key key) async {

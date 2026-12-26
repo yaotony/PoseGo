@@ -38,6 +38,10 @@ tags:
     description: User favorites
   - name: Capture
     description: Tripod capture sessions (metadata only)
+  - name: Consents
+    description: Consent and withdrawal records (server time, append-only)
+  - name: Account
+    description: Current user's account (deletion)
 paths:
   /health:
     servers:
@@ -352,6 +356,123 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /consents:
+    get:
+      operationId: listConsents
+      x-status: implemented
+      tags: [Consents]
+      security: [{ bearerAuth: [] }]
+      summary: Current consent status for every purpose
+      description: |
+        One item per purpose. `granted` is true only when the latest record is a grant that has
+        not been withdrawn. Times are server times.
+      responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "200":
+          description: Consent status per purpose
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConsentStatusList" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: recordConsent
+      x-status: implemented
+      tags: [Consents]
+      security: [{ bearerAuth: [] }]
+      summary: Record a consent decision (grant or explicit decline)
+      description: |
+        Appends a record; `recorded_at` is the server time (client times are not accepted).
+        A grant for the same policy version as the active grant returns 200 without a new record.
+        A grant for a different version, or a decline, first withdraws the active grant.
+        Use `/consents/{purpose}/withdraw` to withdraw.
+        Sensitive endpoint: when the rate limit store is unavailable it fails closed with 503.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConsentCreate" }
+      responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "200":
+          description: Same policy version is already granted (no new record)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConsentStatus" }
+        "201":
+          description: Decision recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConsentStatus" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /consents/{purpose}/withdraw:
+    post:
+      operationId: withdrawConsent
+      x-status: implemented
+      tags: [Consents]
+      security: [{ bearerAuth: [] }]
+      summary: Withdraw the active consent for a purpose
+      description: |
+        Sets `withdrawn_at` (server time) on the active grant. Idempotent: without an active
+        grant nothing is written and the current status is returned.
+        Sensitive endpoint: when the rate limit store is unavailable it fails closed with 503.
+      parameters:
+        - in: path
+          name: purpose
+          required: true
+          schema: { $ref: "#/components/schemas/ConsentPurpose" }
+      responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "200":
+          description: Current status after withdrawal
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConsentStatus" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /me:
+    delete:
+      operationId: deleteAccount
+      x-status: implemented
+      tags: [Account]
+      security: [{ bearerAuth: [] }]
+      summary: Delete the current user's account and data
+      description: |
+        Deletes the user's favorites, capture sessions (with their photo records), preferences,
+        recommendations and the user row. Active consents are withdrawn first; consent records
+        are kept only as pseudonymous evidence (`user_id` cleared, `subject_ref` kept).
+        A later request with a still-valid token starts a new, empty account.
+        Sensitive endpoint: when the rate limit store is unavailable it fails closed with 503.
+      responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "204": { description: Account deleted }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 components:
   securitySchemes:
     bearerAuth:
@@ -535,6 +656,48 @@ components:
           items: { $ref: "#/components/schemas/Session" }
         next_cursor: { type: [string, "null"] }
       required: [items, next_cursor]
+    ConsentPurpose:
+      type: string
+      enum: [cloud_photo_critique, cloud_scene_analysis, product_improvement]
+      description: On-device purposes (e.g. the live coach) are stored on the device only.
+    ConsentCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        purpose: { $ref: "#/components/schemas/ConsentPurpose" }
+        granted: { type: boolean, description: "true = grant, false = explicit decline" }
+        policy_version: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$", maxLength: 40 }
+        policy_locale:
+          type: string
+          pattern: "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+          maxLength: 12
+          description: Locale of the text shown to the user, e.g. zh-TW.
+        policy_text_sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+          description: SHA-256 (lowercase hex) of the text shown to the user.
+        source: { type: string, enum: [ios, android, web] }
+        app_version:
+          type: [string, "null"]
+          pattern: "^[A-Za-z0-9][A-Za-z0-9.+_-]*$"
+          maxLength: 40
+      required: [purpose, granted, policy_version, policy_locale, policy_text_sha256, source]
+    ConsentStatus:
+      type: object
+      properties:
+        purpose: { $ref: "#/components/schemas/ConsentPurpose" }
+        granted: { type: boolean }
+        policy_version: { type: [string, "null"] }
+        recorded_at: { type: [string, "null"], format: date-time }
+        withdrawn_at: { type: [string, "null"], format: date-time }
+      required: [purpose, granted, policy_version, recorded_at, withdrawn_at]
+    ConsentStatusList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ConsentStatus" }
+      required: [items]
     RecommendationRequest:
       type: object
       properties:

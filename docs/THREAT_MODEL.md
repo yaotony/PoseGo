@@ -26,8 +26,8 @@
 | 2 | OIDC／JWT 身分驗證，預設拒絕；所有使用者資源以目前使用者過濾（防 IDOR）。**已實作（#27）**；剩選定正式 OIDC 提供者（§2.1）與每個新的使用者資源端點都要用 `get_owned_or_404`／`scope_to_user`（`/favorites`、`/sessions` 已依此實作並有 IDOR 測試，#39） | API-01、API-02 | 後端工程 |
 | 3 | 速率限制、上傳與雲端 AI 每日配額；Redis 故障時上傳與 AI fail-closed。**速率限制與 fail-closed 機制已實作（#35）**；剩上傳意圖與雲端 AI 的每日配額（端點實作時加），以及這些端點都要加 `@sensitive` | API-06、RDS-03、OBJ-05 | 後端工程 |
 | 4 | 外部測試環境的 TLS（含 HSTS、禁止 cleartext）與 secret manager | API-09、SEC-01、AI-04 | 平台／DevOps |
-| 5 | 同意資料模型修正（§6）與伺服器端同意檢查（簽發上傳 URL 前、送供應商前各查一次） | CON-01～CON-05 | 後端工程、法務 |
-| 6 | 保存期限與刪除流程：帳號、照片物件、評論、供應商端資料；處理刪帳號後的無主照片 | DB-04、DB-06、OBJ-04 | 後端工程、Owner |
+| 5 | 同意資料模型修正（§6）與伺服器端同意檢查（簽發上傳 URL 前、送供應商前各查一次）。**部分（#40）**：§6 資料模型、只新增 trigger、同意與撤回 API 已實作；伺服器端檢查點等雲端功能實作時做（CON-01、CON-05） | CON-01～CON-05 | 後端工程、法務 |
+| 6 | 保存期限與刪除流程：帳號、照片物件、評論、供應商端資料；處理刪帳號後的無主照片。**部分（#40）**：`DELETE /api/v1/me` 刪除帳號與所有關聯資料（不留無主 session、照片紀錄）、拍攝 session 依 `DATA_RETENTION_DAYS` 排程清除（`python -m app.retention`，預設 365 天暫定）；照片物件、評論、供應商端資料待建置 | DB-04、DB-06、OBJ-04 | 後端工程、Owner |
 | 7 | 私有 bucket、短效簽名 PUT URL、上傳檔案驗證與重新編碼 | OBJ-01～OBJ-04 | 平台／DevOps、後端工程 |
 | 8 | 雲端 AI 供應商盡職調查（保留期、訓練用途、區域、次處理者、DPA）與輸出防護 | AI-01～AI-05 | Owner、法務、後端工程 |
 | 9 | Admin console：SSO＋MFA、RBAC、稽核軌跡、預設看不到使用者照片 | ADM-01～ADM-05、ADM-07 | 後端工程、平台／DevOps |
@@ -69,8 +69,8 @@
 | 元件 | 現狀（對照 `2b2c553`） | 位置 |
 |---|---|---|
 | 姿拍 App（Flutter） | 畫面只依賴 `CameraService`、`PoseEstimator`、`CameraPermissionGateway` 三個介面；相機走 camera 套件（`PluginCameraService`），姿勢辨識是 stub，權限走 permission_handler。Android main manifest 宣告 `CAMERA`、限定 Android 9 以下的 `WRITE_EXTERNAL_STORAGE`（`maxSdkVersion=28`，供存進相簿；移除 camera 套件合併進來的 `RECORD_AUDIO`）與 `INTERNET`（#39 加入，用於登入後同步收藏與上傳拍攝 session metadata；啟動參數沒有 `POSEGO_API_BASE_URL` 時不會連線）。登入狀態由可注入的 `AuthSession` 提供，目前沒有登入畫面，只有開發用的假 token。iOS 有 `NSCameraUsageDescription` 與 `NSPhotoLibraryAddUsageDescription`（只新增），沒有 ATS 例外 | `mobile/lib/core/`、`mobile/android/app/src/main/AndroidManifest.xml`、`mobile/ios/Runner/Info.plist` |
-| PoseGo API（FastAPI） | 已實作 `/health`、`/ready`、`/api/v1/meta`，三者以 `@public` 標記為公開；其他路由由 app 層級依賴預設要求 OIDC JWT（`app/auth.py`，#27）。OpenAPI 根層級 `security` 預設 `bearerAuth`，公開端點以 `security: []` 覆寫。`/favorites`、`/sessions` 已實作（#39），皆以目前使用者過濾；`x-status: planned` 的 `/poses`、`/recommendations` 尚未實作 | `backend/app/`、`openapi/openapi.yaml` |
-| PostgreSQL 17 | schema 由 Alembic 0001 建立（0002 為 #34：`poses` 加 `gender`、`framing`；0003 為 #39：`favorites` 改以 pose slug 識別，`sessions` 加 metadata 欄位），含 `users`、`consent_records`、`photo_records`、`photo_evaluations`、`ai_usage_logs` 等；目前只有 seed 寫入公開參考資料 | `backend/migrations/`、`backend/app/db/models.py` |
+| PoseGo API（FastAPI） | 已實作 `/health`、`/ready`、`/api/v1/meta`，三者以 `@public` 標記為公開；其他路由由 app 層級依賴預設要求 OIDC JWT（`app/auth.py`，#27）。OpenAPI 根層級 `security` 預設 `bearerAuth`，公開端點以 `security: []` 覆寫。`/favorites`、`/sessions` 已實作（#39），`/consents`、`DELETE /me` 已實作（#40，皆為 `@sensitive`），皆以目前使用者過濾；`x-status: planned` 的 `/poses`、`/recommendations` 尚未實作 | `backend/app/`、`openapi/openapi.yaml` |
+| PostgreSQL 17 | schema 由 Alembic 0001 建立（0002 為 #34：`poses` 加 `gender`、`framing`；0003 為 #39：`favorites` 改以 pose slug 識別，`sessions` 加 metadata 欄位；0004 為 #40：`consent_records` 依 §6 修正），含 `users`、`consent_records`、`photo_records`、`photo_evaluations`、`ai_usage_logs` 等；目前只有 seed 寫入公開參考資料 | `backend/migrations/`、`backend/app/db/models.py` |
 | Redis 7.4 | `/ready` ping；速率限制計數（#35）：key 為 `posego:rl:{ip|user}:{SHA-256 前 32 字元}:{時間窗}`，隨時間窗過期，不存原始 IP、token 或 `sub` | `backend/app/checks.py`、`backend/app/rate_limit.py` |
 | 物件儲存 | 未建置。TECHNICAL_DECISIONS 決定正式環境用 S3 相容私有儲存 | — |
 | 雲端 AI 供應商 | 未選定。TECHNICAL_DECISIONS 決定以 provider-neutral adapter 串接 | — |
@@ -99,7 +99,7 @@ C1～C5 沿用 DATA_PRIVACY_SECURITY 的分類；C0、S 是本文件補充，用
 | 即時相機影格 | C3 | 裝置記憶體（不落地） | camera 套件的原生預覽 texture，未開影像串流，不錄音（#26） |
 | 即時 landmark（`PoseFrame`） | C2 | 裝置記憶體 | stub，模型評估中（#10） |
 | 拍攝的照片（`CapturedPhoto`） | C3 | App 私有目錄（拍完由暫存目錄搬入）；使用者按下才新增到系統相簿 | camera 套件 `takePicture` 寫出的 JPEG，`LocalPhotoStore` 搬進私有目錄，不上傳（#26、#30） |
-| 同意記錄 | C1 | 伺服器 `consent_records`；裝置可快取目前狀態 | 只有資料表 |
+| 同意記錄 | C1 | 伺服器 `consent_records`；裝置 shared_preferences 存目前決定與待送 | 已實作（#40）：`/api/v1/consents` 只新增、伺服器時間；App 登入後同步雲端用途，裝置端用途只存本機；刪帳號後只留假名化紀錄（§6） |
 | 帳號與偏好 | C1 | `users`、`user_preferences` | 只有資料表 |
 | 拍攝 session 與推薦紀錄 | C1 | `sessions`、`session_participants`、`recommendations` | `sessions` 已能由 App 上傳（#39），只含 metadata：姿勢 slug、場景 slug、開始與結束時間、張數、是否用自動倒數；沒有照片與關鍵點欄位。其餘只有資料表 |
 | 姿勢收藏 | C1 | `favorites`（以 pose slug 識別）；裝置端 shared_preferences 快取 | 已實作（#39） |
@@ -281,9 +281,9 @@ flowchart TB
 | 編號 | STRIDE | 威脅 | 影響 | 現狀 | 對應控制 | 負責 | 時程 |
 |---|---|---|---|---|---|---|---|
 | CON-01 | T、E | 用戶端竄改本機同意狀態，或直接呼叫 API，繞過同意取得上傳 URL | 高：未經同意處理照片 | 沒有相關端點 | 伺服器在簽發上傳 URL 與送出供應商前都查有效同意與最低政策版本 | 後端工程 | P1 前 |
-| CON-02 | R | 使用者否認曾同意，或無法證明當時顯示的條款內容 | 高：法遵舉證 | `consent_records` 有 purpose、policy_version、granted、recorded_at、withdrawn_at；沒有語系、條款內容雜湊、來源 | §6 的欄位補強 | 後端工程、法務 | P1 前 |
-| CON-03 | R | 刪除帳號時同意記錄被一併刪除，失去同意與撤回的舉證 | 中 | `consent_records.user_id` 為 `ON DELETE CASCADE` | 依 §6 與 Owner 決定改保存方式 | 後端工程、Owner | P1 前 |
-| CON-04 | T | 同意記錄被就地修改（改 granted 或 recorded_at），沒有歷史 | 中 | 沒有防止 UPDATE 的機制 | 只允許新增，以及對有效同意設定一次 `withdrawn_at`；以資料庫權限或 trigger 強制 | 後端工程 | P1 前 |
+| CON-02 | R | 使用者否認曾同意，或無法證明當時顯示的條款內容 | 高：法遵舉證 | **部分（#40）**：`consent_records` 補上 `policy_locale`、`policy_text_sha256`、`source`、`app_version`、`request_id`，時間以伺服器為準。條款全文尚未定稿，App 目前雜湊的是畫面上該項目的標題與說明 | 條款全文定稿後依版本與語系存檔，App 改雜湊全文 | 後端工程、法務 | P1 前 |
+| CON-03 | R | 刪除帳號時同意記錄被一併刪除，失去同意與撤回的舉證 | 中 | **已實作（#40，暫定）**：外鍵改 `ON DELETE SET NULL`，刪帳號先撤回所有有效同意，再留以 `subject_ref`（HMAC(OIDC sub)）對應的假名化紀錄（`test_delete_account_removes_all_user_data`）。保存期間待 Q2 | Owner 決定 Q2 後，若改成全刪或限期，加對應的清除排程 | 後端工程、Owner | P1 前 |
+| CON-04 | T | 同意記錄被就地修改（改 granted 或 recorded_at），沒有歷史 | 中 | **已實作（#40）**：trigger `consent_records_append_only` 擋下 DELETE、`withdrawn_at` 與 `user_id`（只能改成 NULL）以外的 UPDATE，`withdrawn_at` 只能設定一次（`test_consent_records_are_append_only`） | 正式環境的執行期資料庫角色另外只給 INSERT、SELECT、UPDATE（DB-02） | 後端工程 | 已完成 |
 | CON-05 | I | 撤回同意後，已上傳或排隊中的照片仍被處理 | 高 | 沒有相關流程 | 撤回時取消排隊工作並刪除原始照片；worker 送出前再查一次同意 | 後端工程 | P1 前 |
 
 ### 4.4 API（API）
@@ -308,8 +308,8 @@ flowchart TB
 | DB-01 | I | 靜態資料與備份未加密 | 高 | 正式環境未定；本機 compose 是一般 volume | 託管資料庫啟用儲存加密與加密備份；備份保存期限納入刪除政策 | 平台／DevOps | 上線前 |
 | DB-02 | E | API 執行身分有 DDL 權限，被入侵時可改 schema 或刪表 | 高 | `docker-entrypoint.sh` 以同一個 `DATABASE_URL` 執行 `alembic upgrade head` 再啟動 API | migration 角色與執行期角色分開；執行期角色沒有 DDL，對 `consent_records` 沒有 DELETE | 平台／DevOps、後端工程 | 上線前 |
 | DB-03 | I | 本機 compose 把 5432 對主機所有介面開放，密碼是 `.env.example` 的開發預設值 | 低：只有合成資料 | `docker-compose.yml` `ports: "5432:5432"` | 改綁 `127.0.0.1`（另開票，本票不改程式） | 平台／DevOps | 可延後 |
-| DB-04 | I | 照片衍生資料與請求內容（`photo_evaluations.details`、`recommendations.request_context` 等 JSONB）無限期累積 | 中 | 沒有保存期限 | 訂定保存期限並排程清除；JSONB 內容以白名單 schema 限制 | 後端工程、Owner | P1 前 |
-| DB-06 | I | 刪除帳號後照片殘留：`sessions.user_id` 為 `ON DELETE SET NULL`，`photo_records` 透過 `sessions` 關聯，刪除使用者後照片紀錄與 `storage_key` 變成無主資料，bucket 物件不會被刪除；`recommendations`、`ai_usage_logs` 的 `user_id` 也是 SET NULL | 高：違反刪除承諾 | schema 如上，沒有刪除流程 | 刪除流程先刪 bucket 物件與 `photo_records`，再處理使用者；定期掃描無主物件；確認 SET NULL 留存的資料確實無法再識別個人 | 後端工程 | P1 前 |
+| DB-04 | I | 照片衍生資料與請求內容（`photo_evaluations.details`、`recommendations.request_context` 等 JSONB）無限期累積 | 中 | **部分（#40）**：拍攝 session（連帶 `photo_records`、`photo_evaluations`）超過 `DATA_RETENTION_DAYS`（預設 365，暫定）由 `python -m app.retention` 清除；`recommendations` 等其他表沒有保存期限 | 訂定保存期限並排程清除；JSONB 內容以白名單 schema 限制 | 後端工程、Owner | P1 前 |
+| DB-06 | I | 刪除帳號後照片殘留：`sessions.user_id` 為 `ON DELETE SET NULL`，`photo_records` 透過 `sessions` 關聯，刪除使用者後照片紀錄與 `storage_key` 變成無主資料，bucket 物件不會被刪除；`recommendations`、`ai_usage_logs` 的 `user_id` 也是 SET NULL | 高：違反刪除承諾 | **部分（#40）**：`DELETE /api/v1/me` 先刪該使用者的 `sessions`（連帶 `photo_records`、`photo_evaluations`）與 `recommendations`，再刪 `users`，不留無主資料（`test_delete_account_removes_all_user_data`）；`ai_usage_logs` 仍為 SET NULL（目前沒有寫入）。bucket 尚未建置 | 刪除流程先刪 bucket 物件與 `photo_records`，再處理使用者；定期掃描無主物件；確認 SET NULL 留存的資料確實無法再識別個人 | 後端工程 | P1 前 |
 
 （DB-05 併入 CON-03、CON-04，不另列。）
 
@@ -383,9 +383,9 @@ PRODUCT_SPEC 把內容管理 CRUD 列為 P0，所以 Admin console 的控制要�
 | SYN-01 | I | session 上傳夾帶照片、關鍵點或其他影像衍生資料，或日後有人在 schema 加這類欄位 | 高：違反「影像不離開裝置」承諾 | **已實作**：`SessionCreate` 為 `extra="forbid"`，多帶 `photo`、`keypoints`、`image_url` 等一律 422；`sessions` 表只有 metadata 欄位；App 的 `CaptureSessionRecord.toJson` 只有 9 個欄位，測試鎖定（`test_session_rejects_photo_and_keypoint_fields`、`test_session_model_has_no_image_columns`、`capture_session_recorder_test.dart`） | 新增欄位的 PR 必須更新本節與 DATA_PRIVACY_SECURITY；照片走另行設計的上傳流程（§3.3），不經 `/sessions` | 後端工程、Mobile 工程 | 已完成（持續維持） |
 | SYN-02 | I | 換帳號後，前一個帳號的收藏或未送出的 session 被傳給新帳號 | 中 | **部分**：登出時清掉未送出的 session queue 與收藏同步狀態（`posego.sync.favoritesBase`），測試驗證換帳號不會誤刪或送出前一個帳號的 session。**本機收藏快取在登出後仍保留**，下一個登入的帳號會把它合併上傳 | 接上登入 UI 時決定登出是否清空本機收藏；共用裝置情境另評估 | Mobile 工程、Owner | 接 OIDC 登入 UI 時 |
 | SYN-03 | S、I | token 被寫進 log、shared_preferences 或原始碼 | 高 | **部分**：同步層不記錄 token；錯誤只記狀態碼與 `error.code`；token 只在記憶體（`InMemoryAuthSession`）。開發用 token 只能由 `--dart-define=POSEGO_DEV_TOKEN` 帶入，不進版控。正式 token 儲存（Keychain／Keystore）與 refresh 尚未做 | 接 OIDC 登入 UI 時用安全儲存；`POSEGO_DEV_TOKEN` 在 release build 一律忽略（`main.dart` 以 `kReleaseMode` 擋掉） | Mobile 工程 | 接 OIDC 登入 UI 時 |
-| SYN-04 | D | 單一使用者大量寫入收藏或 session（資料膨脹、成本） | 中 | **部分**：每人收藏上限 500（超過回 422）；`photo_count` 0–1000、`people_count` 1–50；session 列表分頁上限 100；App 補送 queue 上限 50。伺服器端沒有速率限制，session 沒有每人總量上限 | 依 API-06 加速率限制；評估 session 保存期限與每人上限（DB-04） | 後端工程 | P1 前 |
+| SYN-04 | D | 單一使用者大量寫入收藏或 session（資料膨脹、成本） | 中 | **部分**：每人收藏上限 500（超過回 422）；`photo_count` 0–1000、`people_count` 1–50；session 列表分頁上限 100；App 補送 queue 上限 50。session 超過保存期限會被清除（#40）。伺服器端沒有速率限制，session 沒有每人總量上限 | 依 API-06 加速率限制；評估每人上限 | 後端工程 | P1 前 |
 | SYN-05 | T | 重送造成重複 session，或惡意重送覆蓋他人紀錄 | 低 | **已實作**：`(user_id, client_session_id)` 唯一鍵，重送回 200 與既有紀錄、不更新；唯一鍵含 `user_id`，不同使用者用同一個 id 互不影響（`test_session_replay_is_idempotent`、`test_same_client_session_id_from_other_user_is_separate`） | 維持 | 後端工程 | 已完成 |
-| SYN-06 | I | session 的姿勢、場景、時間組合形成個人行為輪廓（去過哪種場景、何時拍照） | 中 | 屬 C1 個資；沒有位置、裝置識別或照片；僅本人可讀，沒有管理端存取；保存期限未定 | 隱私權政策揭露；訂保存期限與刪除流程（帳號刪除時 `sessions.user_id` 為 SET NULL，需確認留存資料已無法識別個人，見 DB-06）；上傳不需額外同意但 App 應在登入時說明（待法務） | 後端工程、法務、Owner | P1 前 |
+| SYN-06 | I | session 的姿勢、場景、時間組合形成個人行為輪廓（去過哪種場景、何時拍照） | 中 | 屬 C1 個資；沒有位置、裝置識別或照片；僅本人可讀，沒有管理端存取；保存 `DATA_RETENTION_DAYS` 天（預設 365，暫定）；刪帳號時一併刪除（#40） | 隱私權政策揭露；owner 決定保存天數；上傳不需額外同意但 App 應在登入時說明（待法務） | 後端工程、法務、Owner | P1 前 |
 
 ## 5. DATA_PRIVACY_SECURITY 對照表
 
@@ -400,7 +400,7 @@ PRODUCT_SPEC 把內容管理 CRUD 列為 P0，所以 Admin console 的控制要�
 | R-3 | Admin console RBAC；特權角色 MFA | 未實作 | Admin console 未建置。API 已有 OIDC／JWT 身分驗證與預設拒絕（#27），但還沒有角色或 RBAC。待開票 | ADM-01、ADM-02、API-01 |
 | R-4 | Rate limits 與濫用防護 | 部分 | 每 IP／每使用者速率限制、429＋`Retry-After`、敏感端點 Redis 故障 fail-closed（#35，`backend/app/rate_limit.py`）。上傳與雲端 AI 每日配額待端點實作 | API-06、RDS-03、OBJ-05 |
 | R-5 | 管理內容變更與敏感存取的稽核軌跡 | 未實作 | 只有 request ID 與 access log 作為基礎（#4，`middleware.py`）；沒有稽核表，log 沒有操作者。待開票 | ADM-03、API-05 |
-| R-6 | 保存政策與刪除流程 | 未實作 | 只有 schema 欄位（`photo_records.deleted_at`、`users.status` 含 `deleted`），而且外鍵設定會造成刪帳號後照片殘留（DB-06）。待開票 | DB-04、DB-06、OBJ-04、CON-05 |
+| R-6 | 保存政策與刪除流程 | 部分 | #40：帳號刪除（`DELETE /api/v1/me`）與拍攝 session 保存期限（`python -m app.retention`）已實作；照片物件、評論、`ai_usage_logs` 的保存與刪除待建置 | DB-04、DB-06、OBJ-04、CON-05 |
 | R-7 | AI 供應商盡職調查（保留、訓練用途、區域、次處理者） | 未實作 | 供應商未選定（TECHNICAL_DECISIONS §2）。待開票 | AI-01 |
 | R-8 | 隱私權政策與同意文字經台灣個資法與目標市場法規審閱 | 未實作 | 只有 iOS `NSCameraUsageDescription` 與 Android manifest 的說明註解；沒有隱私權政策，未經法務審閱。待開票 | CON-02 |
 
@@ -412,7 +412,7 @@ PRODUCT_SPEC 把內容管理 CRUD 列為 P0，所以 Admin console 的控制要�
 | B-2 | 不上傳連續影像 | 部分 | 目前沒有任何上傳程式，Android release 沒有網路權限；沒有防回歸的檢查（DEV-01） |
 | B-3 | 使用者沒有明確選擇雲端功能前不上傳照片 | 部分 | 同上；`photo_records.local_only` 預設 `true`；伺服器端同意檢查未實作（CON-01） |
 | B-4 | 預設不用使用者媒體訓練模型 | 未實作 | 屬政策與供應商條款（AI-01）；「產品改善資料貢獻」同意未實作 |
-| B-5 | 提供刪除上傳媒體與帳號資料 | 未實作 | DB-06、CON-05 |
+| B-5 | 提供刪除上傳媒體與帳號資料 | 部分 | 帳號資料可刪除（#40，App「我的 → 刪除帳號」）；上傳媒體尚未建置（DB-06、CON-05） |
 | B-6 | 短效簽名 URL 與私有 bucket | 未實作 | 物件儲存未建置（OBJ-01、OBJ-02） |
 | B-7 | 診斷不需要時避免記錄原始 landmark | 部分 | 後端 log 白名單不記本文（#4，`logging_config.py`、`test_log_excludes_body_token_and_trace`）；mobile 沒有 log 政策（DEV-02） |
 
@@ -455,7 +455,13 @@ PRODUCT_SPEC 把內容管理 CRUD 列為 P0，所以 Admin console 的控制要�
 
 ### 6.2 建議的資料模型
 
-沿用 `consent_records`，一筆紀錄代表一次決定；同意期間是 `[recorded_at, withdrawn_at)`。比另建事件表簡單，也保留 issue 要求的 purpose、policy_version、timestamp、user、withdrawn_at。以下是提案，實作要另開 Phase 1 票並寫 Alembic migration。
+沿用 `consent_records`，一筆紀錄代表一次決定；同意期間是 `[recorded_at, withdrawn_at)`。比另建事件表簡單，也保留 issue 要求的 purpose、policy_version、timestamp、user、withdrawn_at。**已實作（#40，migration 0004）**，與下表提案的差異：
+
+- `purpose` 維持 VARCHAR(80)（不截斷舊資料）；CHECK 的用途清單只有伺服器端用途，App 的 `on_device_live_coach` 只存本機。
+- `subject_ref` 是 `HMAC-SHA256(CONSENT_SUBJECT_KEY, users.auth_subject)`（OIDC sub），帳號刪除後拿同一個 sub 重算即可對應；金鑰在非 local 環境必填。
+- `source` 多一個 `legacy`，只標記 0004 之前的舊紀錄（缺語系與雜湊）；新的 CHECK 不套用在 legacy 紀錄上。
+- 只新增以 trigger 強制（`consent_records_append_only`）。
+- 「最低政策版本」尚未實作：目前沒有各用途最低版本的設定，有效同意不看版本。
 
 | 欄位 | 型別 | 說明 |
 |---|---|---|
@@ -574,7 +580,7 @@ PRODUCT_SPEC 把內容管理 CRUD 列為 P0，所以 Admin console 的控制要�
 | # | 問題 | 影響 |
 |---|---|---|
 | Q1 | 雲端評論與場景分析是否一定要登入？沒有帳號時能否使用 | 決定 `consent_records.user_id` 能否為空，以及匿名同意怎麼記錄 |
-| Q2 | 刪除帳號後同意紀錄怎麼保存：全刪、保留假名化紀錄到期滿、或保留原紀錄 | §6.2 的 `user_id` 外鍵與 `subject_ref` 設計 |
+| Q2 | 刪除帳號後同意紀錄怎麼保存：全刪、保留假名化紀錄到期滿、或保留原紀錄。#40 暫依 §6.2 建議實作「保留假名化紀錄」，保存期間未定、沒有清除排程 | §6.2 的 `user_id` 外鍵與 `subject_ref` 設計 |
 | Q3 | 上傳照片與評論的保存期限（§7 的提案是否採用） | 刪除流程與 bucket 生命週期規則 |
 | Q4 | 拍攝的照片存系統相簿還是 App 沙盒；沙盒照片是否排除系統備份（已決定：存沙盒並排除備份，#30、#61） | PHO-01 |
 | Q5 | 雲端 AI 供應商與處理區域；是否接受資料離開台灣 | AI-01、隱私權政策 |

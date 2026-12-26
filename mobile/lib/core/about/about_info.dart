@@ -22,6 +22,18 @@ Future<bool> openExternalUrl(Uri url) async {
   }
 }
 
+/// 送給 API 的版本代碼，例如 `0.1.0+1`（同 pubspec 的 version 格式）；讀不到時回傳 null。
+Future<String?> loadAppVersionCode() async {
+  try {
+    final info = await PackageInfo.fromPlatform();
+    return info.buildNumber.isEmpty
+        ? info.version
+        : '${info.version}+${info.buildNumber}';
+  } on Object {
+    return null;
+  }
+}
+
 /// 版本字串，例如 `0.1.0 (1)`；讀不到時回傳 null。
 Future<String?> loadAppVersionLabel() async {
   try {

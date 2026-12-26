@@ -55,7 +55,7 @@ posego/
     ├── alembic.ini
     ├── docker-entrypoint.sh    # 容器啟動前執行 alembic upgrade head
     ├── migrations/             # Alembic migration（schema 正本）
-    ├── app/                    # pose_catalog（圖鑑查詢）、data/poses.json（32 式 seed 資料）、settings、auth（OIDC／JWT、預設拒絕）、openapi_security、logging_config、middleware、errors、checks、routers/、db/、seed.py
+    ├── app/                    # pose_catalog（圖鑑查詢）、data/poses.json（32 式 seed 資料）、settings、auth（OIDC／JWT、預設拒絕）、openapi_security、logging_config、middleware、errors、checks、consents、account、retention、routers/、db/、seed.py
     ├── scripts/                # check_openapi.py（合約與程式比對）、dev_auth.py（本機開發用 JWT 金鑰與 token）
     └── tests/
 ```
@@ -126,6 +126,8 @@ pull request 與 push 到 main；只在 `mobile/` 或此 workflow 有變動時�
    ```
 
    資料庫 schema 由 Alembic 管理（`backend/migrations/`），連線字串讀 `DATABASE_URL`。新增 migration：`uv run alembic revision -m "說明"`，內容手寫並同步更新 `app/db/models.py`；退回：`uv run alembic downgrade -1`。`APP_ENV=production` 時 seed 預設拒絕執行，需加 `--allow-production`。
+
+   資料保存期限：排程每天執行 `uv run python -m app.retention`（容器內為 `python -m app.retention`；`--dry-run` 只計數），刪除超過 `DATA_RETENTION_DAYS`（預設 365 天，暫定）的拍攝 session。規則見 [docs/DATA_PRIVACY_SECURITY.md](docs/DATA_PRIVACY_SECURITY.md)「資料保存期限」。
 
    品質檢查（與 CI 的 `quality`、`test` job 相同）：
 

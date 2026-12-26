@@ -12,6 +12,9 @@ abstract class AuthSession implements Listenable {
 
   /// 目前可用的 access token；未登入、或暫時拿不到（例如 refresh 失敗）時回 null。
   Future<String?> accessToken();
+
+  /// 登出（例如刪除帳號後）。已登出時不做事。
+  void signOut();
 }
 
 /// 記憶體內的 [AuthSession]：預設未登入，[signIn] 後用給定的 token。
@@ -32,6 +35,7 @@ class InMemoryAuthSession extends ChangeNotifier implements AuthSession {
     notifyListeners();
   }
 
+  @override
   void signOut() {
     if (_token == null) return;
     _token = null;

@@ -1,29 +1,66 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 同意用途。[code] 是存檔與日後 API 用的代碼，不要隨意改名。
+/// 同意用途。[code] 是存檔與 API 用的代碼，不要隨意改名。
 ///
 /// 代碼對應 docs/THREAT_MODEL.md §6 的 `purpose`；`on_device_live_coach` 是裝置端
-/// 用途，只存本機，不會送到伺服器。
+/// 用途，只存本機，不會送到伺服器（[syncsToServer] 為 false）。
 enum ConsentPurpose {
   /// 裝置端姿勢辨識（MediaPipe）。預設關閉：首次進拍攝畫面前先取得同意（#60）。
-  onDeviceLiveCoach('on_device_live_coach', defaultGranted: false),
+  onDeviceLiveCoach(
+    'on_device_live_coach',
+    defaultGranted: false,
+    syncsToServer: false,
+  ),
 
   /// 雲端照片分析。預設關閉；目前沒有對應功能，只記錄使用者的選擇。
-  cloudPhotoAnalysis('cloud_photo_critique', defaultGranted: false);
+  cloudPhotoAnalysis(
+    'cloud_photo_critique',
+    defaultGranted: false,
+    syncsToServer: true,
+  );
 
-  const ConsentPurpose(this.code, {required this.defaultGranted});
+  const ConsentPurpose(
+    this.code, {
+    required this.defaultGranted,
+    required this.syncsToServer,
+  });
 
   final String code;
 
   /// 使用者還沒做過任何選擇時的狀態。
   final bool defaultGranted;
+
+  /// 登入後是否把決定寫到伺服器（`/api/v1/consents`）。
+  final bool syncsToServer;
 }
 
 /// 目前的隱私政策版本。條款有實質變更時更新，並記在每筆同意紀錄上。
 const consentPolicyVersion = '2026-12-25';
+
+/// 做決定時顯示給使用者的說明：語系與全文的 SHA-256，伺服器存成舉證（THREAT_MODEL §6.2）。
+@immutable
+class ConsentNotice {
+  const ConsentNotice({required this.locale, required this.textSha256});
+
+  /// 由畫面上實際顯示的文字建立。
+  factory ConsentNotice.fromText({
+    required String locale,
+    required String text,
+  }) => ConsentNotice(
+    locale: locale,
+    textSha256: sha256.convert(utf8.encode(text)).toString(),
+  );
+
+  /// BCP 47 語系標籤，例如 `zh-Hant-TW`。
+  final String locale;
+
+  /// 小寫十六進位的 SHA-256。
+  final String textSha256;
+}
 
 /// 決定是在哪裡做的。
 ///
@@ -45,6 +82,7 @@ class ConsentRecord {
     required this.granted,
     required this.policyVersion,
     required this.recordedAt,
+    this.notice,
     this.source = ConsentSource.settings,
   });
 
@@ -59,6 +97,9 @@ class ConsentRecord {
   /// 做決定的時間（本機時鐘；伺服器端以收到時間為準，見 THREAT_MODEL §6.2）。
   final DateTime recordedAt;
 
+  /// 做決定時顯示的說明；舊紀錄或不是從畫面操作的決定沒有。
+  final ConsentNotice? notice;
+
   /// 這筆決定是在同意畫面還是「我的」頁做的。
   final ConsentSource source;
 
@@ -67,6 +108,10 @@ class ConsentRecord {
     'granted': granted,
     'policyVersion': policyVersion,
     'recordedAt': recordedAt.toUtc().toIso8601String(),
+    if (notice case final notice?) ...{
+      'policyLocale': notice.locale,
+      'policyTextSha256': notice.textSha256,
+    },
     'source': source.name,
   };
 
@@ -75,11 +120,16 @@ class ConsentRecord {
     if (source == null) return null;
     try {
       final map = jsonDecode(source) as Map<String, dynamic>;
+      final locale = map['policyLocale'] as String?;
+      final sha = map['policyTextSha256'] as String?;
       return ConsentRecord(
         purpose: purpose,
         granted: map['granted'] as bool,
         policyVersion: map['policyVersion'] as String,
         recordedAt: DateTime.parse(map['recordedAt'] as String),
+        notice: locale != null && sha != null
+            ? ConsentNotice(locale: locale, textSha256: sha)
+            : null,
         source: map['source'] == ConsentSource.prompt.name
             ? ConsentSource.prompt
             : ConsentSource.settings,
@@ -92,8 +142,8 @@ class ConsentRecord {
 
 /// 同意狀態的存取介面。
 ///
-/// 畫面與功能只依賴這個介面：本機實作存在 shared_preferences；#40 接上 API 後，
-/// 另做一個把紀錄同步到伺服器的實作即可，不必改畫面。
+/// 畫面與功能只依賴這個介面：本機實作存在 shared_preferences；登入後由
+/// `SyncedConsentStore` 包一層，把決定同步到伺服器，畫面不用改。
 abstract class ConsentStore implements Listenable {
   /// 該用途的最近一次決定；使用者從未做過選擇時為 null。
   ConsentRecord? recordOf(ConsentPurpose purpose);
@@ -107,12 +157,17 @@ abstract class ConsentStore implements Listenable {
   /// 「我的」頁撤回過。在同意畫面按「不同意」不算，不會重複詢問。
   bool needsPrompt(ConsentPurpose purpose);
 
-  /// 記錄同意或撤回，並立即通知監聽者。[source] 為做決定的地方。
+  /// 記錄同意或撤回，並立即通知監聽者。[notice] 是畫面上顯示給使用者的說明，
+  /// [source] 為做決定的地方。
   void setGranted(
     ConsentPurpose purpose,
     bool granted, {
+    ConsentNotice? notice,
     ConsentSource source = ConsentSource.settings,
   });
+
+  /// 清除這支手機上所有的同意紀錄（回到預設值），用於刪除帳號。不會寫到伺服器。
+  void clear();
 }
 
 /// 只存在記憶體的實作（測試與沒有本機儲存時使用）。
@@ -154,6 +209,7 @@ class InMemoryConsentStore extends ChangeNotifier implements ConsentStore {
   void setGranted(
     ConsentPurpose purpose,
     bool granted, {
+    ConsentNotice? notice,
     ConsentSource source = ConsentSource.settings,
   }) {
     final record = ConsentRecord(
@@ -161,6 +217,7 @@ class InMemoryConsentStore extends ChangeNotifier implements ConsentStore {
       granted: granted,
       policyVersion: consentPolicyVersion,
       recordedAt: _clock(),
+      notice: notice,
       source: source,
     );
     _records[purpose] = record;
@@ -168,9 +225,22 @@ class InMemoryConsentStore extends ChangeNotifier implements ConsentStore {
     notifyListeners();
   }
 
+  @override
+  void clear() {
+    if (_records.isEmpty) return;
+    final purposes = _records.keys.toList();
+    _records.clear();
+    purposes.forEach(erase);
+    notifyListeners();
+  }
+
   /// 決定變動後的掛鉤，持久化實作在這裡寫入。
   @protected
   void persist(ConsentRecord record) {}
+
+  /// 紀錄被清除後的掛鉤，持久化實作在這裡刪除。
+  @protected
+  void erase(ConsentPurpose purpose) {}
 }
 
 /// 用 shared_preferences 存在本機的實作。
@@ -194,5 +264,10 @@ class SharedPrefsConsentStore extends InMemoryConsentStore {
   @override
   void persist(ConsentRecord record) {
     _prefs.setString(keyFor(record.purpose), jsonEncode(record.toJson()));
+  }
+
+  @override
+  void erase(ConsentPurpose purpose) {
+    _prefs.remove(keyFor(purpose));
   }
 }

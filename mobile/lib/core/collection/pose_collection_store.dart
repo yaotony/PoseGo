@@ -30,6 +30,9 @@ abstract class PoseCollectionStore implements Listenable {
     List<String> addToFront = const [],
     Set<String> remove = const {},
   });
+
+  /// 清除這支手機上的收藏與最近開啟（刪除帳號時用）。不會同步到伺服器。
+  void clear();
 }
 
 /// 純記憶體實作：測試用，也是 [AppServices] 沒指定時的預設值（重開 App 會清空）。
@@ -90,6 +93,15 @@ class InMemoryPoseCollectionStore extends ChangeNotifier
         .toList();
     _favorites.insertAll(0, fresh);
     if (listEquals(before, _favorites)) return;
+    persist(_favorites, _recents);
+    notifyListeners();
+  }
+
+  @override
+  void clear() {
+    if (_favorites.isEmpty && _recents.isEmpty) return;
+    _favorites.clear();
+    _recents.clear();
     persist(_favorites, _recents);
     notifyListeners();
   }

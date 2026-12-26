@@ -1,5 +1,6 @@
 import 'package:posego/core/accessibility/accessibility_settings.dart';
 import 'package:posego/core/api/pose_api_client.dart';
+import 'package:posego/core/api/posego_api_client.dart';
 import 'package:posego/core/auth/auth_session.dart';
 import 'package:posego/core/camera/camera_lens.dart';
 import 'package:posego/core/camera/camera_permission.dart';
@@ -58,6 +59,7 @@ AppServices fakeServices({
   CaptureSessionRecorder? captureSessions,
   PoseApiClient? poseApi,
   ConsentStore? consent,
+  PoseGoApiClient? apiClient,
   UrlOpener? openUrl,
 }) => AppServices(
   camera: camera ?? StubCameraService(),
@@ -72,6 +74,7 @@ AppServices fakeServices({
   poseApi: poseApi,
   // 預設已同意裝置端辨識，拍攝畫面測試不會被同意畫面擋住。
   consent: consent ?? grantedConsentStore(),
+  apiClient: apiClient,
   openUrl: openUrl,
 );
 
