@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "slug": "landmark-arms-cross",
+  "reviewed": false,
+  "reviewedBy": null,
+  "reviewedAt": null,
+  "source": "photo-estimate",
+  "notes": "依根目錄 assets/poses/landmark-arms-cross.png 示範照（AI 合成）目測關節位置推估。雙手環胸：上臂貼近身體（肩角約 20 度）、手肘彎約 60 度、雙手腕靠近。手腕被手臂遮住時信心可能偏低，實機要特別確認。",
+  "mirrorable": true,
+  "angles": [
+    {
+      "joint": "leftShoulder",
+      "target": 22,
+      "tolerance": 18
+    },
+    {
+      "joint": "rightShoulder",
+      "target": 22,
+      "tolerance": 18
+    },
+    {
+      "joint": "leftElbow",
+      "target": 58,
+      "tolerance": 25
+    },
+    {
+      "joint": "rightElbow",
+      "target": 58,
+      "tolerance": 25
+    },
+    {
+      "joint": "leftHip",
+      "target": 175,
+      "tolerance": 20
+    },
+    {
+      "joint": "rightHip",
+      "target": 175,
+      "tolerance": 20
+    },
+    {
+      "joint": "leftKnee",
+      "target": 172,
+      "tolerance": 20
+    },
+    {
+      "joint": "rightKnee",
+      "target": 172,
+      "tolerance": 20
+    }
+  ],
+  "spans": [
+    {
+      "span": "hands",
+      "target": 0.35,
+      "tolerance": 0.25
+    },
+    {
+      "span": "stance",
+      "target": 0.45,
+      "tolerance": 0.25
+    }
+  ]
+}

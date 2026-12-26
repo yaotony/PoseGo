@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "slug": "mountain-point-far",
+  "reviewed": false,
+  "reviewedBy": null,
+  "reviewedAt": null,
+  "source": "photo-estimate",
+  "notes": "依根目錄 assets/poses/mountain-point-far.png 示範照（AI 合成）目測關節位置推估。一手往側邊平舉指向遠方（肩角約 100 度、手肘伸直），另一手扶背包肩帶（肩角約 25 度、手肘彎約 55 度）。左右相反也接受。",
+  "mirrorable": true,
+  "angles": [
+    {
+      "joint": "leftShoulder",
+      "target": 100,
+      "tolerance": 20
+    },
+    {
+      "joint": "leftElbow",
+      "target": 170,
+      "tolerance": 20
+    },
+    {
+      "joint": "rightShoulder",
+      "target": 25,
+      "tolerance": 20
+    },
+    {
+      "joint": "rightElbow",
+      "target": 55,
+      "tolerance": 25
+    },
+    {
+      "joint": "leftHip",
+      "target": 175,
+      "tolerance": 20
+    },
+    {
+      "joint": "rightHip",
+      "target": 175,
+      "tolerance": 20
+    },
+    {
+      "joint": "leftKnee",
+      "target": 170,
+      "tolerance": 20
+    },
+    {
+      "joint": "rightKnee",
+      "target": 170,
+      "tolerance": 20
+    }
+  ],
+  "spans": [
+    {
+      "span": "stance",
+      "target": 0.6,
+      "tolerance": 0.3
+    }
+  ]
+}

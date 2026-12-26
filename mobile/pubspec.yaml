@@ -44,6 +44,8 @@ flutter:
     # 第三方授權全文（MediaPipe NOTICE 等），由「我的 → 開放原始碼授權」顯示。
     - assets/licenses/
     - assets/poses/
+    # 即時教練的參考姿勢（角度目標與人工審核紀錄），格式見 docs/COACH_REFERENCE_POSES.md。
+    - assets/poses/references/
 
   # 內建字型（SIL OFL 1.1），來源與子集化方式見 assets/fonts/README.md。
   fonts:
