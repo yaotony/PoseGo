@@ -571,14 +571,14 @@ const poseCopyEnCafe = <String, PoseCopy>{
   'cafe-group-round-table': PoseCopy(
     name: 'Chatting around the round table',
     body: PoseBodyCopy(
-      head: 'Everyone smiles at the camera, two turning to laugh with neighbours.',
+      head: 'All three smile at the camera, one turning to laugh with a neighbour.',
       shoulders: 'Relax the shoulders and lean slightly toward the table.',
-      hands: 'The left two hold cups with both hands; the right two hold a cup and gesture.',
-      waist: 'Sit tall and lean toward the centre.',
+      hands: 'Hold cups with both hands, or a cup in one hand and a talking gesture in the other, all on the table.',
+      waist: 'Sit tall side by side on one side of the table and lean toward the centre.',
       legs: 'Feet beside the chair legs.',
     ),
-    camera: 'Tripod about 110 cm, 3.5 m away, landscape; timer plus burst.',
-    framing: 'Waist-up with all hands and cups in frame, table centred, faces unblocked.',
+    camera: 'Tripod about 110 cm, 3 m away, landscape; timer plus burst.',
+    framing: 'Chest-up with all three seated on one side, centred, hands and cups in frame and no face blocked.',
     safety: 'Keep cups away from the table edge and bags out of the aisle.',
   ),
   'cafe-group-sofa-squeeze': PoseCopy(

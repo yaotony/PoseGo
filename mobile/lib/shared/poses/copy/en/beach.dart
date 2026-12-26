@@ -500,15 +500,14 @@ const poseCopyEnBeach = <String, PoseCopy>{
   'beach-duo-back-sit': PoseCopy(
     name: 'Back-to-back on the sand',
     body: PoseBodyCopy(
-      head: 'Lean heads slightly toward each other, each looking at their own side of the sea.',
+      head: 'Lean heads slightly toward each other and smile at the camera instead of the sea.',
       shoulders: 'Press shoulder blades together and share a little weight.',
       hands: 'The left person hugs both knees; the right person hugs one knee and props on the sand.',
       waist: 'Sit tall so your backs form a steady A shape.',
       legs: 'Knees bent outward, feet planted on the sand.',
     ),
-    camera:
-        'Tripod about 60 cm, 3 m away, phone in landscape; 10-second timer.',
-    framing: 'Full body of both with knees and feet in frame; horizon on the upper third.',
+    camera: 'Tripod or tall stool about 160 cm, 3 m away, tilted down, portrait; 10-second timer.',
+    framing: 'Full body of both with knees and feet in frame; shoot downward so only sand and foam are behind, with no horizon.',
     safety: 'Sit on flat dry sand free of shells, and stand up one at a time.',
   ),
   'beach-duo-hat-share': PoseCopy(
@@ -520,9 +519,8 @@ const poseCopyEnBeach = <String, PoseCopy>{
       waist: 'Lean slightly toward the middle with a straight back.',
       legs: 'Stagger your feet with weight on the back foot.',
     ),
-    camera: 'Tripod about 120 cm, 2.5 m away, tilted slightly down; timer plus burst.',
-    framing:
-        'Waist-up, keep elbows and wrists in frame and the whole hat visible.',
+    camera: 'Tripod about 130 cm, 2.5 m away, portrait; timer plus burst.',
+    framing: 'Chest-up only, keep elbows and wrists in frame, the pair centred and the whole hat visible.',
     safety:
         'Secure the hat with a cord or pin and never chase it into the waves.',
   ),
@@ -583,15 +581,15 @@ const poseCopyEnBeach = <String, PoseCopy>{
   'beach-group-picnic-cheers': PoseCopy(
     name: 'Beach picnic cheers',
     body: PoseBodyCopy(
-      head: 'Everyone leans slightly toward the middle and smiles just above the lens.',
-      shoulders: 'The outer people tuck their shoulders in; the middle person relaxes.',
-      hands: 'Everyone raises a drink to the centre and rests the other hand on the blanket or a friend\'s shoulder.',
+      head: 'All three lean slightly toward the middle and smile just above the lens.',
+      shoulders:
+          'The outer two tuck their shoulders in; the middle person relaxes.',
+      hands: 'Each raises a drink to the centre and rests the other hand on the blanket or a friend\'s shoulder.',
       waist: 'Sit tall and lean slightly inward to form a soft arc.',
-      legs: 'Two sit cross-legged, one hugs the knees, one sits sideways; keep feet on the blanket.',
+      legs: 'One sits cross-legged, one hugs the knees, one sits sideways; keep feet on the blanket.',
     ),
-    camera:
-        'Tripod about 60 cm, 4 m away, landscape; 10-second timer and burst.',
-    framing: 'Full body of all, with cups and the picnic items in frame, group centred.',
+    camera: 'Tripod or tall stool about 150 cm, 3 m away, tilted down, portrait; 10-second timer and burst.',
+    framing: 'Full body of all three with cups in frame, tightly grouped at the centre; shoot downward so no horizon shows.',
     safety: 'Weigh the blanket corners down and use unbreakable cups.',
   ),
   'beach-group-family-line': PoseCopy(
@@ -610,14 +608,14 @@ const poseCopyEnBeach = <String, PoseCopy>{
   'beach-group-sunset-arc': PoseCopy(
     name: 'Sunset arc looking back',
     body: PoseBodyCopy(
-      head: 'Everyone turns to the camera, heads tilted the same way, smiles small.',
-      shoulders: 'Each person rests a hand on a neighbour\'s shoulder at an even height.',
-      hands: 'The two end people tuck a hand in a pocket or brush their hair.',
+      head: 'All three turn to the camera, heads tilted the same way, smiles small.',
+      shoulders: 'Rest hands on neighbours\' shoulders at an even height.',
+      hands: 'The middle person rests a hand on each friend; the two end people tuck a hand in a pocket or brush their hair.',
       waist: 'Turn the torso about 30 degrees toward the camera so the line curves inward.',
       legs: 'Feet hip-width apart, weight on the camera-side foot.',
     ),
-    camera: 'Tripod about 130 cm, 3.5 m away, landscape; meter the sunset first, then use a timer.',
-    framing: 'Waist-up with every arm in frame, sunset sky above, horizon below chest height.',
+    camera: 'Tripod or tall stool about 160 cm, 3 m away, tilted down, portrait; meter first, then use a timer.',
+    framing: 'Waist-up with every arm in frame, the trio tight in the middle; shoot downward so there is no horizon.',
     safety: 'Turn slowly against the light and watch the sand when finding your positions.',
   ),
 };
