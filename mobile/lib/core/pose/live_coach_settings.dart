@@ -8,11 +8,17 @@ import '../consent/consent_store.dart';
 /// 因此也不會產生 MediaPipe 使用量 metrics（見 docs/DATA_PRIVACY_SECURITY.md）。
 /// 狀態存在 [ConsentStore]（本機持久化，附時間與政策版本）。
 class LiveCoachSettings {
-  /// [enabled] 只給測試與預設值使用：沒有傳 [consent] 時，用它建立記憶體的
-  /// [InMemoryConsentStore] 並寫入一筆決定。
+  /// [enabled] 只給測試使用：沒有傳 [consent] 時，用它建立記憶體的
+  /// [InMemoryConsentStore] 並寫入一筆「已在同意畫面回答」的決定。
   LiveCoachSettings({ConsentStore? consent, bool? enabled})
     : consent = consent ?? InMemoryConsentStore() {
-    if (consent == null && enabled != null) setEnabled(enabled);
+    if (consent == null && enabled != null) {
+      this.consent.setGranted(
+        ConsentPurpose.onDeviceLiveCoach,
+        enabled,
+        source: ConsentSource.prompt,
+      );
+    }
     this.enabled = _ConsentListenable(
       this.consent,
       ConsentPurpose.onDeviceLiveCoach,

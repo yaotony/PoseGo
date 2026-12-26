@@ -5,6 +5,7 @@ import '../../app/theme/posego_tokens.dart';
 import '../../core/pose/coach/coach_cue.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/widgets/sticker_card.dart';
+import 'auto_countdown_controller.dart';
 import 'coach_prompt_controller.dart';
 import 'live_pose_coach_controller.dart';
 
@@ -14,6 +15,7 @@ abstract final class CoachPromptKeys {
   static const achieved = Key('capture.coach.achieved');
   static const paused = Key('capture.liveCoachPaused');
   static const off = Key('capture.liveCoachOff');
+  static const autoCancelled = Key('capture.autoCancelled');
 }
 
 /// [CoachCue] 對應的文案（l10n）。清單與規範見 docs/COACH_PROMPT_COPY.md。
@@ -46,20 +48,31 @@ String coachCueText(AppLocalizations l10n, CoachCue cue) => switch (cue) {
 ///
 /// 同時只顯示一條：即時教練暫停／關閉時顯示說明；否則顯示 [CoachPromptController.cue]
 /// ——要調整＝紅色貼紙、姿勢到位＝薄荷色貼紙加勾號；沒有提示時不佔畫面。
+/// 自動倒數被取消時（[AutoCountdownController.notice]），改顯示黃色貼紙說明原因
+/// （黃色＝現在這一步），優先於其他提示，過幾秒自動消失。
 /// 區塊是 live region，提示改變時讀屏會念出來。
 class CoachPromptPanel extends StatelessWidget {
-  const CoachPromptPanel({super.key, required this.controller});
+  const CoachPromptPanel({
+    super.key,
+    required this.controller,
+    this.autoCountdown,
+  });
 
   final CoachPromptController controller;
+
+  /// 自動倒數；提供時會顯示它的取消原因。
+  final AutoCountdownController? autoCountdown;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: controller,
+      listenable: Listenable.merge([controller, ?autoCountdown]),
       builder: (context, _) {
         final status = controller.status;
         final Widget? child;
-        if (status.isPaused || status == LiveCoachStatus.off) {
+        if (autoCountdown?.notice case final notice?) {
+          child = _AutoCancelledPrompt(notice: notice);
+        } else if (status.isPaused || status == LiveCoachStatus.off) {
           child = LiveCoachStatusCard(status: status);
         } else if (controller.cue case final cue?) {
           child = _CuePrompt(cue: cue);
@@ -78,6 +91,46 @@ class CoachPromptPanel extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// 自動倒數被取消的黃色說明貼紙。
+class _AutoCancelledPrompt extends StatelessWidget {
+  const _AutoCancelledPrompt({required this.notice});
+
+  final AutoCountdownNotice notice;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final p = context.palette;
+    final text = switch (notice) {
+      AutoCountdownNotice.deviated => l10n.captureAutoCancelledDeviated,
+      AutoCountdownNotice.coachUnavailable => l10n.captureAutoCancelledCoach,
+    };
+    return StickerCard(
+      key: CoachPromptKeys.autoCancelled,
+      fill: p.currentStep,
+      angle: -2,
+      edgeWidth: PoseGoSticker.edgeSmall,
+      borderRadius: PoseGoRadius.stickerSmall,
+      elevation: StickerElevation.low,
+      padding: const EdgeInsets.symmetric(
+        horizontal: PoseGoSpace.md + 2,
+        vertical: PoseGoSpace.sm + 2,
+      ),
+      semanticLabel: text,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.timer_off_outlined, size: 22),
+          const SizedBox(width: PoseGoSpace.xs),
+          Flexible(
+            child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+          ),
+        ],
+      ),
     );
   }
 }

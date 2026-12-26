@@ -15,6 +15,8 @@ import 'package:posego/core/consent/consent_store.dart';
 import 'package:posego/core/di/app_services.dart';
 import 'package:posego/core/licenses/third_party_licenses.dart';
 import 'package:posego/core/pose/pose_estimator.dart';
+import 'package:posego/app/screen_keys.dart';
+import 'package:posego/features/capture/capture_consent_screen.dart';
 import 'package:posego/features/capture/live_pose_overlay.dart';
 import 'package:posego/features/me/me_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,7 +45,13 @@ void main() {
       buildSignature: '',
     );
     router = createAppRouter(initialLocation: Routes.me);
-    consent = InMemoryConsentStore(clock: () => fixedNow);
+    // 多數測試從「已在同意畫面同意」開始；全新安裝的情況在各測試自己建立。
+    consent = InMemoryConsentStore(clock: () => fixedNow)
+      ..setGranted(
+        ConsentPurpose.onDeviceLiveCoach,
+        true,
+        source: ConsentSource.prompt,
+      );
     a11yStore = InMemoryAccessibilityStore();
     estimator = ControllablePoseEstimator();
     openedUrls = [];
@@ -90,11 +98,19 @@ void main() {
   }
 
   group('同意', () {
-    testWidgets('預設：裝置端辨識開啟、雲端照片分析關閉，且尚無紀錄', (tester) async {
-      await pumpApp(tester);
-      expect(services.liveCoach.enabled.value, isTrue);
-      expect(consent.isGranted(ConsentPurpose.cloudPhotoAnalysis), isFalse);
-      expect(consent.recordOf(ConsentPurpose.onDeviceLiveCoach), isNull);
+    testWidgets('全新安裝：兩項同意都預設關閉，且尚無紀錄', (tester) async {
+      final fresh = InMemoryConsentStore(clock: () => fixedNow);
+      await pumpApp(
+        tester,
+        override: _buildServices(
+          consent: fresh,
+          a11yStore: a11yStore,
+          estimator: estimator,
+        ),
+      );
+      expect(fresh.isGranted(ConsentPurpose.onDeviceLiveCoach), isFalse);
+      expect(fresh.isGranted(ConsentPurpose.cloudPhotoAnalysis), isFalse);
+      expect(fresh.recordOf(ConsentPurpose.onDeviceLiveCoach), isNull);
       expect(find.text('尚未做過選擇，目前是預設值。'), findsNWidgets(2));
     });
 
@@ -138,7 +154,12 @@ void main() {
       await pumpApp(tester);
       await tapKey(tester, MeScreenKeys.liveCoach);
 
+      // 撤回後再進拍攝畫面會先詢問；按「不同意」才進拍攝畫面，且不啟動辨識。
       router.go(Routes.captureSession);
+      await tester.pumpAndSettle();
+      expect(find.byKey(ScreenKeys.captureConsent), findsOneWidget);
+      expect(estimator.startCalls, 0);
+      await tester.tap(find.byKey(ConsentKeys.decline));
       await tester.pumpAndSettle();
       expect(estimator.startCalls, 0);
       expect(find.byKey(LivePoseOverlayKeys.offHint), findsOneWidget);
@@ -228,7 +249,7 @@ void main() {
         await SharedPreferences.getInstance(),
       );
       expect(store.recordOf(ConsentPurpose.onDeviceLiveCoach), isNull);
-      expect(store.isGranted(ConsentPurpose.onDeviceLiveCoach), isTrue);
+      expect(store.isGranted(ConsentPurpose.onDeviceLiveCoach), isFalse);
     });
   });
 

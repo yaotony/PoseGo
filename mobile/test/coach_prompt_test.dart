@@ -129,6 +129,8 @@ void main() {
               cameraPermission: FakeCameraPermissionGateway(
                 currentStatus: CameraPermissionStatus.granted,
               ),
+              // 已同意裝置端辨識，不會被同意畫面擋住。
+              consent: grantedConsentStore(),
             ),
             router: router,
           ),

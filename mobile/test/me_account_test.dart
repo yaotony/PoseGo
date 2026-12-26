@@ -171,7 +171,11 @@ void main() {
 
   testWidgets('未登入：只清本機資料，不呼叫 API', (tester) async {
     auth.signOut();
-    consent.setGranted(ConsentPurpose.onDeviceLiveCoach, false);
+    consent.setGranted(
+      ConsentPurpose.onDeviceLiveCoach,
+      true,
+      source: ConsentSource.prompt,
+    );
     await pumpMe(tester);
     await reveal(tester, MeScreenKeys.deleteAccount);
     expect(find.textContaining('目前沒有登入'), findsOneWidget);
@@ -183,7 +187,10 @@ void main() {
 
     expect(client.calls, isEmpty);
     expect(collection.favorites, isEmpty);
-    expect(consent.isGranted(ConsentPurpose.onDeviceLiveCoach), isTrue);
+    // 同意紀錄清空，回到初次安裝的預設（裝置端辨識預設關閉，進拍攝前會再詢問，#60）。
+    expect(consent.recordOf(ConsentPurpose.onDeviceLiveCoach), isNull);
+    expect(consent.isGranted(ConsentPurpose.onDeviceLiveCoach), isFalse);
+    expect(consent.needsPrompt(ConsentPurpose.onDeviceLiveCoach), isTrue);
     expect(find.text('已清除這支手機上的資料'), findsOneWidget);
   });
 

@@ -5,6 +5,7 @@ import 'package:posego/core/auth/auth_session.dart';
 import 'package:posego/core/camera/camera_lens.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/camera/camera_service.dart';
+import 'package:posego/core/about/about_info.dart';
 import 'package:posego/core/collection/pose_collection_store.dart';
 import 'package:posego/core/capture/gallery_access.dart';
 import 'package:posego/core/capture/photo_store.dart';
@@ -59,6 +60,7 @@ AppServices fakeServices({
   PoseApiClient? poseApi,
   ConsentStore? consent,
   PoseGoApiClient? apiClient,
+  UrlOpener? openUrl,
 }) => AppServices(
   camera: camera ?? StubCameraService(),
   poseEstimator: StubPoseEstimator(),
@@ -70,9 +72,19 @@ AppServices fakeServices({
   auth: auth,
   captureSessions: captureSessions,
   poseApi: poseApi,
-  consent: consent,
+  // 預設已同意裝置端辨識，拍攝畫面測試不會被同意畫面擋住。
+  consent: consent ?? grantedConsentStore(),
   apiClient: apiClient,
+  openUrl: openUrl,
 );
+
+/// 已在同意畫面同意裝置端姿勢辨識的記憶體儲存。
+InMemoryConsentStore grantedConsentStore() => InMemoryConsentStore()
+  ..setGranted(
+    ConsentPurpose.onDeviceLiveCoach,
+    true,
+    source: ConsentSource.prompt,
+  );
 
 /// 每次拍照回傳不同路徑的假相機，記錄 [capture] 被呼叫幾次、倒數有沒有被取消。
 ///

@@ -272,7 +272,7 @@ flowchart TB
 
 | 編號 | STRIDE | 威脅 | 影響 | 現狀 | 對應控制 | 負責 | 時程 |
 |---|---|---|---|---|---|---|---|
-| PHO-01 | I | App 資料被系統備份帶出裝置（Android Auto Backup、iOS iCloud 備份） | 中：照片進入使用者未預期的雲端 | `AndroidManifest.xml` 沒有設定 `android:allowBackup` 或 `dataExtractionRules`，Android 預設會備份 App 資料；照片存放位置已決定（#30）：App 私有目錄 `Application Support/photos`，預設仍會被備份（Android Auto Backup、iOS iCloud），尚未排除 | 沙盒照片排除備份（Android `dataExtractionRules`、iOS `isExcludedFromBackup`）或在隱私權政策說明 | Mobile 工程、Owner | P1 前 |
+| PHO-01 | I | App 資料被系統備份帶出裝置（Android Auto Backup、iOS iCloud 備份） | 低（已緩解）：私有照片不進備份；其他 App 資料仍依 OS 預設備份 | 已排除備份（#61）：照片存放於 App 私有目錄 `Application Support/photos`（#30）。Android 12 以上 `res/xml/data_extraction_rules.xml`（cloud-backup 與 device-transfer 皆排除 `file` domain 的 `photos`；`filesDir` 即 path_provider 的 Application Support）、Android 11 以下 `res/xml/backup_rules.xml`（`android:fullBackupContent`），manifest 已引用；iOS 在照片目錄建立或首次使用時由 `BackupExclusion` adapter 經 MethodChannel 設定 `NSURLIsExcludedFromBackupKey`（`LocalPhotoStore` 有單元測試）。使用者主動「存進相簿」的照片在系統相簿，不在排除範圍 | 已排除；殘餘風險：排除設定失敗時不阻擋拍照（下次使用重試）；iOS 設定須實機驗證 | Mobile 工程、Owner | 已完成（#61），待實機驗證 |
 | PHO-02 | I | 上傳的照片帶有 EXIF（GPS、時間、裝置資訊） | 高：位置外洩 | 沒有上傳流程 | 上傳前移除 metadata 並重新編碼；worker 送供應商前再處理一次 | Mobile 工程、後端工程 | P1 前 |
 | PHO-03 | I | 裝置遺失或被他人解鎖後瀏覽照片 | 中 | 依賴作業系統加密與鎖定 | 視需要提供 App 內鎖定 | Mobile 工程 | 可延後 |
 
@@ -582,7 +582,7 @@ PRODUCT_SPEC 把內容管理 CRUD 列為 P0，所以 Admin console 的控制要�
 | Q1 | 雲端評論與場景分析是否一定要登入？沒有帳號時能否使用 | 決定 `consent_records.user_id` 能否為空，以及匿名同意怎麼記錄 |
 | Q2 | 刪除帳號後同意紀錄怎麼保存：全刪、保留假名化紀錄到期滿、或保留原紀錄。#40 暫依 §6.2 建議實作「保留假名化紀錄」，保存期間未定、沒有清除排程 | §6.2 的 `user_id` 外鍵與 `subject_ref` 設計 |
 | Q3 | 上傳照片與評論的保存期限（§7 的提案是否採用） | 刪除流程與 bucket 生命週期規則 |
-| Q4 | 拍攝的照片存系統相簿還是 App 沙盒；沙盒照片是否排除系統備份 | PHO-01 |
+| Q4 | 拍攝的照片存系統相簿還是 App 沙盒；沙盒照片是否排除系統備份（已決定：存沙盒並排除備份，#30、#61） | PHO-01 |
 | Q5 | 雲端 AI 供應商與處理區域；是否接受資料離開台灣 | AI-01、隱私權政策 |
 | Q6 | 目標市場（是否含歐盟、美國等），決定通報與同意規範 | §8 第 5 步、R-8 |
 | Q7 | 部署平台與 secret manager | R-1、R-2、DB-01、SEC-01 |

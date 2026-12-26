@@ -224,6 +224,14 @@
   "poseSourceRetry": "Retry",
   "poseSourceDismiss": "Dismiss",
   "poseSourceDetailLoading": "Loading pose…",
+  "consentTitle": "Live pose detection",
+  "consentHeadline": "Turn on on-device pose detection?",
+  "consentPointOnDevice": "Keypoints are computed on your phone only. Camera frames and skeleton data are never uploaded.",
+  "consentPointMetrics": "Detection uses Google MediaPipe, which sends usage statistics (which feature ran, processing time, number of frames, and app and OS versions) to Google. No images are included.",
+  "consentPointOptOut": "You can still take photos if you decline: manual shutter only, MediaPipe is not loaded and no usage statistics are produced. You can turn it on or withdraw any time in Me.",
+  "consentPrivacyPolicy": "Read the privacy policy",
+  "consentAgree": "Agree and start",
+  "consentDecline": "No thanks, manual shutter only",
   "coachCueRaiseLeftArm": "Raise your left arm a little",
   "coachCueLowerLeftArm": "Lower your left arm a little",
   "coachCueRaiseRightArm": "Raise your right arm a little",
@@ -263,5 +271,10 @@
   "meDeleteAccountConfirm": "Delete permanently",
   "meDeleteAccountDone": "Your account has been deleted and the data on this phone cleared",
   "meDeleteAccountLocalDone": "The data on this phone has been cleared",
-  "meDeleteAccountFailed": "Deletion failed and nothing was removed. Check your connection and try again"
+  "meDeleteAccountFailed": "Deletion failed and nothing was removed. Check your connection and try again",
+  "captureAutoUnavailableCoachOff": "Live coach is off, so auto countdown can't run. Turn it on in Me, or tap the shutter yourself.",
+  "captureAutoUnavailableCoachPaused": "Live coach is paused, so auto countdown can't run. You can still tap the shutter.",
+  "captureAutoUnavailableNotCoachable": "This pose has no reference to compare with, so auto countdown can't run. You can still tap the shutter.",
+  "captureAutoCancelledDeviated": "You moved out of the pose, so the countdown was cancelled. It will start again once you hold the pose.",
+  "captureAutoCancelledCoach": "Live coach paused, so the countdown was cancelled. You can still tap the shutter."
 }

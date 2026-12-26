@@ -156,12 +156,16 @@ class SyncedConsentStore extends ChangeNotifier implements ConsentStore {
   bool isGranted(ConsentPurpose purpose) => _local.isGranted(purpose);
 
   @override
+  bool needsPrompt(ConsentPurpose purpose) => _local.needsPrompt(purpose);
+
+  @override
   void setGranted(
     ConsentPurpose purpose,
     bool granted, {
     ConsentNotice? notice,
+    ConsentSource source = ConsentSource.settings,
   }) {
-    _local.setGranted(purpose, granted, notice: notice);
+    _local.setGranted(purpose, granted, notice: notice, source: source);
     if (!purpose.syncsToServer || !auth.isSignedIn) return;
     // 先同步寫入待送，App 在送出前被關掉也能補送。
     final pending = _loadPending()..add(purpose);
