@@ -145,6 +145,9 @@ abstract final class PoseApiMapper {
       gender: _gender(json['gender']),
       difficulty: _difficulty(json['difficulty']),
       framing: json['framing'] == 'half' ? PoseFraming.half : PoseFraming.full,
+      style: PoseCatalog.byId(slug)?.style ?? _style(json['styles']),
+      // 列表沒有相機角度：本機 catalog 有的沿用本機，其餘先當平視，詳情再補。
+      cameraAngle: PoseCatalog.byId(slug)?.cameraAngle ?? CameraAngle.eyeLevel,
       tone: PoseCatalog.byId(slug)?.tone ?? _tones[index % _tones.length],
       people: _int(json, 'people_min'),
       remoteId: id,
@@ -171,6 +174,10 @@ abstract final class PoseApiMapper {
       gender: base.gender,
       difficulty: base.difficulty,
       framing: base.framing,
+      style: base.style,
+      cameraAngle:
+          PoseCatalog.byId(base.slug)?.cameraAngle ??
+          _cameraAngle(json['camera_angle'], base.cameraAngle),
       tone: base.tone,
       people: base.people,
       remoteId: base.remoteId,
@@ -223,6 +230,25 @@ abstract final class PoseApiMapper {
     (s) => s.slug == slug,
     orElse: () => PoseScene.other,
   );
+
+  /// API 的 `styles` 是清單；App 一式只有一個風格，取第一個認得的，沒有就當自然。
+  static PoseStyle _style(Object? styles) {
+    if (styles is List) {
+      for (final slug in styles) {
+        for (final style in PoseStyle.values) {
+          if (style.slug == slug) return style;
+        }
+      }
+    }
+    return PoseStyle.natural;
+  }
+
+  static CameraAngle _cameraAngle(Object? slug, CameraAngle fallback) {
+    for (final angle in CameraAngle.values) {
+      if (angle.slug == slug) return angle;
+    }
+    return fallback;
+  }
 
   static PoseGender _gender(Object? value) => switch (value) {
     'female' => PoseGender.female,

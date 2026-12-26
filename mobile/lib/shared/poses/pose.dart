@@ -89,6 +89,47 @@ enum PoseFraming {
   };
 }
 
+/// 拍照風格。[slug] 對應 catalog.json 的 `style`。
+enum PoseStyle {
+  natural('natural'),
+  romantic('romantic'),
+  friends('friends'),
+  family('family'),
+  playful('playful'),
+  editorial('editorial');
+
+  const PoseStyle(this.slug);
+
+  final String slug;
+
+  String label(AppLocalizations l10n) => switch (this) {
+    PoseStyle.natural => l10n.styleNatural,
+    PoseStyle.romantic => l10n.styleRomantic,
+    PoseStyle.friends => l10n.styleFriends,
+    PoseStyle.family => l10n.styleFamily,
+    PoseStyle.playful => l10n.stylePlayful,
+    PoseStyle.editorial => l10n.styleEditorial,
+  };
+}
+
+/// 相機角度：平視、低角度（由下往上拍）、高角度（由上往下拍）。
+/// [slug] 對應 catalog.json 的 `camera_angle`。
+enum CameraAngle {
+  eyeLevel('eye_level'),
+  lowAngle('low'),
+  highAngle('high');
+
+  const CameraAngle(this.slug);
+
+  final String slug;
+
+  String label(AppLocalizations l10n) => switch (this) {
+    CameraAngle.eyeLevel => l10n.angleEyeLevel,
+    CameraAngle.lowAngle => l10n.angleLow,
+    CameraAngle.highAngle => l10n.angleHigh,
+  };
+}
+
 /// 一個姿勢的結構化資料（不含文案）。
 ///
 /// 本機來源的清單在 [PoseCatalog]，必須與 repo 根目錄的 `assets/poses/catalog.json` 一致
@@ -105,6 +146,8 @@ class Pose {
     required this.gender,
     required this.difficulty,
     required this.framing,
+    required this.style,
+    required this.cameraAngle,
     required this.tone,
     this.people = 1,
     this.remoteId,
@@ -117,6 +160,8 @@ class Pose {
   final PoseGender gender;
   final PoseDifficulty difficulty;
   final PoseFraming framing;
+  final PoseStyle style;
+  final CameraAngle cameraAngle;
 
   /// 貼紙填色。紅色保留給主要動作，不用在姿勢卡上。
   final StickerTone tone;
@@ -131,7 +176,8 @@ class Pose {
   /// 本機 catalog 的姿勢為 null，文案走 [PoseCopy.of]。
   final PoseCopy? copy;
 
-  /// 示範照（合成）。1x 為 240×360 縮圖，`3.0x/` 變體為 832×1248。
+  /// 示範照（合成）。1x 為最長邊 360 的縮圖，`3.0x/` 變體最長邊 1080（JPEG 品質 75，
+  /// 由 `tool/poses/sync_pose_assets.py` 壓縮）。
   /// 檔案可能還沒到，顯示時一定要有 errorBuilder（見 `PosePhoto`）。
   String get imageAsset => 'assets/poses/$slug.jpg';
 

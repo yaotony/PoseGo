@@ -1,0 +1,10 @@
+{
+ "pose": "街頭講電話",
+ "scene": "city",
+ "gender": "F",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "半身入鏡，一手拿手機貼耳講電話，另一手拿太陽眼鏡，邊笑邊看向街道，穿西裝外套",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}

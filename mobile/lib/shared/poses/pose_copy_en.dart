@@ -1,7 +1,25 @@
+import 'copy/en/beach.dart';
+import 'copy/en/mountain.dart';
+import 'copy/en/city.dart';
+import 'copy/en/garden.dart';
+import 'copy/en/cafe.dart';
+import 'copy/en/landmark.dart';
+import 'copy/en/indoor.dart';
+import 'copy/en/other.dart';
 import 'pose_copy.dart';
 
-/// 32 個姿勢的英文文案（簡短版，繁體中文為正本，見 `pose_copy_zh.dart`）。
+/// 320 個姿勢的英文文案（簡短版，繁體中文為正本，見 `pose_copy_zh.dart`）。
+///
+/// 本檔保留最早的 32 式；#52 新增的 288 式依場景放在 `copy/en/<場景>.dart`。
 const poseCopyEn = <String, PoseCopy>{
+  ...poseCopyEnBeach,
+  ...poseCopyEnMountain,
+  ...poseCopyEnCity,
+  ...poseCopyEnGarden,
+  ...poseCopyEnCafe,
+  ...poseCopyEnLandmark,
+  ...poseCopyEnIndoor,
+  ...poseCopyEnOther,
   'beach-look-back': PoseCopy(
     name: 'Beach look-back',
     body: PoseBodyCopy(

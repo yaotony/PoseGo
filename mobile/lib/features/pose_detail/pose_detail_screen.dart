@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
 import '../../app/screen_keys.dart';
 import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
+import '../../core/di/app_services.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose.dart';
 import '../../shared/poses/pose_copy.dart';
@@ -12,6 +15,7 @@ import '../../shared/poses/pose_photo.dart';
 import '../../shared/poses/pose_source.dart';
 import '../../shared/poses/pose_source_banner.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/favorite_button.dart';
 import '../../shared/widgets/sticker_card.dart';
 import '../capture/capture_entry.dart';
 import '../capture/capture_overlays.dart';
@@ -24,6 +28,8 @@ abstract final class PoseDetailKeys {
   static const body = Key('poseDetail.section.body');
   static const camera = Key('poseDetail.section.camera');
   static const framing = Key('poseDetail.section.framing');
+  static const framingTip = Key('poseDetail.framingTip');
+  static const framingGuide = Key('poseDetail.framingGuide');
   static const safety = Key('poseDetail.section.safety');
   static const capture = Key('poseDetail.capture');
   static const notFound = Key('poseDetail.notFound');
@@ -51,11 +57,15 @@ class _PoseDetailScreenState extends State<PoseDetailScreen> {
   /// 完整內容；API 詳情載入中為 null。
   Pose? _resolved;
 
+  /// 已經記進「最近使用」的姿勢 id（同一頁只記一次）。
+  String? _recordedId;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final source = PoseSourceScope.of(context);
     final base = source.byId(widget.poseId);
+    _recordOpened(base);
     // 來源只是改了提示或載入狀態時，姿勢物件不變，不重新取詳情。
     if (identical(base, _base) && _resolved != null) return;
     if (identical(base, _base) && base == null) return;
@@ -69,8 +79,20 @@ class _PoseDetailScreenState extends State<PoseDetailScreen> {
     if (oldWidget.poseId != widget.poseId) {
       final source = PoseSourceScope.of(context);
       _base = source.byId(widget.poseId);
+      _recordOpened(_base);
       _resolve(source, _base);
     }
+  }
+
+  /// 開啟過就記進「最近使用」；等第一個 frame 後再寫，避免在 build 期間通知監聽者。
+  void _recordOpened(Pose? base) {
+    if (base == null || _recordedId == widget.poseId) return;
+    _recordedId = widget.poseId;
+    final id = widget.poseId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AppServicesScope.of(context).poseCollection.recordOpened(id);
+    });
   }
 
   void _resolve(PoseSourceController source, Pose? base) {
@@ -116,7 +138,15 @@ class _PoseDetailScreenState extends State<PoseDetailScreen> {
     }
     return Scaffold(
       key: ScreenKeys.poseDetail,
-      appBar: AppBar(title: Text(l10n.poseDetailTitle)),
+      appBar: AppBar(
+        title: Text(l10n.poseDetailTitle),
+        actions: [
+          if (pose != null) ...[
+            FavoriteButton(slug: pose.slug),
+            const SizedBox(width: PoseGoSpace.sm),
+          ],
+        ],
+      ),
       body: Column(
         children: [
           const PoseSourceBanner(),
@@ -225,7 +255,7 @@ class _PoseDetailBody extends StatelessWidget {
           key: PoseDetailKeys.framing,
           icon: Icons.crop_free_rounded,
           title: l10n.poseDetailSectionFraming,
-          child: _Paragraph(copy.framing),
+          child: _FramingNotes(pose: pose, copy: copy),
         ),
         const SizedBox(height: PoseGoSpace.lg),
         _Section(
@@ -305,6 +335,55 @@ class _Section extends StatelessWidget {
           child,
         ],
       ),
+    );
+  }
+}
+
+/// 構圖提示：姿勢自己的文案，加上依全身／半身的裁切提醒與通往構圖指南的連結（#66）。
+class _FramingNotes extends StatelessWidget {
+  const _FramingNotes({required this.pose, required this.copy});
+
+  final Pose pose;
+  final PoseCopy copy;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = context.palette;
+    final tip = switch (pose.framing) {
+      PoseFraming.full => l10n.poseDetailFramingTipFull,
+      PoseFraming.half => l10n.poseDetailFramingTipHalf,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Paragraph(copy.framing),
+        const SizedBox(height: PoseGoSpace.md),
+        Container(
+          key: PoseDetailKeys.framingTip,
+          width: double.infinity,
+          padding: const EdgeInsets.all(PoseGoSpace.md),
+          decoration: BoxDecoration(
+            color: p.mutedSurface,
+            borderRadius: BorderRadius.circular(PoseGoRadius.photo),
+          ),
+          child: Text(
+            tip,
+            style: theme.textTheme.bodySmall!.copyWith(color: p.ink),
+          ),
+        ),
+        const SizedBox(height: PoseGoSpace.xs),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            key: PoseDetailKeys.framingGuide,
+            onPressed: () => context.push(Routes.compositionGuide),
+            icon: const Icon(Icons.menu_book_outlined, size: 18),
+            label: Text(l10n.poseDetailFramingGuide),
+          ),
+        ),
+      ],
     );
   }
 }

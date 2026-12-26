@@ -44,6 +44,10 @@ GET /api/v1/meta 200：成功回應必填欄位不一致（合約 ['api_version'
 GET /api/v1/meta：授權要求不一致（合約 公開，程式 bearerAuth）
 ```
 
+## 速率限制（429、503）
+
+每 IP 速率限制套用到所有端點，所以程式匯出的 schema 會替每個 operation 加上 429（帶 `Retry-After` 標頭）；合約中每個 operation 也要列 429（引用 `TooManyRequests`），否則比對指令會因狀態碼集合不一致而失敗。以 `@sensitive`（`backend/app/rate_limit.py`）標記的端點在 Redis 不可用時回 503，匯出的 schema 會補上 503，合約也要列（引用 `ServiceUnavailable`）。
+
 ## 錯誤封包
 
 所有 4xx／5xx 回應都引用 `components/schemas/ErrorEnvelope`（`{"error":{"code","message","request_id"}}`，見 `docs/API_CONVENTIONS.md`），並帶 `X-Request-ID` 回應標頭。程式端對應的是 `backend/app/errors.py` 的 `ErrorEnvelope`；需要在 OpenAPI 出現的錯誤狀態碼，要在 route 以 `responses={503: {"model": ErrorEnvelope}}` 宣告，否則比對指令會因狀態碼集合不一致而失敗。

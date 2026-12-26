@@ -23,6 +23,7 @@ dev = [
     "pyyaml>=6.0.5",
     "types-pyyaml>=6.0.12.20261223",
     "testcontainers[postgres]>=4.8",
+    "fakeredis>=2.26",
 ]
 
 [tool.uv]
