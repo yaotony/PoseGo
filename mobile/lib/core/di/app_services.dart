@@ -4,6 +4,7 @@ import '../about/about_info.dart';
 import '../accessibility/accessibility_settings.dart';
 import '../accessibility/capture_feedback.dart';
 import '../api/pose_api_client.dart';
+import '../auth/auth_session.dart';
 import '../camera/camera_permission.dart';
 import '../camera/camera_service.dart';
 import '../camera/plugin_camera_service.dart';
@@ -16,6 +17,7 @@ import '../capture/photo_store.dart';
 import '../pose/live_coach_settings.dart';
 import '../pose/mediapipe_pose_estimator.dart';
 import '../pose/pose_estimator.dart';
+import '../sync/capture_session_recorder.dart';
 
 /// App 依賴的服務集合。
 ///
@@ -35,6 +37,8 @@ class AppServices {
     PhotoStore? photoStore,
     GalleryAccess? galleryAccess,
     PoseCollectionStore? poseCollection,
+    AuthSession? auth,
+    CaptureSessionRecorder? captureSessions,
   }) : captureOnboarding =
            captureOnboarding ?? InMemoryCaptureOnboardingStore(),
        consent = consent ?? liveCoach?.consent ?? InMemoryConsentStore(),
@@ -42,7 +46,9 @@ class AppServices {
        openUrl = openUrl ?? openExternalUrl,
        photoStore = photoStore ?? InMemoryPhotoStore(),
        galleryAccess = galleryAccess ?? StubGalleryAccess(),
-       poseCollection = poseCollection ?? InMemoryPoseCollectionStore() {
+       poseCollection = poseCollection ?? InMemoryPoseCollectionStore(),
+       auth = auth ?? InMemoryAuthSession(),
+       captureSessions = captureSessions ?? const NoopCaptureSessionRecorder() {
     this.liveCoach = liveCoach ?? LiveCoachSettings(consent: this.consent);
     feedback = CaptureFeedback(
       settings: this.accessibility,
@@ -58,6 +64,9 @@ class AppServices {
     ConsentStore? consent,
     AccessibilitySettings? accessibility,
     PoseCollectionStore? poseCollection,
+    AuthSession? auth,
+    CaptureSessionRecorder? captureSessions,
+    PoseApiClient? poseApi,
   }) {
     const permission = PermissionHandlerCameraGateway();
     final camera = PluginCameraService(permission: permission);
@@ -70,7 +79,9 @@ class AppServices {
       photoStore: LocalPhotoStore(),
       galleryAccess: const GalGalleryAccess(),
       poseCollection: poseCollection,
-      poseApi: HttpPoseApiClient(),
+      auth: auth,
+      captureSessions: captureSessions,
+      poseApi: poseApi ?? HttpPoseApiClient(),
     );
   }
 
@@ -105,8 +116,14 @@ class AppServices {
   /// 把照片新增到系統相簿（使用者按下才會呼叫）。
   final GalleryAccess galleryAccess;
 
-  /// 姿勢收藏與最近開啟（本機儲存）。
+  /// 姿勢收藏與最近開啟。未登入只存本機；登入後收藏會與伺服器同步。
   final PoseCollectionStore poseCollection;
+
+  /// 登入狀態與 API token 的來源（目前沒有登入畫面，開發與測試用假 token）。
+  final AuthSession auth;
+
+  /// 拍攝結束時記錄這次拍攝；上傳失敗不影響拍攝，之後補送。
+  final CaptureSessionRecorder captureSessions;
 }
 
 /// 把 [AppServices] 提供給子樹。

@@ -19,9 +19,12 @@ import '../../core/camera/camera_service.dart';
 import '../../core/consent/consent_store.dart';
 import '../../core/di/app_services.dart';
 import '../../core/pose/coach/pose_reference_repository.dart';
+import '../../core/sync/capture_session_record.dart';
+import '../../core/sync/capture_session_recorder.dart';
 import '../../l10n/app_localizations.dart';
-import '../../shared/poses/pose_source.dart';
+import '../../shared/poses/pose.dart';
 import '../../shared/poses/pose_copy.dart';
+import '../../shared/poses/pose_source.dart';
 import '../../shared/widgets/sticker_card.dart';
 import 'capture_controls.dart';
 import 'capture_overlays.dart';
@@ -88,6 +91,14 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   PoseReferenceRepository? _references;
   String? _referenceSlug;
 
+  // 這次拍攝的 metadata（離開畫面時上傳，見 [dispose]）。
+  // 張數只算實際存檔的照片（stub 相機沒有檔案，不算）。
+  final _startedAt = DateTime.now();
+  int _photoCount = 0;
+  bool _usedCountdown = false;
+  CaptureSessionRecorder? _recorder;
+  Pose? _pose; // 最近一次畫出來的姿勢（dispose 時不能再讀 context）
+
   /// 倒數、連拍與手動快門的狀態；服務就緒後才建立。
   ShutterController get _shutter => _shutterController!;
 
@@ -104,6 +115,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     final services = AppServicesScope.of(context);
     _camera = services.camera;
     _permission = services.cameraPermission;
+    _recorder = services.captureSessions;
     _shutterController ??= ShutterController(
       camera: _camera,
       store: services.photoStore,
@@ -120,12 +132,36 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     if (oldWidget.poseId != widget.poseId) unawaited(_loadReference());
   }
 
+  /// 拍了至少一張才算一次拍攝。記錄失敗（或未登入）不影響離開畫面。
+  void _recordSession() {
+    final recorder = _recorder;
+    if (_photoCount == 0 || recorder == null) return;
+    final pose = _pose;
+    if (pose == null) return;
+    unawaited(
+      recorder
+          .record(
+            CaptureSessionRecord(
+              clientSessionId: CaptureSessionRecord.newClientSessionId(),
+              poseSlug: pose.slug,
+              sceneSlug: pose.scene.slug,
+              startedAt: _startedAt,
+              endedAt: DateTime.now(),
+              photoCount: _photoCount,
+              usedCountdown: _usedCountdown,
+            ),
+          )
+          .catchError((Object e) => debugPrint('記錄拍攝 session 失敗：$e')),
+    );
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _shutter.dispose();
     unawaited(_camera.dispose());
     _coach.dispose();
+    _recordSession();
     super.dispose();
   }
 
@@ -232,7 +268,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
 
   /// 開始倒數，倒數到 0 才拍；倒數中可以取消。
   Future<void> _onStartCountdown() async =>
-      _afterOutcome(await _shutter.startCountdown());
+      _afterOutcome(await _shutter.startCountdown(), viaCountdown: true);
 
   /// 取消倒數：取消後不會拍照。
   void _onCancelCountdown() {
@@ -243,11 +279,17 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   Future<void> _handle(Future<ShutterOutcome> pending) async =>
       _afterOutcome(await pending);
 
-  Future<void> _afterOutcome(ShutterOutcome outcome) async {
+  Future<void> _afterOutcome(
+    ShutterOutcome outcome, {
+    bool viaCountdown = false,
+  }) async {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
     switch (outcome) {
       case ShutterCaptured(:final photos):
+        final saved = photos.where((photo) => photo.filePath != null).length;
+        _photoCount += saved;
+        if (saved > 0 && viaCountdown) _usedCountdown = true;
         // stub 沒有實際檔案：維持示意提示。
         if (photos.every((photo) => photo.filePath == null)) {
           _showMessage(l10n.captureDemoNotice);
@@ -298,6 +340,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     final l10n = AppLocalizations.of(context);
     final p = context.palette;
     final pose = PoseSourceScope.of(context).byIdOrDefault(widget.poseId);
+    _pose = pose;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(

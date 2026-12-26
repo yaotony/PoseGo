@@ -61,14 +61,12 @@ def test_code_path_missing_in_contract(contract: Doc, generated: Doc) -> None:
 
 
 def test_planned_operations_are_skipped(contract: Doc, generated: Doc) -> None:
-    planned = [
-        (p, m)
-        for p, item in contract["paths"].items()
-        for m, op in item.items()
-        if isinstance(op, dict) and op.get("x-status") == "planned"
-    ]
-    assert planned, "合約應至少有一個 planned 操作"
-    assert compare(contract, generated) == []
+    # 所有端點都實作後合約裡不再有 planned，所以用一個合成的 planned 操作驗證「比對時略過」。
+    planned_contract = copy.deepcopy(contract)
+    planned_contract["paths"]["/future"] = {
+        "get": {"x-status": "planned", "responses": {"200": {"description": "ok"}}}
+    }
+    assert compare(planned_contract, generated) == []
 
 
 def test_missing_x_status_is_reported(contract: Doc, generated: Doc) -> None:

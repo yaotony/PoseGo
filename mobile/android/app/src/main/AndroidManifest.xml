@@ -20,10 +20,15 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         tools:node="remove" />
+    <!-- 登入後同步收藏、上傳拍攝 session 的 metadata（#39）；未設定 API 位址時不會連線。
+         不上傳畫面、照片或關鍵點 -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="姿拍"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

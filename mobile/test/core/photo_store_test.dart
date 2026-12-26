@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:posego/core/camera/camera_service.dart';
 import 'package:posego/core/capture/photo_store.dart';
@@ -77,4 +78,61 @@ void main() {
     expect(await store.clearAll(), 3);
     expect(await store.count(), 0);
   });
+
+  group('備份排除', () {
+    test('建立照片目錄時呼叫 BackupExclusion，且目錄已存在', () async {
+      final fake = _FakeBackupExclusion();
+      final backed = LocalPhotoStore(
+        root: () async => root,
+        backupExclusion: fake,
+      );
+      await backed.adopt([shot('a')]);
+
+      expect(fake.excluded, [root.path]);
+      expect(fake.existedWhenCalled, [true]);
+    });
+
+    test('已存在的舊目錄第一次使用也補設定，之後不重複呼叫', () async {
+      root.createSync(recursive: true);
+      final fake = _FakeBackupExclusion();
+      final backed = LocalPhotoStore(
+        root: () async => root,
+        backupExclusion: fake,
+      );
+      await backed.adopt([shot('a')]);
+      await backed.adopt([shot('b')]);
+
+      expect(fake.excluded, [root.path]);
+    });
+
+    test('排除失敗（PlatformException）不影響存照片，下次再試', () async {
+      final fake = _FakeBackupExclusion(failFirst: true);
+      final backed = LocalPhotoStore(
+        root: () async => root,
+        backupExclusion: fake,
+      );
+      final first = await backed.adopt([shot('a')]);
+      expect(File(first.single.filePath!).existsSync(), isTrue);
+      await backed.adopt([shot('b')]);
+
+      expect(fake.excluded, [root.path, root.path]);
+    });
+  });
+}
+
+class _FakeBackupExclusion implements BackupExclusion {
+  _FakeBackupExclusion({this.failFirst = false});
+
+  final bool failFirst;
+  final excluded = <String>[];
+  final existedWhenCalled = <bool>[];
+
+  @override
+  Future<void> exclude(Directory directory) async {
+    excluded.add(directory.path);
+    existedWhenCalled.add(directory.existsSync());
+    if (failFirst && excluded.length == 1) {
+      throw PlatformException(code: 'exclude_failed');
+    }
+  }
 }

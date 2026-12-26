@@ -120,7 +120,7 @@ def test_upgrade_and_downgrade_on_empty_database(empty_database_url: str, engine
     command.upgrade(cfg, "head")
     assert _public_tables(engine) == EXPECTED_TABLES
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0003"
         fk_rules: dict[str, str] = dict(
             conn.execute(
                 text(
@@ -351,3 +351,39 @@ def test_0002_upgrades_existing_data_and_seed_converges(initial_revision_url: st
             assert (gender, framing, name) == ("male", "full", "靠牆張手")
     finally:
         eng.dispose()
+
+
+def test_0003_backfills_favorite_slug_and_downgrades(
+    empty_database_url: str, engine: Engine
+) -> None:
+    """0003 把既有收藏的 pose_slug 由 poses.slug 回填；downgrade 只保留對得上姿勢庫的收藏。"""
+    cfg = _alembic_config(empty_database_url)
+    command.upgrade(cfg, "0002")
+    with engine.begin() as conn:
+        user_id = conn.execute(
+            text("INSERT INTO users (auth_subject) VALUES ('oidc|m') RETURNING id")
+        ).scalar_one()
+        pose_id = conn.execute(
+            text(
+                "INSERT INTO poses (slug, name, description) "
+                "VALUES ('old-pose', 'n', 'd') RETURNING id"
+            )
+        ).scalar_one()
+        conn.execute(
+            text("INSERT INTO favorites (user_id, pose_id) VALUES (:u, :p)"),
+            {"u": user_id, "p": pose_id},
+        )
+
+    command.upgrade(cfg, "0003")
+    with engine.begin() as conn:
+        assert conn.execute(text("SELECT pose_slug FROM favorites")).scalar_one() == "old-pose"
+        # 新收藏不需要 pose_id。
+        conn.execute(
+            text("INSERT INTO favorites (user_id, pose_slug) VALUES (:u, 'app-only-pose')"),
+            {"u": user_id},
+        )
+
+    command.downgrade(cfg, "0002")
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT pose_id FROM favorites")).scalars().all()
+        assert rows == [pose_id]
