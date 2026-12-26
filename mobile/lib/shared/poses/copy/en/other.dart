@@ -569,7 +569,7 @@ const poseCopyEnOther = <String, PoseCopy>{
   'other-group-campfire': PoseCopy(
     name: 'Around the campfire',
     body: PoseBodyCopy(
-      head: 'Everyone smiles at the camera with heads toward the fire and firelight on the faces.',
+      head: 'All three smile at the camera with heads toward the fire and firelight on the faces.',
       shoulders:
           'Relax the shoulders with the fire side leaning slightly forward.',
       hands: 'Cup hot drinks with both hands and rest elbows on knees at a safe distance.',
@@ -577,8 +577,8 @@ const poseCopyEnOther = <String, PoseCopy>{
       legs:
           'Feet on the ground or cross-legged, an arm\'s length from the fire.',
     ),
-    camera: 'Tripod about 80 cm, 5 m away, landscape, night mode; shoot once the fire is steady.',
-    framing: 'Full body of all in a semicircle with the fire low-centre.',
+    camera: 'Tripod about 80 cm, 4 m away, landscape, night mode; shoot once the fire is steady.',
+    framing: 'Full body of all three in a small semicircle, fire low-centre, night sky behind and nobody blocked by the flames.',
     safety: 'Use only permitted fire spots with water nearby and extinguish fully afterwards.',
   ),
   'other-group-snow-line': PoseCopy(

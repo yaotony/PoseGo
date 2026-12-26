@@ -16,11 +16,17 @@ import 'package:posego/core/di/app_services.dart';
 import 'package:posego/features/capture/capture_session_screen.dart';
 import 'package:posego/features/pose_detail/pose_detail_screen.dart';
 import 'package:posego/l10n/app_localizations.dart';
+import 'package:posego/l10n/app_localizations_zh.dart';
+import 'package:posego/core/membership/membership_policy.dart';
 import 'package:posego/shared/poses/pose.dart';
+import 'package:posego/shared/poses/pose_gestures.dart';
 import 'package:posego/shared/poses/pose_landmarks.dart';
 import 'package:posego/shared/poses/pose_catalog.dart';
+import 'package:posego/shared/poses/pose_copy.dart';
 import 'package:posego/shared/poses/pose_photo.dart';
+import 'package:posego/shared/poses/pose_sticker.dart';
 
+import 'helpers/fake_store_client.dart';
 import 'helpers/fakes.dart';
 import 'helpers/phone_viewport.dart';
 
@@ -208,7 +214,7 @@ void main() {
     expect(find.text('滑板腋下 · 腳架模式'), findsOneWidget);
   });
 
-  testWidgets('400 個姿勢都能開啟詳情並顯示姿勢名', (tester) async {
+  testWidgets('416 個姿勢都能開啟詳情並顯示姿勢名', (tester) async {
     await pumpDetail(tester, PoseCatalog.all.first.slug);
     for (final pose in PoseCatalog.all) {
       router.go(Routes.poseDetail(pose.slug));
@@ -250,6 +256,154 @@ void main() {
       expect(head, isNotNull, reason: slug);
       expect(head!.width, greaterThan(0.05), reason: slug);
     }
+  });
+
+  group('可搭配手勢（#103）', () {
+    List<String> shownGestures(WidgetTester tester) => [
+      for (final g in PoseCatalog.all.where((p) => p.isGesture))
+        if (find.byKey(PoseDetailKeys.gesture(g.slug)).evaluate().isNotEmpty)
+          g.slug,
+    ];
+
+    /// 捲到貼紙出現後觸發它的 onTap：貼紙可能落在底部「用這個姿勢拍」列下方，
+    /// 直接點座標會點到那一列，所以呼叫 onTap（路由與閘門邏輯照常執行）。
+    Future<void> tapSticker(WidgetTester tester, Finder sticker) async {
+      await tester.scrollUntilVisible(
+        sticker,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      tester.widget<PoseSticker>(sticker).onTap();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('2 人姿勢在「身體怎麼擺」下方顯示 3 張手勢貼紙，人數相同的優先', (tester) async {
+      await pumpDetail(tester, 'beach-duo-heart-hands');
+      final pose = PoseCatalog.byId('beach-duo-heart-hands')!;
+      final expected = PoseGestures.suggestionsFor(pose);
+      expect(expected, hasLength(3));
+      expect(expected.every((g) => g.people == 2), isTrue);
+
+      final section = find.byKey(PoseDetailKeys.gestures);
+      await tester.scrollUntilVisible(
+        section,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('GESTURE · 可搭配手勢'), findsOneWidget);
+      expect(
+        shownGestures(tester).toSet(),
+        expected.map((g) => g.slug).toSet(),
+      );
+      expect(
+        tester.getTopLeft(section).dy,
+        greaterThan(tester.getTopLeft(find.byKey(PoseDetailKeys.body)).dy),
+      );
+      // 推薦列在身體段落與相機段落之間。
+      await tester.scrollUntilVisible(
+        find.byKey(PoseDetailKeys.camera),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        tester.getTopLeft(find.byKey(PoseDetailKeys.camera)).dy,
+        greaterThan(tester.getBottomLeft(section).dy),
+      );
+    });
+
+    testWidgets('3 人以上姿勢推薦 3 人以上的手勢', (tester) async {
+      await pumpDetail(tester, 'beach-group-picnic-cheers');
+      final expected = PoseGestures.suggestionsFor(
+        PoseCatalog.byId('beach-group-picnic-cheers')!,
+      );
+      expect(expected, hasLength(3));
+      expect(expected.every((g) => g.people >= 3), isTrue);
+      await tester.scrollUntilVisible(
+        find.byKey(PoseDetailKeys.gestures),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(shownGestures(tester).toSet(), {for (final g in expected) g.slug});
+    });
+
+    testWidgets('點手勢貼紙進到該手勢的詳情頁', (tester) async {
+      await pumpDetail(tester, 'beach-duo-heart-hands');
+      final first = PoseGestures.suggestionsFor(
+        PoseCatalog.byId('beach-duo-heart-hands')!,
+      ).first;
+      final sticker = find.byKey(PoseDetailKeys.gesture(first.slug));
+      await tapSticker(tester, sticker);
+      expect(find.byKey(ScreenKeys.poseDetail), findsOneWidget);
+      final name = PoseCopy.of(AppLocalizationsZh(), first.slug).name;
+      expect(tester.widget<Text>(find.byKey(PoseDetailKeys.name)).data, name);
+    });
+
+    testWidgets('手勢本身與 1 人姿勢的詳情頁不顯示這一列', (tester) async {
+      await pumpDetail(tester, 'gesture-peace');
+      expect(find.byKey(PoseDetailKeys.gestures), findsNothing);
+      await pumpDetail(tester, 'wall-arms-up');
+      expect(find.byKey(PoseDetailKeys.gestures), findsNothing);
+    });
+
+    testWidgets('非會員點鎖住的手勢進訂閱頁', (tester) async {
+      services = fakeServices(membership: freeMembershipGate());
+      final gate = services.membership;
+      // 找一個推薦裡含會員專屬手勢的多人姿勢。
+      final pose = PoseCatalog.all.firstWhere(
+        (p) =>
+            p.people >= 2 &&
+            !p.isGesture &&
+            PoseGestures.suggestionsFor(p)
+                .any((g) => !MembershipPolicy.isPoseUnlocked(g.slug, gate)),
+      );
+      final locked = PoseGestures.suggestionsFor(pose)
+          .firstWhere((g) => !MembershipPolicy.isPoseUnlocked(g.slug, gate));
+      await pumpDetail(tester, pose.slug);
+      final sticker = find.byKey(PoseDetailKeys.gesture(locked.slug));
+      await tapSticker(tester, sticker);
+      expect(find.byKey(ScreenKeys.membership), findsOneWidget);
+    });
+  });
+
+  test('PoseGestures.suggestionsFor：固定結果、不重複、不同姿勢推薦不同', () {
+    final duo = PoseCatalog.byId('cafe-duo-sofa-book')!;
+    final a = PoseGestures.suggestionsFor(duo);
+    expect(
+      PoseGestures.suggestionsFor(duo).map((g) => g.slug),
+      a.map((g) => g.slug),
+    );
+    expect(a.map((g) => g.slug).toSet(), hasLength(3));
+    expect(a.every((g) => g.isGesture), isTrue);
+    final distinct = {
+      for (final p in PoseCatalog.all.where(
+        (p) => p.people == 2 && !p.isGesture,
+      ))
+        PoseGestures.suggestionsFor(p).map((g) => g.slug).join(','),
+    };
+    expect(distinct.length, greaterThan(10));
+    // 1 人姿勢與手勢本身沒有推薦；同組不足 3 個時用另一組補滿。
+    expect(
+      PoseGestures.suggestionsFor(PoseCatalog.byId('wall-arms-up')!),
+      isEmpty,
+    );
+    expect(
+      PoseGestures.suggestionsFor(PoseCatalog.byId('gesture-peace')!),
+      isEmpty,
+    );
+    final onlyTwo = PoseCatalog.all
+        .where((p) => p.isGesture && p.people == 2)
+        .take(2)
+        .toList();
+    final onlyThree = PoseCatalog.all
+        .where((p) => p.isGesture && p.people == 3)
+        .take(1)
+        .toList();
+    final filled = PoseGestures.suggestionsFor(
+      duo,
+      catalog: [...onlyThree, ...onlyTwo],
+    );
+    expect(filled, hasLength(3));
+    expect(filled.take(2).every((g) => g.people == 2), isTrue);
   });
 
   testWidgets('找不到的姿勢顯示空狀態', (tester) async {

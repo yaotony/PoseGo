@@ -12,11 +12,13 @@ import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose.dart';
 import '../../shared/poses/pose_copy.dart';
 import '../../shared/poses/pose_filter.dart';
+import '../../shared/poses/pose_gestures.dart';
 import '../../shared/poses/pose_landmark_overlay.dart';
 import '../../shared/poses/pose_landmarks.dart';
 import '../../shared/poses/pose_photo.dart';
 import '../../shared/poses/pose_source.dart';
 import '../../shared/poses/pose_source_banner.dart';
+import '../../shared/poses/pose_sticker.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/favorite_button.dart';
 import '../../shared/widgets/sticker_card.dart';
@@ -32,6 +34,8 @@ abstract final class PoseDetailKeys {
   static Key zoom(BodyPart part) => Key('poseDetail.zoom.${part.name}');
   static const framingOverlay = Key('poseDetail.framingOverlay');
   static const body = Key('poseDetail.section.body');
+  static const gestures = Key('poseDetail.section.gestures');
+  static Key gesture(String slug) => Key('poseDetail.gesture.$slug');
   static const camera = Key('poseDetail.section.camera');
   static const framing = Key('poseDetail.section.framing');
   static const framingTip = Key('poseDetail.framingTip');
@@ -185,6 +189,8 @@ class _PoseDetailBody extends StatelessWidget {
         : pose.gender == PoseGender.male
         ? PeopleFilter.soloMale.label(l10n)
         : l10n.poseDetailPeople(pose.people);
+    // 多人姿勢（手勢本身除外）下方推薦可搭配的手勢（#103）。
+    final gestures = PoseGestures.suggestionsFor(pose);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -252,6 +258,15 @@ class _PoseDetailBody extends StatelessWidget {
           title: l10n.poseDetailSectionBody,
           child: _BodyInstructions(pose: pose, body: copy.body),
         ),
+        if (gestures.isNotEmpty) ...[
+          const SizedBox(height: PoseGoSpace.lg),
+          _Section(
+            key: PoseDetailKeys.gestures,
+            icon: Icons.back_hand_outlined,
+            title: l10n.poseDetailSectionGesture,
+            child: _GestureSuggestions(gestures: gestures),
+          ),
+        ],
         const SizedBox(height: PoseGoSpace.lg),
         _Section(
           key: PoseDetailKeys.camera,
@@ -274,6 +289,51 @@ class _PoseDetailBody extends StatelessWidget {
           child: _Paragraph(copy.safety),
         ),
       ],
+    );
+  }
+}
+
+/// 可搭配手勢（#103）：3 張手勢貼紙，點了進該手勢的詳情；會員專屬的手勢點了進訂閱頁，
+/// 與圖鑑、首頁的行為一致。
+class _GestureSuggestions extends StatelessWidget {
+  const _GestureSuggestions({required this.gestures});
+
+  final List<Pose> gestures;
+
+  @override
+  Widget build(BuildContext context) {
+    final gate = AppServicesScope.of(context).membership;
+    return ListenableBuilder(
+      listenable: gate,
+      builder: (context, _) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < gestures.length; i++) ...[
+            if (i > 0) const SizedBox(width: PoseGoSpace.sm),
+            Expanded(
+              child: Builder(
+                builder: (context) {
+                  final gesture = gestures[i];
+                  final locked = !MembershipPolicy.isPoseUnlocked(
+                    gesture.slug,
+                    gate,
+                  );
+                  return PoseSticker(
+                    key: PoseDetailKeys.gesture(gesture.slug),
+                    pose: gesture,
+                    locked: locked,
+                    onTap: () => context.push(
+                      locked
+                          ? Routes.membership
+                          : Routes.poseDetail(gesture.slug),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

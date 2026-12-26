@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../core/capture/group_chant.dart';
 import '../../l10n/app_localizations.dart';
+import '../../shared/poses/pose_catalog.dart';
+import '../../shared/poses/pose_photo.dart';
 import '../../shared/widgets/sticker_card.dart';
 
 /// 團體口號（#102）元件的 key，測試用。
@@ -13,6 +15,7 @@ abstract final class ChantKeys {
   static const random = Key('capture.chant.random');
   static const hint = Key('capture.chant.hint');
   static const overlay = Key('capture.chant.overlay');
+  static const gestureThumb = Key('capture.chant.gestureThumb');
   static Key option(String id) => Key('capture.chant.option.$id');
 }
 
@@ -98,7 +101,8 @@ class ChantHint extends StatelessWidget {
   }
 }
 
-/// 倒數大字下方的口號字幕：問句與「大家一起喊：甜！」。
+/// 倒數大字下方的口號字幕：問句與「大家一起喊：甜！」；口號有搭配手勢（#103）時，
+/// 下面再顯示該手勢的 1x 縮圖，讓大家看一眼就知道手怎麼比。
 class ChantCountdownCaption extends StatelessWidget {
   const ChantCountdownCaption({super.key, required this.chant});
 
@@ -108,6 +112,7 @@ class ChantCountdownCaption extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context).textTheme;
+    final gesture = PoseCatalog.byId(chant.gestureId);
     return Semantics(
       liveRegion: true,
       child: StickerCard(
@@ -133,6 +138,20 @@ class ChantCountdownCaption extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.labelLarge,
             ),
+            if (gesture != null) ...[
+              const SizedBox(height: PoseGoSpace.sm),
+              ClipRRect(
+                key: ChantKeys.gestureThumb,
+                borderRadius: BorderRadius.circular(PoseGoRadius.photo),
+                child: SizedBox(
+                  width: 72,
+                  child: AspectRatio(
+                    aspectRatio: PosePhoto.aspectRatio,
+                    child: PosePhoto(pose: gesture),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

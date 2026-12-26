@@ -29,6 +29,8 @@ CATALOG_PATH = BACKEND_DIR.parent / "assets" / "poses" / "catalog.json"
 # catalog.json（App 本機 catalog 的唯一依據）的難度字串對應到 API 的字串。
 DIFFICULTY_FROM_CATALOG = {"beginner": "beginner", "mid": "intermediate"}
 GENDER_FROM_CATALOG = {"F": "female", "M": "male"}
+# 只存在於 App 本機目錄、後端 seed 與 API 不收錄的場景：手勢（#103）。
+APP_ONLY_SCENES = {"gesture"}
 
 
 def _full_catalog() -> list[dict[str, Any]]:
@@ -71,7 +73,7 @@ def test_seed_poses_align_with_catalog_json() -> None:
             pose.body_instructions
         )
     assert {c["scene"] for c in catalog} == {s["slug"] for s in SCENES}
-    assert {c["scene"] for c in full} <= {s["slug"] for s in SCENES}
+    assert {c["scene"] for c in full} <= {s["slug"] for s in SCENES} | APP_ONLY_SCENES
     assert {style for p in DEMO_POSES for style in p.styles} <= {s["slug"] for s in STYLES}
 
 

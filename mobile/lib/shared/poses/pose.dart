@@ -11,7 +11,8 @@ enum PoseScene {
   cafe('cafe'),
   landmark('landmark'),
   indoor('indoor'),
-  other('other');
+  other('other'),
+  gesture('gesture');
 
   const PoseScene(this.slug);
 
@@ -26,6 +27,7 @@ enum PoseScene {
     PoseScene.landmark => l10n.sceneLandmark,
     PoseScene.indoor => l10n.sceneIndoor,
     PoseScene.other => l10n.sceneOther,
+    PoseScene.gesture => l10n.sceneGesture,
   };
 }
 
@@ -150,6 +152,7 @@ class Pose {
     required this.cameraAngle,
     required this.tone,
     this.people = 1,
+    this.tags = const [],
     this.remoteId,
     this.copy,
   });
@@ -168,6 +171,12 @@ class Pose {
 
   /// 建議人數。
   final int people;
+
+  /// 標籤（catalog.json 的 `tags`）。目前只有手勢場景的姿勢帶 `gesture`（#103）。
+  final List<String> tags;
+
+  /// 是否為手勢場景的姿勢（詳情頁不再推薦手勢、口號連動用）。
+  bool get isGesture => scene == PoseScene.gesture;
 
   /// API 來源的姿勢 id（UUID）；本機 catalog 的姿勢為 null。
   final String? remoteId;

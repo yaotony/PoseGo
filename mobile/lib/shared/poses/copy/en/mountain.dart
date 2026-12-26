@@ -610,12 +610,12 @@ const poseCopyEnMountain = <String, PoseCopy>{
     body: PoseBodyCopy(
       head: 'Look far away and breathe in, chin slightly up.',
       shoulders: 'Open the shoulders back with the chest forward.',
-      hands: 'Raise both arms sideways so fingertips touch the neighbours\'; the end people open their outer hand.',
+      hands: 'The middle person raises both arms to touch fingertips with each friend; the two end people only open the arm toward the middle.',
       waist: 'Stand tall with a slight lean back and stay steady.',
       legs: 'Feet hip-width apart with slightly bent knees.',
     ),
-    camera: 'Tripod about 70 cm, 6 m away, tilted up, landscape; settle first, then timer plus burst.',
-    framing: 'Full body of all five with every fingertip in frame, ridge near the lower third.',
+    camera: 'Tripod about 70 cm, 5 m away, tilted up, landscape; settle first, then timer plus burst.',
+    framing: 'Full body of all three, grouped in the middle with every fingertip in frame and space at both sides.',
     safety: 'Use flat ground far from edges and lower your arms if wind unbalances you.',
   ),
 };

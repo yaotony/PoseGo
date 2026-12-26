@@ -11,7 +11,7 @@ import 'package:posego/shared/poses/pose_copy.dart';
 import 'package:posego/shared/poses/pose_copy_en.dart';
 import 'package:posego/shared/poses/pose_copy_zh.dart';
 
-/// repo 根目錄的 catalog.json 是 400 個姿勢的唯一依據（測試在 mobile/ 下執行）。
+/// repo 根目錄的 catalog.json 是 416 個姿勢的唯一依據（測試在 mobile/ 下執行）。
 Map<String, dynamic> _readCatalog() {
   final file = File('../assets/poses/catalog.json');
   return jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
@@ -27,7 +27,7 @@ void main() {
 
   group('PoseCatalog 與 catalog.json 一致', () {
     test('姿勢數量、順序與 slug 相同', () {
-      expect(entries, hasLength(400));
+      expect(entries, hasLength(416));
       expect(
         PoseCatalog.all.map((p) => p.slug).toList(),
         entries.map((e) => e['slug']).toList(),
@@ -46,6 +46,7 @@ void main() {
         expect(pose.cameraAngle.slug, entry['camera_angle'], reason: reason);
         expect(pose.imageAsset, entry['asset'], reason: reason);
         expect(pose.people, entry['people'] ?? 1, reason: reason);
+        expect(pose.tags, entry['tags'] ?? const [], reason: reason);
       }
     });
 
@@ -71,8 +72,10 @@ void main() {
         final key = (pose.scene, pose.gender, pose.people.clamp(1, 3));
         if (groups.isEmpty || groups.last != key) groups.add(key);
       }
-      expect(groups, [
-        for (final scene in PoseScene.values) ...[
+      // 最後一個場景是手勢（#103）：2 人與 3 人以上混排，另有測試。
+      final regular = PoseScene.values.where((s) => s != PoseScene.gesture);
+      expect(groups.where((g) => g.$1 != PoseScene.gesture), [
+        for (final scene in regular) ...[
           (scene, PoseGender.female, 1),
           (scene, PoseGender.male, 1),
           (scene, PoseGender.any, 2),
@@ -80,6 +83,7 @@ void main() {
         ],
       ]);
       for (final (scene, gender, people) in groups) {
+        if (scene == PoseScene.gesture) continue;
         final expected = switch ((gender, people)) {
           (PoseGender.any, 2) => 6,
           (PoseGender.any, _) => 4,
@@ -98,19 +102,49 @@ void main() {
       }
     });
 
+    test('手勢場景（#103）：最後一個場景，16 式、gender any、2 或 3 人、帶 gesture 標籤', () {
+      expect(PoseScene.values.last, PoseScene.gesture);
+      expect(PoseScene.gesture.label(AppLocalizationsZh()), '手勢');
+      expect(PoseScene.gesture.label(AppLocalizationsEn()), 'Gestures');
+      final gestures = PoseCatalog.all
+          .where((p) => p.scene == PoseScene.gesture)
+          .toList();
+      expect(gestures, hasLength(16));
+      // 手勢排在目錄最後，其他場景的姿勢都沒有標籤。
+      expect(PoseCatalog.all.skip(400).toList(), gestures);
+      for (final pose in gestures) {
+        expect(pose.slug, startsWith('gesture-'));
+        expect(pose.gender, PoseGender.any, reason: pose.slug);
+        expect(pose.people, anyOf(2, 3), reason: pose.slug);
+        expect(pose.tags, ['gesture'], reason: pose.slug);
+        expect(pose.isGesture, isTrue);
+        final entry = entries.firstWhere((e) => e['slug'] == pose.slug);
+        expect(entry['tags'], ['gesture'], reason: pose.slug);
+      }
+      expect(gestures.where((p) => p.people == 2), hasLength(8));
+      expect(gestures.where((p) => p.people == 3), hasLength(8));
+      for (final pose in PoseCatalog.all.where((p) => !p.isGesture)) {
+        expect(pose.tags, isEmpty, reason: pose.slug);
+      }
+      // 口號連動用到的兩式。
+      expect(PoseCatalog.byId('gesture-finger-heart'), isNotNull);
+      expect(PoseCatalog.byId('gesture-number-2026'), isNotNull);
+    });
+
     test('多人姿勢：性別 any、slug 含 duo／group、1 人姿勢人數為 1', () {
       final multi = PoseCatalog.all.where((p) => p.people > 1).toList();
-      expect(multi, hasLength(80));
+      expect(multi, hasLength(96));
       for (final pose in multi) {
         expect(pose.gender, PoseGender.any, reason: pose.slug);
+        if (pose.isGesture) continue;
         expect(
           pose.slug,
           contains(pose.people == 2 ? '-duo-' : '-group-'),
           reason: pose.slug,
         );
       }
-      expect(multi.where((p) => p.people == 2), hasLength(48));
-      expect(multi.where((p) => p.people >= 3), hasLength(32));
+      expect(multi.where((p) => p.people == 2), hasLength(56));
+      expect(multi.where((p) => p.people >= 3), hasLength(40));
       expect(
         PoseCatalog.all
             .where((p) => p.people == 1)
@@ -120,7 +154,9 @@ void main() {
     });
 
     test('貼紙填色：不用紅白；同組連續 4 式各不相同；首頁女 2＋男 2 預覽 4 色不同', () {
-      for (final scene in PoseScene.values) {
+      for (final scene in PoseScene.values.where(
+        (s) => s != PoseScene.gesture,
+      )) {
         final female = PoseCatalog.all
             .where((p) => p.scene == scene && p.gender == PoseGender.female)
             .toList();
@@ -154,7 +190,7 @@ void main() {
   });
 
   group('姿勢文案', () {
-    test('繁中與英文都涵蓋全部 400 個姿勢，沒有多餘的 slug', () {
+    test('繁中與英文都涵蓋全部 416 個姿勢，沒有多餘的 slug', () {
       final slugs = PoseCatalog.all.map((p) => p.slug).toSet();
       expect(poseCopyZh.keys.toSet(), slugs);
       expect(poseCopyEn.keys.toSet(), slugs);

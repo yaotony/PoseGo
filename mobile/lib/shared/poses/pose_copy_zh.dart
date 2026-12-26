@@ -6,11 +6,12 @@ import 'copy/zh/cafe.dart';
 import 'copy/zh/landmark.dart';
 import 'copy/zh/indoor.dart';
 import 'copy/zh/other.dart';
+import 'copy/zh/gesture.dart';
 import 'pose_copy.dart';
 
-/// 400 個姿勢的繁體中文文案（依 `assets/poses/catalog.json` 的 pose 描述撰寫）。
+/// 416 個姿勢的繁體中文文案（依 `assets/poses/catalog.json` 的 pose 描述撰寫）。
 ///
-/// 本檔保留最早的 32 式；#52 新增的 288 式與 #101 新增的多人 80 式依場景放在 `copy/zh/<場景>.dart`，
+/// 本檔保留最早的 32 式；#52 新增的 288 式與 #101 新增的多人 80 式與 #103 新增的手勢 16 式依場景放在 `copy/zh/<場景>.dart`，
 /// 在這裡合併成一張表（檔案太大不好審，分場景也方便分批撰寫）。
 ///
 /// 身體部位指示每個部位一句；相機擺位、構圖提示、安全注意各 2 到 4 句。
@@ -24,6 +25,7 @@ const poseCopyZh = <String, PoseCopy>{
   ...poseCopyZhLandmark,
   ...poseCopyZhIndoor,
   ...poseCopyZhOther,
+  ...poseCopyZhGesture,
   'beach-look-back': PoseCopy(
     name: '海邊回眸',
     body: PoseBodyCopy(

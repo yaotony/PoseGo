@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-25",
+ "generated": "2026-12-27",
  "note": "示範照全部為 AI 合成（Gemini），上架前換成真人授權照。",
  "scenes": [
   {
@@ -33,6 +33,10 @@
   {
    "slug": "other",
    "name": "其他"
+  },
+  {
+   "slug": "gesture",
+   "name": "手勢"
   }
  ],
  "poses": [
@@ -576,13 +580,13 @@
    "people": 2,
    "slug": "beach-duo-back-sit",
    "name": "背靠背坐沙灘",
-   "pose": "兩位好友背靠背坐在沙灘上，各自抱膝看向海面，肩膀自然靠在一起，笑著放鬆",
+   "pose": "兩位好友背靠背坐沙灘抱膝，相機從上往下俯拍，背景只有沙與浪花，不拍海平線",
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/beach-duo-back-sit.jpg",
    "existing": false,
    "style": "friends",
-   "camera_angle": "eye_level"
+   "camera_angle": "high"
   },
   {
    "scene": "beach",
@@ -590,7 +594,7 @@
    "people": 2,
    "slug": "beach-duo-hat-share",
    "name": "同頂草帽",
-   "pose": "兩位閨蜜頭靠著頭，四隻手一起壓住同一頂寬簷草帽，轉向鏡頭開心地笑",
+   "pose": "兩人貼近站在畫面正中央，頭靠頭四隻手壓住同一頂草帽，只拍到胸口以上，手肘都在框內",
    "difficulty": "beginner",
    "framing": "half",
    "asset": "assets/poses/beach-duo-hat-share.jpg",
@@ -660,13 +664,13 @@
    "people": 3,
    "slug": "beach-group-picnic-cheers",
    "name": "沙灘野餐碰杯",
-   "pose": "四位朋友圍坐在沙灘野餐墊上，圍成半圓朝向鏡頭，各自舉杯在中間碰在一起",
+   "pose": "三位朋友坐野餐墊上緊靠畫面中間，面向鏡頭舉杯在中間碰杯，俯拍不見海平線",
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/beach-group-picnic-cheers.jpg",
    "existing": false,
    "style": "friends",
-   "camera_angle": "eye_level"
+   "camera_angle": "high"
   },
   {
    "scene": "beach",
@@ -688,13 +692,13 @@
    "people": 3,
    "slug": "beach-group-sunset-arc",
    "name": "夕陽並排回頭",
-   "pose": "五位朋友並肩排成弧形站在沙灘，手搭著肩，面向夕陽再一起回頭對鏡頭笑",
+   "pose": "三位朋友站畫面正中間靠緊，手搭肩一起回頭笑，只拍腰部以上，鏡頭從上往下拍",
    "difficulty": "beginner",
    "framing": "half",
    "asset": "assets/poses/beach-group-sunset-arc.jpg",
    "existing": false,
    "style": "friends",
-   "camera_angle": "eye_level"
+   "camera_angle": "high"
   },
   {
    "scene": "mountain",
@@ -1348,7 +1352,7 @@
    "people": 3,
    "slug": "mountain-group-arms-line",
    "name": "並排張開雙臂",
-   "pose": "五位朋友在山頂並排站成一行，雙臂向兩側張開，與隔壁人的指尖相碰",
+   "pose": "三位朋友在山頂靠中間並排站，雙臂向兩側張開與隔壁指尖相碰，最外側手臂收在框內",
    "difficulty": "mid",
    "framing": "full",
    "asset": "assets/poses/mountain-group-arms-line.jpg",
@@ -3286,7 +3290,7 @@
    "people": 3,
    "slug": "cafe-group-round-table",
    "name": "圓桌邊聊邊笑",
-   "pose": "四位朋友圍著大圓桌坐，各自捧著飲料，有人說話有人笑，面向鏡頭",
+   "pose": "三位朋友坐圓桌同一側並排面向鏡頭，各捧著飲料，有人說話有人笑，只拍胸口以上",
    "difficulty": "beginner",
    "framing": "half",
    "asset": "assets/poses/cafe-group-round-table.jpg",
@@ -4620,7 +4624,7 @@
    "people": 3,
    "slug": "indoor-group-family-dining",
    "name": "家人圍桌吃飯",
-   "pose": "一家人圍著餐桌吃飯，長輩為大家夾菜，成年子女笑著遞碗，面向鏡頭",
+   "pose": "三位家人坐餐桌同一側面向鏡頭，長輩夾菜給成年子女，只拍胸口以上，桌面在畫面下緣",
    "difficulty": "beginner",
    "framing": "half",
    "asset": "assets/poses/indoor-group-family-dining.jpg",
@@ -4634,7 +4638,7 @@
    "people": 3,
    "slug": "indoor-group-floor-circle",
    "name": "趴成一圈拍照",
-   "pose": "四位朋友在地毯上圍成一圈趴著，雙手托腮，頭朝中間，面向鏡頭笑",
+   "pose": "三位朋友趴地毯上頭朝中間成圈托腮笑，俯拍，三人集中在畫面中央，手腳都在框內",
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/indoor-group-floor-circle.jpg",
@@ -5266,7 +5270,7 @@
    "people": 3,
    "slug": "other-group-campfire",
    "name": "營火邊圍坐",
-   "pose": "四位朋友圍著營火坐成半圓，手握熱飲，火光照亮笑臉，看向鏡頭",
+   "pose": "夜晚營火邊三位朋友坐成小半圓靠在畫面中央，手握熱飲，火光照亮笑臉，看向鏡頭",
    "difficulty": "beginner",
    "framing": "full",
    "asset": "assets/poses/other-group-campfire.jpg",
@@ -5315,6 +5319,278 @@
    "existing": false,
    "style": "friends",
    "camera_angle": "eye_level"
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 2,
+   "slug": "gesture-finger-heart",
+   "name": "指尖比愛心",
+   "pose": "兩人並肩，各自拇指與食指交叉比小愛心，舉在臉頰旁朝向鏡頭，兩顆愛心高度對齊",
+   "difficulty": "beginner",
+   "framing": "half",
+   "asset": "assets/poses/gesture-finger-heart.jpg",
+   "existing": false,
+   "style": "romantic",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 2,
+   "slug": "gesture-heart-overhead",
+   "name": "頭上大愛心",
+   "pose": "兩人靠近，各舉一隻手臂在頭頂彎成半圓，指尖相碰合成一顆大愛心，臉朝鏡頭",
+   "difficulty": "beginner",
+   "framing": "half",
+   "asset": "assets/poses/gesture-heart-overhead.jpg",
+   "existing": false,
+   "style": "romantic",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 2,
+   "slug": "gesture-half-heart",
+   "name": "合體半顆心",
+   "pose": "兩人並肩，內側手各比半顆心（拇指與食指成弧形），靠攏後拼成一整顆愛心",
+   "difficulty": "beginner",
+   "framing": "half",
+   "asset": "assets/poses/gesture-half-heart.jpg",
+   "existing": false,
+   "style": "romantic",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 3,
+   "slug": "gesture-ok-hand",
+   "name": "OK 手勢",
+   "pose": "三人排成一排，各自在眼睛前比 OK 手勢，圈圈對著鏡頭，像戴著圓眼鏡",
+   "difficulty": "beginner",
+   "framing": "half",
+   "asset": "assets/poses/gesture-ok-hand.jpg",
+   "existing": false,
+   "style": "playful",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 3,
+   "slug": "gesture-peace",
+   "name": "雙指比耶",
+   "pose": "三人擠在一起，各舉一隻手比耶，食指與中指張開成 V 字，三隻手高低錯落",
+   "difficulty": "beginner",
+   "framing": "half",
+   "asset": "assets/poses/gesture-peace.jpg",
+   "existing": false,
+   "style": "playful",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 3,
+   "slug": "gesture-number-2026",
+   "name": "數字2026",
+   "pose": "四人並排，由左至右每人比一個數字，依序是 2、0、2、6，手舉在胸前同高",
+   "difficulty": "mid",
+   "framing": "half",
+   "asset": "assets/poses/gesture-number-2026.jpg",
+   "existing": false,
+   "style": "playful",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 2,
+   "slug": "gesture-high-five",
+   "name": "擊掌定格",
+   "pose": "兩人面對面各伸直一隻手臂擊掌，手掌在畫面正中央相貼，轉頭笑看鏡頭",
+   "difficulty": "beginner",
+   "framing": "half",
+   "asset": "assets/poses/gesture-high-five.jpg",
+   "existing": false,
+   "style": "friends",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 2,
+   "slug": "gesture-back-to-back",
+   "name": "背靠背站姿",
+   "pose": "兩人背靠背站直，雙臂在胸前交叉，肩膀與臀部貼緊，臉轉向鏡頭微笑",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/gesture-back-to-back.jpg",
+   "existing": false,
+   "style": "friends",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 3,
+   "slug": "gesture-crouch-stand",
+   "name": "蹲站交錯",
+   "pose": "前排兩人蹲下，後排一人站在中間，雙手搭前排肩膀，三人頭高上下錯落",
+   "difficulty": "mid",
+   "framing": "full",
+   "asset": "assets/poses/gesture-crouch-stand.jpg",
+   "existing": false,
+   "style": "friends",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 3,
+   "slug": "gesture-hands-stack",
+   "name": "疊手加油",
+   "pose": "俯拍三人圍成圈，把手依序疊在中間，手背朝上，抬頭笑看鏡頭",
+   "difficulty": "beginner",
+   "framing": "half",
+   "asset": "assets/poses/gesture-hands-stack.jpg",
+   "existing": false,
+   "style": "friends",
+   "camera_angle": "high",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 2,
+   "slug": "gesture-point-each",
+   "name": "互相指對方",
+   "pose": "兩人側身面對彼此，兩人各自用一根食指指向對方，另一手都叉腰，誇張地笑",
+   "difficulty": "beginner",
+   "framing": "half",
+   "asset": "assets/poses/gesture-point-each.jpg",
+   "existing": false,
+   "style": "playful",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 2,
+   "slug": "gesture-hand-frame",
+   "name": "手框住臉龐",
+   "pose": "兩人臉靠近，各用雙手拇指與食指在臉前比成長方形框，框住自己的臉，笑看鏡頭",
+   "difficulty": "mid",
+   "framing": "half",
+   "asset": "assets/poses/gesture-hand-frame.jpg",
+   "existing": false,
+   "style": "editorial",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 3,
+   "slug": "gesture-jump-freeze",
+   "name": "跳躍定格",
+   "pose": "三人並排同時跳起，雙腳離地、雙手高舉，在最高點定格，腳底都離開地面",
+   "difficulty": "mid",
+   "framing": "full",
+   "asset": "assets/poses/gesture-jump-freeze.jpg",
+   "existing": false,
+   "style": "playful",
+   "camera_angle": "low",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 3,
+   "slug": "gesture-sunglasses-stack",
+   "name": "墨鏡疊疊樂",
+   "pose": "三人都戴墨鏡，頭疊著頭上下錯開排成斜線，由高到低一起朝向鏡頭",
+   "difficulty": "mid",
+   "framing": "half",
+   "asset": "assets/poses/gesture-sunglasses-stack.jpg",
+   "existing": false,
+   "style": "editorial",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 2,
+   "slug": "gesture-forced-perspective",
+   "name": "視覺錯位",
+   "pose": "一人站在近處伸出手掌，另一人站遠處縮小，看起來像坐在那隻手掌上",
+   "difficulty": "mid",
+   "framing": "full",
+   "asset": "assets/poses/gesture-forced-perspective.jpg",
+   "existing": false,
+   "style": "playful",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
+  },
+  {
+   "scene": "gesture",
+   "gender": "any",
+   "people": 3,
+   "slug": "gesture-walk-away",
+   "name": "整排自然走",
+   "pose": "三人並肩朝前走，步伐一致，各自看向不同方向，沒有人看鏡頭，像抓拍",
+   "difficulty": "beginner",
+   "framing": "full",
+   "asset": "assets/poses/gesture-walk-away.jpg",
+   "existing": false,
+   "style": "natural",
+   "camera_angle": "eye_level",
+   "tags": [
+    "gesture"
+   ]
   }
  ]
 }

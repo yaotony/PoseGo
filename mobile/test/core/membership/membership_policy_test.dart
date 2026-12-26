@@ -12,9 +12,12 @@ void main() {
   final free = freeMembershipGate();
   final member = MembershipGate.member();
 
-  test('免費姿勢共 80 式：每個場景 1 人女 4 男 4、2 人前 2 式', () {
-    expect(MembershipPolicy.freePoseSlugs, hasLength(80));
-    for (final scene in PoseScene.values) {
+  // 8 個一般場景（手勢場景另有自己的閘門規則，見下方）。
+  final regularScenes = PoseScene.values.where((s) => s != PoseScene.gesture);
+
+  test('免費姿勢共 84 式：8 個一般場景各 1 人女 4 男 4、2 人前 2 式，加手勢場景前 4 式', () {
+    expect(MembershipPolicy.freePoseSlugs, hasLength(84));
+    for (final scene in regularScenes) {
       final inScene = PoseCatalog.all.where(
         (p) =>
             p.scene == scene && MembershipPolicy.freePoseSlugs.contains(p.slug),
@@ -37,8 +40,33 @@ void main() {
     }
   });
 
+  test('手勢場景前 4 式免費，其餘 12 式會員專屬（不分 2 人、3 人以上）', () {
+    final gestures = PoseCatalog.all
+        .where((p) => p.scene == PoseScene.gesture)
+        .toList();
+    expect(gestures, hasLength(16));
+    for (var i = 0; i < gestures.length; i++) {
+      expect(
+        MembershipPolicy.isPoseUnlocked(gestures[i].slug, free),
+        i < MembershipPolicy.freeGesturePoses,
+        reason: '${gestures[i].slug}（第 ${i + 1} 式）',
+      );
+      expect(MembershipPolicy.isPoseUnlocked(gestures[i].slug, member), isTrue);
+    }
+    expect(MembershipPolicy.freeGesturePoses, 4);
+    expect(
+      MembershipPolicy.isPoseUnlocked('gesture-finger-heart', free),
+      isTrue,
+    );
+    expect(MembershipPolicy.isPoseUnlocked('gesture-ok-hand', free), isTrue);
+    expect(
+      MembershipPolicy.isPoseUnlocked('gesture-number-2026', free),
+      isFalse,
+    );
+  });
+
   test('2 人免費的是每個場景依目錄順序的前 2 式，其餘 4 式會員專屬', () {
-    for (final scene in PoseScene.values) {
+    for (final scene in regularScenes) {
       final duo = PoseCatalog.all
           .where((p) => p.scene == scene && p.people == 2)
           .toList();
@@ -62,8 +90,10 @@ void main() {
     );
   });
 
-  test('3 人以上全部會員專屬', () {
-    final groups = PoseCatalog.all.where((p) => p.people >= 3).toList();
+  test('3 人以上全部會員專屬（手勢場景除外）', () {
+    final groups = PoseCatalog.all
+        .where((p) => p.people >= 3 && p.scene != PoseScene.gesture)
+        .toList();
     expect(groups, hasLength(32));
     for (final pose in groups) {
       expect(

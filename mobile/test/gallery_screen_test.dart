@@ -109,7 +109,7 @@ void main() {
     );
   });
 
-  testWidgets('全部篩選清掉後，8 個場景各先顯示女 2＋男 2 式，旁邊標示 50 式', (tester) async {
+  testWidgets('全部篩選清掉後，每個場景各先顯示 4 式，旁邊標示全部式數（手勢 16、其他 50）', (tester) async {
     await pumpGallery(tester);
     await showAll(tester);
 
@@ -120,7 +120,7 @@ void main() {
           PoseCatalog.all.where((p) => p.scene == scene).toList(),
         ).map((p) => p.slug),
     });
-    expect(slugs, hasLength(32));
+    expect(slugs, hasLength(36));
     final scrollable = find
         .descendant(
           of: find.byKey(GalleryKeys.list),
@@ -141,7 +141,12 @@ void main() {
         reason: '$scene 收合時應有 4 式',
       );
       expect(
-        find.descendant(of: section, matching: find.text('看全部 50 式')),
+        find.descendant(
+          of: section,
+          matching: find.text(
+            scene == PoseScene.gesture ? '看全部 16 式' : '看全部 50 式',
+          ),
+        ),
         findsOneWidget,
       );
     }
@@ -164,7 +169,7 @@ void main() {
     expect(stickers(), findsNWidgets(4));
   });
 
-  testWidgets('全部場景展開後，400 式都在圖鑑裡', (tester) async {
+  testWidgets('全部場景展開後，416 式都在圖鑑裡', (tester) async {
     await pumpGallery(tester);
     await showAll(tester);
     final scrollable = find
@@ -304,7 +309,7 @@ void main() {
         tester.widget<TextField>(find.byKey(keys.search)).controller!.text,
         isEmpty,
       );
-      expect(await collectSlugs(tester), hasLength(32));
+      expect(await collectSlugs(tester), hasLength(36));
     });
 
     testWidgets('搜尋比對說明文字，英文也能搜', (tester) async {

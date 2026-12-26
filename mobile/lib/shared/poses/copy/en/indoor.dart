@@ -577,14 +577,14 @@ const poseCopyEnIndoor = <String, PoseCopy>{
   'indoor-group-family-dining': PoseCopy(
     name: 'Family dinner around the table',
     body: PoseBodyCopy(
-      head: 'Everyone smiles at the camera; the serving elder glances at the bowl first.',
+      head: 'All three smile at the camera; the serving elder glances at the bowl first.',
       shoulders: 'Relax the shoulders and lower the table-side one.',
-      hands: 'The elder picks up food with chopsticks and steadies a bowl; the adult children offer bowls with both hands.',
+      hands: 'The elder picks up food with chopsticks and steadies a bowl; the adult children on either side offer bowls with both hands.',
       waist: 'Sit tall and lean slightly toward the table.',
       legs: 'Feet beside the chair legs.',
     ),
-    camera: 'Tripod about 110 cm, 3.5 m away, landscape; start once the food is on the table.',
-    framing: 'Waist-up with dishes and hands in frame, table centred, no faces blocked.',
+    camera: 'Tripod about 110 cm, 3 m away, landscape; start once the food is on the table.',
+    framing: 'Chest-up with all three on one side of the table, the tabletop at the bottom edge, dishes and hands in frame and no face blocked.',
     safety: 'Keep hot soup in the centre, pass bowls slowly and keep cutlery from elbows.',
   ),
   'indoor-group-floor-circle': PoseCopy(
@@ -597,7 +597,7 @@ const poseCopyEnIndoor = <String, PoseCopy>{
       legs: 'Legs straight or bent with relaxed toes, not kicking neighbours.',
     ),
     camera: 'Camera about 1.8 m high, 1.5 m from the centre, pointing down; timer plus burst on a stable stand.',
-    framing: 'Full body of all in a circle at the centre with rug around them.',
+    framing: 'Full body of all three in a tight circle at the centre with rug around them and no feet at the edge.',
     safety: 'Flatten the rug, pad hard floors and rise one at a time.',
   ),
   'indoor-group-stairs-stagger': PoseCopy(

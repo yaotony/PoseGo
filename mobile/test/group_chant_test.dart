@@ -15,6 +15,7 @@ import 'package:posego/features/me/settings_screen.dart';
 import 'package:posego/shared/poses/pose.dart';
 import 'package:posego/shared/poses/pose_catalog.dart';
 import 'package:posego/shared/poses/pose_copy.dart';
+import 'package:posego/shared/poses/pose_photo.dart';
 import 'package:posego/shared/poses/pose_source.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -131,9 +132,18 @@ void main() {
       expect(watermelon.tags, {'classic'});
 
       final heart = chants.firstWhere((c) => c.id == 'heart');
-      expect(heart.gestureId, 'heart');
+      expect(heart.gestureId, 'gesture-finger-heart');
       expect(heart.isGesture, isTrue);
       expect(heart.answerText, '比心');
+
+      final year = chants.firstWhere((c) => c.id == 'year2026');
+      expect(year.gestureId, 'gesture-number-2026');
+      // 口號的 gestureId 一定指到手勢場景的姿勢（#103）。
+      for (final c in chants.where((c) => c.gestureId != null)) {
+        final gesture = PoseCatalog.byId(c.gestureId);
+        expect(gesture, isNotNull, reason: '${c.id} 的 gestureId 不在目錄');
+        expect(gesture!.scene, PoseScene.gesture, reason: c.id);
+      }
 
       final groups = GroupChantStore.grouped(chants);
       expect(groups.keys.toList(), [
@@ -274,6 +284,39 @@ void main() {
       await tester.tap(find.byKey(CaptureControlKeys.shutter));
       await tester.pump();
       expect(inOverlay('大家一起：比心'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('口號有搭配手勢：倒數大字下方顯示手勢縮圖（#103）', (tester) async {
+      chantSettings.select('heart');
+      await pumpSession(tester);
+      await tester.tap(find.byKey(CaptureControlKeys.shutter));
+      await tester.pump();
+
+      final thumb = find.byKey(ChantKeys.gestureThumb);
+      expect(thumb, findsOneWidget);
+      // 縮圖在口號字幕卡片裡，用的是該手勢的 1x 縮圖。
+      expect(
+        find.descendant(of: find.byKey(ChantKeys.overlay), matching: thumb),
+        findsOneWidget,
+      );
+      final photo = tester.widget<PosePhoto>(
+        find.descendant(of: thumb, matching: find.byType(PosePhoto)),
+      );
+      expect(photo.pose.slug, 'gesture-finger-heart');
+      expect(photo.pose.imageAsset, 'assets/poses/gesture-finger-heart.jpg');
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('口號沒有搭配手勢：不顯示縮圖', (tester) async {
+      chantSettings.select('watermelon');
+      await pumpSession(tester);
+      await tester.tap(find.byKey(CaptureControlKeys.shutter));
+      await tester.pump();
+      expect(find.byKey(ChantKeys.overlay), findsOneWidget);
+      expect(find.byKey(ChantKeys.gestureThumb), findsNothing);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     });
