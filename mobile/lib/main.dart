@@ -8,6 +8,7 @@ import 'core/auth/auth_session.dart';
 import 'core/collection/pose_collection_store.dart';
 import 'core/collection/synced_pose_collection_store.dart';
 import 'core/di/app_services.dart';
+import 'core/licenses/third_party_licenses.dart';
 import 'core/sync/capture_session_recorder.dart';
 
 /// API 位址，含版本前綴，例如 `http://10.0.2.2:8000/api/v1`。沒設定就不同步（只用本機）。
@@ -19,6 +20,7 @@ const _devToken = String.fromEnvironment('POSEGO_DEV_TOKEN');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  ThirdPartyNotices.register();
   final prefs = await SharedPreferences.getInstance();
   final localCollection = SharedPrefsPoseCollectionStore(prefs);
 

@@ -48,7 +48,14 @@ class _CaptureOnboardingScreenState extends State<CaptureOnboardingScreen> {
     if (status == CameraPermissionStatus.granted) {
       context.pushReplacement(Routes.captureSessionFor(widget.poseId));
     } else {
-      context.push(Routes.capturePermissionFor(widget.poseId));
+      context.push(
+        Routes.capturePermissionFor(
+          blocked:
+              status == CameraPermissionStatus.permanentlyDenied ||
+              status == CameraPermissionStatus.restricted,
+          poseId: widget.poseId,
+        ),
+      );
     }
   }
 
