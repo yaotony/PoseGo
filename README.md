@@ -139,17 +139,6 @@ pull request 與 push 到 main；只在 `mobile/` 或此 workflow 有變動時�
 
    更新依賴後請重新匯出 Docker 用的 requirements：`uv export --no-dev --no-emit-project -o requirements.txt`（含 hash，Dockerfile 以 `pip install --require-hashes` 安裝）。
 
-   身分驗證（OIDC／JWT）：除 `/health`、`/ready`、`/api/v1/meta` 外，所有端點都要帶 `Authorization: Bearer <jwt>`，新端點不加 `@public` 就需要登入（`backend/app/auth.py`）。設定是 `.env` 的 `OIDC_ISSUER`、`OIDC_AUDIENCE`、`OIDC_JWKS_URL`（必填）。正式 OIDC 提供者尚未選定；本機開發用測試金鑰，金鑰只存在 `backend/.dev-auth/`（不進版控）：
-
-   ```bash
-   cd backend
-   uv run python -m scripts.dev_auth init                 # 產生 RSA 金鑰與 jwks.json
-   set -a; source ../.env; set +a
-   uv run python -m scripts.dev_auth token --sub dev-user # 印出 token（iss／aud 取自 .env）
-   ```
-
-   compose 會把 `backend/.dev-auth` 唯讀掛進 api 容器，`.env.example` 的 `OIDC_JWKS_URL=file:///app/.dev-auth/jwks.json` 指向它；不經 compose 直接跑時改成 `file://<repo 絕對路徑>/backend/.dev-auth/jwks.json`。`file://`、`http://` 只在 `APP_ENV=local` 允許。測試不需要任何外部帳號：每次執行都在測試內產生 RSA 金鑰，並在 127.0.0.1 隨機埠提供 JWKS。
-
    身分驗證（OIDC／JWT）：除 `/health`、`/ready`、`/api/v1/meta`、`/api/v1/poses`、`/api/v1/poses/{poseId}`（公開的圖鑑內容）外，所有端點（含 `/api/v1/recommendations`）都要帶 `Authorization: Bearer <jwt>`，新端點不加 `@public` 就需要登入（`backend/app/auth.py`）。設定是 `.env` 的 `OIDC_ISSUER`、`OIDC_AUDIENCE`、`OIDC_JWKS_URL`（必填）。正式 OIDC 提供者尚未選定；本機開發用測試金鑰，金鑰只存在 `backend/.dev-auth/`（不進版控）：
 
    ```bash

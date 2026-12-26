@@ -43,7 +43,7 @@ void main() {
       final poses = await client.fetchPoses();
 
       expect(requested.map((q) => q['offset']), [
-        for (var i = 0; i < all.length; i += 10) '$i',
+        for (var offset = 0; offset < all.length; offset += 10) '$offset',
       ]);
       expect(poses.map((p) => p.slug), PoseCatalog.all.map((p) => p.slug));
       final first = poses.first;
@@ -73,6 +73,31 @@ void main() {
       expect(pose.slug, 'brand-new-pose');
       expect(PoseCatalog.byId('brand-new-pose'), isNull);
       expect(pose.tone, isNotNull);
+    });
+
+    test('風格取第一個認得的；本機沒有的姿勢相機角度先當平視，詳情再補', () {
+      final json = cloudSummaryJson(PoseCatalog.all.first)
+        ..['slug'] = 'brand-new-pose'
+        ..['styles'] = ['unknown-style', 'playful', 'romantic'];
+      final pose = PoseApiMapper.summary(json, 0);
+      expect(pose.style, PoseStyle.playful);
+      expect(pose.cameraAngle, CameraAngle.eyeLevel);
+
+      final detailed = PoseApiMapper.detail({
+        ...json,
+        'camera_angle': 'high',
+        'body_instructions': {},
+      }, pose);
+      expect(detailed.cameraAngle, CameraAngle.highAngle);
+      expect(detailed.style, PoseStyle.playful);
+    });
+
+    test('本機 catalog 有的姿勢沿用本機的風格與相機角度', () {
+      final local = PoseCatalog.byId('beach-look-back')!;
+      final json = cloudSummaryJson(local)..['styles'] = ['playful'];
+      final pose = PoseApiMapper.summary(json, 0);
+      expect(pose.style, local.style);
+      expect(pose.cameraAngle, local.cameraAngle);
     });
 
     test('非 200 回應丟 PoseApiException', () async {

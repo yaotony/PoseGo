@@ -51,33 +51,21 @@ class PoseDetailScreen extends StatefulWidget {
 }
 
 class _PoseDetailScreenState extends State<PoseDetailScreen> {
-  @override
-  void initState() {
-    super.initState();
-    // 開啟過就記進「最近使用」；等第一個 frame 後再寫，避免在 build 期間通知監聽者。
-    _recordOpened(widget.poseId);
-  }
-
-  void _recordOpened(String poseId) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final pose = PoseSourceScope.of(context).byId(poseId);
-      if (pose == null) return;
-      AppServicesScope.of(context).poseCollection.recordOpened(pose.slug);
-    });
-  }
-
   /// 列表裡的姿勢（可能只有摘要）。
   Pose? _base;
 
   /// 完整內容；API 詳情載入中為 null。
   Pose? _resolved;
 
+  /// 已經記進「最近使用」的姿勢 id（同一頁只記一次）。
+  String? _recordedId;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final source = PoseSourceScope.of(context);
     final base = source.byId(widget.poseId);
+    _recordOpened(base);
     // 來源只是改了提示或載入狀態時，姿勢物件不變，不重新取詳情。
     if (identical(base, _base) && _resolved != null) return;
     if (identical(base, _base) && base == null) return;
@@ -91,9 +79,20 @@ class _PoseDetailScreenState extends State<PoseDetailScreen> {
     if (oldWidget.poseId != widget.poseId) {
       final source = PoseSourceScope.of(context);
       _base = source.byId(widget.poseId);
-      _recordOpened(widget.poseId);
+      _recordOpened(_base);
       _resolve(source, _base);
     }
+  }
+
+  /// 開啟過就記進「最近使用」；等第一個 frame 後再寫，避免在 build 期間通知監聽者。
+  void _recordOpened(Pose? base) {
+    if (base == null || _recordedId == widget.poseId) return;
+    _recordedId = widget.poseId;
+    final id = widget.poseId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AppServicesScope.of(context).poseCollection.recordOpened(id);
+    });
   }
 
   void _resolve(PoseSourceController source, Pose? base) {
@@ -142,8 +141,8 @@ class _PoseDetailScreenState extends State<PoseDetailScreen> {
       appBar: AppBar(
         title: Text(l10n.poseDetailTitle),
         actions: [
-          if (base != null) ...[
-            FavoriteButton(slug: base.slug),
+          if (pose != null) ...[
+            FavoriteButton(slug: pose.slug),
             const SizedBox(width: PoseGoSpace.sm),
           ],
         ],

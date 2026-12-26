@@ -31,17 +31,31 @@ DIFFICULTY_FROM_CATALOG = {"beginner": "beginner", "mid": "intermediate"}
 GENDER_FROM_CATALOG = {"F": "female", "M": "male"}
 
 
-def _catalog() -> list[dict[str, Any]]:
+def _full_catalog() -> list[dict[str, Any]]:
+    """App 本機 catalog 的全部姿勢（目前 320 式，數量不寫死）。"""
     return json.loads(CATALOG_PATH.read_text(encoding="utf-8"))["poses"]
+
+
+def _catalog() -> list[dict[str, Any]]:
+    """catalog 中被 seed 收錄的姿勢（順序同 seed）。
+
+    seed 只放 `app/data/poses.json` 的少數示範式（不是整份 catalog），所以 API 回傳的內容
+    要與 catalog 裡「同 slug」的項目比對。
+    """
+    by_slug = {c["slug"]: c for c in _full_catalog()}
+    return [by_slug[p.slug] for p in DEMO_POSES if p.slug in by_slug]
 
 
 # --- seed 與 catalog 對齊（不需要資料庫）---
 
 
 def test_seed_poses_align_with_catalog_json() -> None:
+    full = _full_catalog()
+    assert len({c["slug"] for c in full}) == len(full), "catalog 的 slug 不可重複"
     catalog = _catalog()
-    assert len(catalog) == 32
+    # seed 的每一式都必須存在於實際的 catalog（slug 對得上）。
     assert [p.slug for p in DEMO_POSES] == [c["slug"] for c in catalog]
+    assert len(DEMO_POSES) > 0
     by_slug = {p.slug: p for p in DEMO_POSES}
     for entry in catalog:
         pose = by_slug[entry["slug"]]
@@ -57,6 +71,7 @@ def test_seed_poses_align_with_catalog_json() -> None:
             pose.body_instructions
         )
     assert {c["scene"] for c in catalog} == {s["slug"] for s in SCENES}
+    assert {c["scene"] for c in full} <= {s["slug"] for s in SCENES}
     assert {style for p in DEMO_POSES for style in p.styles} <= {s["slug"] for s in STYLES}
 
 
@@ -100,7 +115,7 @@ def _slugs(body: dict[str, Any]) -> list[str]:
 
 def test_poses_are_public_and_list_matches_contract_shape(db_client: TestClient) -> None:
     body = _list(db_client, limit=100)  # 不帶 token
-    assert body["total"] == 32
+    assert body["total"] == len(DEMO_POSES)
     assert (body["limit"], body["offset"]) == (100, 0)
     assert _slugs(body) == sorted(p.slug for p in DEMO_POSES)
     item = next(i for i in body["items"] if i["slug"] == "beach-look-back")
@@ -130,7 +145,7 @@ def test_poses_are_public_and_list_matches_contract_shape(db_client: TestClient)
 
 def test_default_pagination(db_client: TestClient) -> None:
     body = _list(db_client)
-    assert (body["limit"], body["offset"], body["total"]) == (20, 0, 32)
+    assert (body["limit"], body["offset"], body["total"]) == (20, 0, len(DEMO_POSES))
     assert len(body["items"]) == 20
 
 
@@ -217,13 +232,13 @@ def test_pagination_walks_all_pages_without_overlap(db_client: TestClient) -> No
     offset = 0
     while True:
         page = _list(db_client, limit=10, offset=offset)
-        assert page["total"] == 32
+        assert page["total"] == len(DEMO_POSES)
         collected += _slugs(page)
         if len(page["items"]) < 10:
             break
         offset += 10
     assert collected == everything
-    assert len(set(collected)) == 32
+    assert len(set(collected)) == len(DEMO_POSES)
 
 
 def test_pagination_with_filter_and_edges(db_client: TestClient) -> None:

@@ -24,7 +24,7 @@ abstract final class MeScreenKeys {
   static const licenses = Key('me.licenses');
 }
 
-/// 我的：語言、隱私、本機照片、即時教練、AI 與授權說明、版本。
+/// 我的：語言、姿勢資料來源、隱私、本機照片、即時教練、AI 與授權說明、版本。
 class MeScreen extends StatefulWidget {
   const MeScreen({super.key});
 
@@ -99,10 +99,10 @@ class _MeScreenState extends State<MeScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final count = _photoCount;
-    final liveCoach = AppServicesScope.of(context).liveCoach.enabled;
     final source = PoseSourceScope.of(context);
     final useApi = source.mode == PoseSourceMode.api;
+    final count = _photoCount;
+    final liveCoach = AppServicesScope.of(context).liveCoach.enabled;
     return Scaffold(
       key: ScreenKeys.me,
       appBar: AppBar(title: Text(l10n.meTitle)),

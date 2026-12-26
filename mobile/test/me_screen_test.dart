@@ -23,11 +23,13 @@ void main() {
       poseEstimator: StubPoseEstimator(),
       cameraPermission: FakeCameraPermissionGateway(),
     );
+    final poseSource = PoseSourceController();
+    addTearDown(poseSource.dispose);
     await tester.pumpWidget(
       AppServicesScope(
         services: services,
         child: PoseSourceScope(
-          controller: PoseSourceController(),
+          controller: poseSource,
           child: const MaterialApp(
             supportedLocales: supportedAppLocales,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
