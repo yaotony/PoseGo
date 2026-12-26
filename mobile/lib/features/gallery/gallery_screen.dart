@@ -13,6 +13,7 @@ import '../../shared/poses/pose_filter.dart';
 import '../../shared/poses/pose_filter_bar.dart';
 import '../../shared/poses/pose_sticker.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/favorite_button.dart';
 
 /// 圖鑑元件的 key，測試用。
 abstract final class GalleryKeys {
@@ -154,12 +155,21 @@ class _SceneSection extends StatelessWidget {
               if (j > i) const SizedBox(width: PoseGoSpace.lg),
               Expanded(
                 child: j < shown.length
-                    ? PoseSticker(
-                        key: GalleryKeys.pose(shown[j].slug),
-                        pose: shown[j],
-                        angle: _angles[j % _angles.length],
-                        onTap: () =>
-                            context.push(Routes.poseDetail(shown[j].slug)),
+                    ? Stack(
+                        children: [
+                          PoseSticker(
+                            key: GalleryKeys.pose(shown[j].slug),
+                            pose: shown[j],
+                            angle: _angles[j % _angles.length],
+                            onTap: () =>
+                                context.push(Routes.poseDetail(shown[j].slug)),
+                          ),
+                          Positioned(
+                            top: PoseGoSpace.sm,
+                            right: PoseGoSpace.sm,
+                            child: FavoriteButton(slug: shown[j].slug),
+                          ),
+                        ],
                       )
                     : const SizedBox.shrink(),
               ),

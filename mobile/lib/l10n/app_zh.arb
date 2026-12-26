@@ -381,5 +381,13 @@
   "gallerySearchHint": "搜尋姿勢名或說明",
   "@gallerySearchHint": {"description": "圖鑑搜尋框的提示文字"},
   "gallerySearchClear": "清除搜尋",
-  "@gallerySearchClear": {"description": "圖鑑搜尋框的清除按鈕（無障礙說明）"}
+  "@gallerySearchClear": {"description": "圖鑑搜尋框的清除按鈕（無障礙說明）"},
+  "favoriteAdd": "加入收藏",
+  "@favoriteAdd": {"description": "收藏按鈕（尚未收藏）的無障礙標籤"},
+  "favoriteRemove": "取消收藏",
+  "@favoriteRemove": {"description": "收藏按鈕（已收藏）的無障礙標籤"},
+  "favoritesEmptyAction": "去圖鑑逛逛",
+  "@favoritesEmptyAction": {"description": "收藏空狀態的按鈕，前往姿勢圖鑑"},
+  "homeRecentTitle": "最近看過",
+  "@homeRecentTitle": {"description": "首頁：最近開啟的姿勢區塊標題"}
 }

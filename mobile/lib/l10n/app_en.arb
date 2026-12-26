@@ -190,5 +190,9 @@
   "filterAllStyles": "Any style",
   "filterAllAngles": "Any angle",
   "gallerySearchHint": "Search pose names or tips",
-  "gallerySearchClear": "Clear search"
+  "gallerySearchClear": "Clear search",
+  "favoriteAdd": "Add to favorites",
+  "favoriteRemove": "Remove from favorites",
+  "favoritesEmptyAction": "Browse poses",
+  "homeRecentTitle": "Recently viewed"
 }
