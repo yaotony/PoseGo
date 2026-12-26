@@ -8,6 +8,10 @@ import '../camera/camera_service.dart';
 import '../camera/plugin_camera_service.dart';
 import '../capture/capture_onboarding_store.dart';
 import '../consent/consent_store.dart';
+import '../collection/pose_collection_store.dart';
+import '../capture/gal_gallery_access.dart';
+import '../capture/gallery_access.dart';
+import '../capture/photo_store.dart';
 import '../pose/live_coach_settings.dart';
 import '../pose/mediapipe_pose_estimator.dart';
 import '../pose/pose_estimator.dart';
@@ -26,11 +30,17 @@ class AppServices {
     AccessibilitySettings? accessibility,
     VoiceSpeaker? voiceSpeaker,
     UrlOpener? openUrl,
+    PhotoStore? photoStore,
+    GalleryAccess? galleryAccess,
+    PoseCollectionStore? poseCollection,
   }) : captureOnboarding =
            captureOnboarding ?? InMemoryCaptureOnboardingStore(),
        consent = consent ?? liveCoach?.consent ?? InMemoryConsentStore(),
        accessibility = accessibility ?? AccessibilitySettings(),
-       openUrl = openUrl ?? openExternalUrl {
+       openUrl = openUrl ?? openExternalUrl,
+       photoStore = photoStore ?? InMemoryPhotoStore(),
+       galleryAccess = galleryAccess ?? StubGalleryAccess(),
+       poseCollection = poseCollection ?? InMemoryPoseCollectionStore() {
     this.liveCoach = liveCoach ?? LiveCoachSettings(consent: this.consent);
     feedback = CaptureFeedback(
       settings: this.accessibility,
@@ -45,6 +55,7 @@ class AppServices {
   factory AppServices.shell({
     ConsentStore? consent,
     AccessibilitySettings? accessibility,
+    PoseCollectionStore? poseCollection,
   }) {
     const permission = PermissionHandlerCameraGateway();
     final camera = PluginCameraService(permission: permission);
@@ -54,6 +65,9 @@ class AppServices {
       cameraPermission: permission,
       consent: consent,
       accessibility: accessibility,
+      photoStore: LocalPhotoStore(),
+      galleryAccess: const GalGalleryAccess(),
+      poseCollection: poseCollection,
     );
   }
 
@@ -78,6 +92,15 @@ class AppServices {
 
   /// 開啟外部網址（隱私政策）。
   final UrlOpener openUrl;
+
+  /// 拍下的照片：存在 App 私有目錄，不自動上傳。
+  final PhotoStore photoStore;
+
+  /// 把照片新增到系統相簿（使用者按下才會呼叫）。
+  final GalleryAccess galleryAccess;
+
+  /// 姿勢收藏與最近開啟（本機儲存）。
+  final PoseCollectionStore poseCollection;
 }
 
 /// 把 [AppServices] 提供給子樹。

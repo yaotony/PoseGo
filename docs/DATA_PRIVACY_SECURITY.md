@@ -23,13 +23,19 @@
 ```
 相機感光元件 ──> camera 套件（原生 CameraX／AVFoundation）──> 預覽 texture ──> 拍攝畫面
                                                       ├─> takePicture ──> App 暫存目錄的 JPEG
+                                                      │                   └─> 拍完立刻搬進 App 私有目錄（LocalPhotoStore）
+                                                      │                         └─> 使用者按「存進相簿」才新增到系統相簿（gal）
                                                       └─> image stream（記憶體）──> 裝置上的 MediaPipe ──> 骨架關鍵點 ──> 拍攝畫面疊圖
 ```
 
 1. **權限**：進入腳架拍攝畫面時只「查詢」權限（不跳系統對話框）。未詢問或拒絕時先顯示 App 內說明頁，使用者按下「允許相機」才呼叫系統請求；永久拒絕或受限制時只提供「前往設定」。`PluginCameraService.initialize` 在權限未允許時直接拒絕開相機。
 2. **預覽影格**：只在記憶體裡交給原生預覽 texture 顯示，不寫檔、不送出裝置。即時姿勢教練開啟時（issue #31），`PluginCameraService` 以 `startImageStream` 把影格交給 `MediaPipePoseEstimator`：Android 在 Dart 記憶體中降取樣並轉成 RGBA、iOS 直接複製 BGRA，交給裝置上的 MediaPipe 後即丟棄，不寫檔、不上傳。輸出只有 33 個關鍵點座標與可信度，只用來畫骨架，不記錄、不上傳。
 3. **不錄音**：`CameraController` 以 `enableAudio: false` 建立。Android manifest 移除 camera 套件合併進來的 `RECORD_AUDIO` 與 `WRITE_EXTERNAL_STORAGE`，只保留 `CAMERA`。
-4. **照片**：按下快門後由 camera 套件寫到 App 自己的暫存目錄（Android 為 App cache、iOS 為 `NSTemporaryDirectory()`），其他 App 讀不到，系統可能在空間不足時清除。這個版本還沒有存進系統相簿，也沒有任何上傳；上傳只會在使用者主動選擇雲端功能時發生（見上方 Default behavior 第 3 點）。iOS `Info.plist` 已備好 `NSPhotoLibraryAddUsageDescription`（只新增、不讀取），供之後「存到照片」使用。
+4. **照片**：按下快門（或倒數到 0）後，camera 套件先把 JPEG 寫到 App 暫存目錄（Android 為 App cache、iOS 為 `NSTemporaryDirectory()`），`LocalPhotoStore.adopt` 立刻把它搬進 **App 私有目錄** `<getApplicationSupportDirectory()>/photos/`：Android 為 App 內部儲存（`/data/data/<package>/files/photos`）、iOS 為沙盒的 `Library/Application Support/photos`。這個目錄其他 App 與 iOS「檔案」App 都讀不到，系統也不會因空間不足而清除；檔名只含照片 id，不含位置或使用者資訊。
+   - **不自動上傳**：照片的所有出口只有兩個，都由使用者在「檢視連拍」頁按下才發生——存進系統相簿（見下），或刪除。程式沒有任何網路呼叫；上傳只會在使用者主動選擇雲端功能時發生（見上方 Default behavior 第 3 點）。
+   - **存進系統相簿**（`GalGalleryAccess`，pub.dev `gal` 套件）：只要求「新增照片」權限，不讀取相簿。按下「存進相簿」後，若尚未取得權限，先顯示 App 內說明（只新增這張、不讀取其他照片、不上傳），使用者按「繼續」才呼叫系統請求；被拒絕時說明「照片仍保留在姿拍裡」並提供「前往設定」，照片不會遺失。iOS 為 `NSPhotoLibraryAddUsageDescription`；Android 10（API 29）以上寫入 MediaStore，不需要任何儲存權限，只有 Android 9（API 28）以下才宣告 `WRITE_EXTERNAL_STORAGE`（`android:maxSdkVersion="28"`）。仍不宣告 `READ_EXTERNAL_STORAGE`、`READ_MEDIA_IMAGES` 與 iOS 的完整相簿讀取權限。
+   - **刪除與清除**：檢視頁刪除單張前一定先確認（已存進系統相簿的副本不會被刪）；「我的」頁的「清除本機照片」會在確認後刪除私有目錄裡所有照片並顯示張數。
+   - **系統備份**：私有目錄預設會納入 Android Auto Backup 與 iOS iCloud／iTunes 裝置備份；這是 OS 的備份機制，不是 App 上傳。是否把私有照片排除在備份之外（Android `dataExtractionRules`、iOS `isExcludedFromBackup`）尚未實作，待 owner 決定，見 THREAT_MODEL PHO-01。
 5. **生命週期**：App 進背景（`inactive`／`hidden`／`paused`）或離開拍攝畫面時釋放相機，回前景再重新查詢權限並開啟；開關相機依呼叫順序排隊，不會在背景留下開著的相機。系統的相機使用指示燈是最後一道防線。
 6. **網路**：相機相關程式碼沒有任何網路呼叫；release 版 Android 合併後的 manifest 仍沒有 `INTERNET` 權限（camera 套件依賴的 androidx.media3 會帶入 `ACCESS_NETWORK_STATE`，只能查詢網路狀態，不能連網；2026-12-25 以 `aapt2 dump permissions` 確認 issue #31 的 release APK 仍是如此）。MediaPipe 的使用量 metrics 見下一節。
 

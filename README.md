@@ -34,6 +34,7 @@ posego/
 │   ├── DATA_PRIVACY_SECURITY.md
 │   ├── THREAT_MODEL.md         # 威脅模型、相機／媒體資料流圖、控制對照表
 │   ├── BUILD_MATRIX.md         # 實測工具與套件版本
+│   ├── TEST_REPORT.md          # 測試報告與功能說明（含截圖，截圖在 docs/screenshots/）
 │   ├── PHASE0_PLAN.md
 │   ├── API_CONVENTIONS.md
 │   ├── CONTRIBUTING.md         # Conventional Commits 與 SemVer
@@ -54,8 +55,8 @@ posego/
     ├── alembic.ini
     ├── docker-entrypoint.sh    # 容器啟動前執行 alembic upgrade head
     ├── migrations/             # Alembic migration（schema 正本）
-    ├── app/                    # settings、logging_config、middleware、errors、checks、routers/、db/、seed.py
-    ├── scripts/                # check_openapi.py（合約與程式比對）
+    ├── app/                    # settings、auth（OIDC／JWT、預設拒絕）、openapi_security、logging_config、middleware、errors、checks、routers/、db/、seed.py
+    ├── scripts/                # check_openapi.py（合約與程式比對）、dev_auth.py（本機開發用 JWT 金鑰與 token）
     └── tests/
 ```
 
@@ -136,11 +137,24 @@ pull request 與 push 到 main；只在 `mobile/` 或此 workflow 有變動時�
 
    API 測試以假依賴取代資料庫。`tests/test_migrations.py`（upgrade／downgrade、schema 與原 SQL 比對、ORM 與 migration 一致、seed 重跑）需要 PostgreSQL：預設用 testcontainers 自動起 `postgres:17`（需要 Docker，使用隨機埠）；也可設定 `TEST_DATABASE_URL`（`postgresql+psycopg://`，帳號需有 CREATE DATABASE 權限）指向自備的伺服器。兩者都沒有時這些測試會 skip（本機可以，CI 不允許，見上方 CI 段落）。
 
-   更新依賴後請重新匯出 Docker 用的 requirements：`uv export --no-dev --no-hashes --no-emit-project -o requirements.txt`。
+   更新依賴後請重新匯出 Docker 用的 requirements：`uv export --no-dev --no-emit-project -o requirements.txt`（含 hash，Dockerfile 以 `pip install --require-hashes` 安裝）。
+
+   身分驗證（OIDC／JWT）：除 `/health`、`/ready`、`/api/v1/meta` 外，所有端點都要帶 `Authorization: Bearer <jwt>`，新端點不加 `@public` 就需要登入（`backend/app/auth.py`）。設定是 `.env` 的 `OIDC_ISSUER`、`OIDC_AUDIENCE`、`OIDC_JWKS_URL`（必填）。正式 OIDC 提供者尚未選定；本機開發用測試金鑰，金鑰只存在 `backend/.dev-auth/`（不進版控）：
+
+   ```bash
+   cd backend
+   uv run python -m scripts.dev_auth init                 # 產生 RSA 金鑰與 jwks.json
+   set -a; source ../.env; set +a
+   uv run python -m scripts.dev_auth token --sub dev-user # 印出 token（iss／aud 取自 .env）
+   ```
+
+   compose 會把 `backend/.dev-auth` 唯讀掛進 api 容器，`.env.example` 的 `OIDC_JWKS_URL=file:///app/.dev-auth/jwks.json` 指向它；不經 compose 直接跑時改成 `file://<repo 絕對路徑>/backend/.dev-auth/jwks.json`。`file://`、`http://` 只在 `APP_ENV=local` 允許。測試不需要任何外部帳號：每次執行都在測試內產生 RSA 金鑰，並在 127.0.0.1 隨機埠提供 JWKS。
 
 3. API health：`http://localhost:8000/health`（應回 200）
    API ready（實際查詢 PostgreSQL 與 Redis，任一失敗回 503）：`http://localhost:8000/ready`
 4. OpenAPI docs：`http://localhost:8000/docs`
+   埠與綁定位址：`API_PORT`（預設 8000）、`POSTGRES_PORT`（5432）、`REDIS_PORT`（6379）都在 `.env` 設定；本機埠被占用時只改 `.env` 再 `docker compose up -d` 即可，不必改 `docker-compose.yml`（上面的網址以預設埠 8000 為例，改過請對應替換）。預設只綁 `127.0.0.1`，區網其他裝置連不到；要讓實機測試裝置連入時，才在 `.env` 設 `BIND_HOST=0.0.0.0`，並先確認 `POSTGRES_PASSWORD` 不是範本預設值。compose 不再使用固定 `container_name`，容器名稱由 compose 專案名稱決定。
+   映像固定：`backend/Dockerfile` 的基底映像與 compose 的 postgres、redis 都以 digest 固定；`backend/requirements.txt` 含 hash。升級時用 `docker buildx imagetools inspect <image:tag>` 取新 digest，並以 PR 經 CI 驗證。
 5. 停止：`docker compose down`（加 `-v` 會一併刪除資料卷）
 
 貢獻方式、commit 格式與版本策略見 [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)。
