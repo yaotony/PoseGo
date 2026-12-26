@@ -24,7 +24,10 @@ enum _Phase { explain, requesting, granted, denied, blocked }
 /// 先說明相機的用途與隱私承諾，使用者按下「允許相機」才呼叫系統權限請求；
 /// 進入畫面時不查詢、不請求任何權限。被拒絕時說明如何到系統設定開啟。
 class CameraPermissionScreen extends StatefulWidget {
-  const CameraPermissionScreen({super.key});
+  const CameraPermissionScreen({super.key, this.poseId});
+
+  /// 允許後要帶到拍攝畫面的姿勢。
+  final String? poseId;
 
   @override
   State<CameraPermissionScreen> createState() => _CameraPermissionScreenState();
@@ -108,8 +111,9 @@ class _CameraPermissionScreenState extends State<CameraPermissionScreen>
               actions: [
                 FilledButton(
                   key: PermissionKeys.startCapture,
-                  onPressed: () =>
-                      context.pushReplacement(Routes.captureSession),
+                  onPressed: () => context.pushReplacement(
+                    Routes.captureSessionFor(widget.poseId),
+                  ),
                   child: Text(l10n.permissionStartCapture),
                 ),
               ],
