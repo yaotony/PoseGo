@@ -67,6 +67,66 @@ void main() {
     });
   });
 
+  group('PoseFilter 風格、相機角度與關鍵字', () {
+    test('每一式都有風格與相機角度，六種風格與三種角度都有用到', () {
+      expect(all.map((p) => p.style).toSet(), PoseStyle.values.toSet());
+      expect(all.map((p) => p.cameraAngle).toSet(), CameraAngle.values.toSet());
+    });
+
+    test('風格與相機角度各自篩選，並可與場景、性別、難度組合', () {
+      final romantic = const PoseFilter(style: PoseStyle.romantic).apply(all);
+      expect(romantic, isNotEmpty);
+      expect(romantic.every((p) => p.style == PoseStyle.romantic), isTrue);
+
+      final combo = const PoseFilter(
+        people: PeopleFilter.soloMale,
+        scene: PoseScene.other,
+        difficulty: PoseDifficulty.mid,
+        style: PoseStyle.editorial,
+        cameraAngle: CameraAngle.lowAngle,
+      ).apply(all);
+      expect(slugs(combo), contains('other-sunset-silhouette'));
+      expect(
+        combo.every(
+          (p) =>
+              p.gender == PoseGender.male &&
+              p.scene == PoseScene.other &&
+              p.difficulty == PoseDifficulty.mid &&
+              p.style == PoseStyle.editorial &&
+              p.cameraAngle == CameraAngle.lowAngle,
+        ),
+        isTrue,
+      );
+    });
+
+    test('關鍵字比對姿勢名與說明，中英文都可以，不分大小寫，前後空白忽略', () {
+      expect(slugs(const PoseFilter(query: '海邊回眸').apply(all)), [
+        'beach-look-back',
+      ]);
+      expect(
+        const PoseFilter(query: ' SKATEBOARD ').apply(all).map((p) => p.slug),
+        contains('other-skateboard'),
+      );
+      expect(const PoseFilter(query: 'zzzz').apply(all), isEmpty);
+      expect(const PoseFilter(query: '  ').apply(all), hasLength(all.length));
+      expect(const PoseFilter(query: '  ').isEmpty, isTrue);
+    });
+
+    test('controller 設定風格、角度、關鍵字並可清除', () {
+      final controller = PoseFilterController();
+      addTearDown(controller.dispose);
+      controller.setStyle(PoseStyle.playful);
+      controller.setCameraAngle(CameraAngle.highAngle);
+      controller.setQuery('傘');
+      expect(controller.value.style, PoseStyle.playful);
+      expect(controller.value.cameraAngle, CameraAngle.highAngle);
+      expect(controller.value.query, '傘');
+      expect(controller.value.people, PeopleFilter.soloFemale);
+      controller.clear();
+      expect(controller.value.isEmpty, isTrue);
+    });
+  });
+
   group('PoseFilter.homePile（首頁貼紙堆）', () {
     test('1 人・女生＋海邊：女生的前 4 式', () {
       final pile = PoseFilter.initial.homePile(all);

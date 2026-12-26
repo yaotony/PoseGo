@@ -8,6 +8,8 @@ __pycache__/
 .scratch/
 
 # 憑證與金鑰
+# 本機開發用 JWT 簽章金鑰（backend/scripts/dev_auth.py 產生）
+.dev-auth/
 *.pem
 *.p12
 *.jks
@@ -71,3 +73,5 @@ mobile/.fvm/flutter_sdk
 
 # AI spike 模型檔（由 spike/pose_landmarker 的腳本下載，不進版控）
 *.task
+assets/poses/_replaced/
+assets/poses/_redo/

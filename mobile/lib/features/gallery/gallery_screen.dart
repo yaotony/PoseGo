@@ -13,6 +13,7 @@ import '../../shared/poses/pose_filter.dart';
 import '../../shared/poses/pose_filter_bar.dart';
 import '../../shared/poses/pose_sticker.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/favorite_button.dart';
 
 /// 圖鑑元件的 key，測試用。
 abstract final class GalleryKeys {
@@ -25,7 +26,7 @@ abstract final class GalleryKeys {
   static Key pose(String id) => Key('gallery.pose.$id');
 }
 
-/// 姿勢圖鑑：頂部篩選列（人數、場景、難度），下方依場景分組的姿勢貼紙網格。
+/// 姿勢圖鑑：頂部搜尋框與篩選列（人數、場景、難度、風格、相機角度），下方依場景分組的姿勢貼紙網格。
 ///
 /// 篩選狀態與首頁共用（[PoseFilterScope]）；篩選結果為空時顯示空狀態與「清除篩選」。
 /// 每個場景最多 40 式，全部攤開太長：有多個場景時每組先顯示 [_previewCount] 式
@@ -62,7 +63,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
         key: GalleryKeys.list,
         padding: EdgeInsets.only(bottom: bottomInset + PoseGoSpace.xl),
         children: [
-          const PoseFilterBar(keys: GalleryKeys.filterKeys),
+          const PoseFilterBar(
+            keys: GalleryKeys.filterKeys,
+            showSearchAndExtras: true,
+          ),
           const SizedBox(height: PoseGoSpace.sm),
           if (groups.isEmpty)
             Column(
@@ -151,12 +155,21 @@ class _SceneSection extends StatelessWidget {
               if (j > i) const SizedBox(width: PoseGoSpace.lg),
               Expanded(
                 child: j < shown.length
-                    ? PoseSticker(
-                        key: GalleryKeys.pose(shown[j].slug),
-                        pose: shown[j],
-                        angle: _angles[j % _angles.length],
-                        onTap: () =>
-                            context.push(Routes.poseDetail(shown[j].slug)),
+                    ? Stack(
+                        children: [
+                          PoseSticker(
+                            key: GalleryKeys.pose(shown[j].slug),
+                            pose: shown[j],
+                            angle: _angles[j % _angles.length],
+                            onTap: () =>
+                                context.push(Routes.poseDetail(shown[j].slug)),
+                          ),
+                          Positioned(
+                            top: PoseGoSpace.sm,
+                            right: PoseGoSpace.sm,
+                            child: FavoriteButton(slug: shown[j].slug),
+                          ),
+                        ],
                       )
                     : const SizedBox.shrink(),
               ),

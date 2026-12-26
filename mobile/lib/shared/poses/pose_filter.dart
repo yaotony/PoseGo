@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../../l10n/app_localizations.dart';
 import 'pose.dart';
+import 'pose_copy_en.dart';
+import 'pose_copy_zh.dart';
 
 /// 人數篩選。1 人分女生、男生；2 人以上目前沒有姿勢資料。
 enum PeopleFilter {
@@ -33,10 +35,20 @@ enum PeopleFilter {
   };
 }
 
-/// 首頁與圖鑑共用的篩選條件。每一列都是單選，null 代表「全部」。
+const Object _keep = Object();
+
+/// 首頁與圖鑑共用的篩選條件。每一列都是單選，null 代表「全部」；
+/// [query] 是圖鑑的關鍵字搜尋（空字串代表不搜尋）。
 @immutable
 class PoseFilter {
-  const PoseFilter({this.people, this.scene, this.difficulty});
+  const PoseFilter({
+    this.people,
+    this.scene,
+    this.difficulty,
+    this.style,
+    this.cameraAngle,
+    this.query = '',
+  });
 
   /// App 開啟時的預設：1 人・女生、海邊（草稿 B 的「1 人、海邊」）。
   static const initial = PoseFilter(
@@ -47,22 +59,78 @@ class PoseFilter {
   final PeopleFilter? people;
   final PoseScene? scene;
   final PoseDifficulty? difficulty;
+  final PoseStyle? style;
+  final CameraAngle? cameraAngle;
+  final String query;
 
-  bool get isEmpty => people == null && scene == null && difficulty == null;
+  bool get isEmpty =>
+      people == null &&
+      scene == null &&
+      difficulty == null &&
+      style == null &&
+      cameraAngle == null &&
+      query.trim().isEmpty;
 
-  PoseFilter withPeople(PeopleFilter? value) =>
-      PoseFilter(people: value, scene: scene, difficulty: difficulty);
+  PoseFilter copyWith({
+    Object? people = _keep,
+    Object? scene = _keep,
+    Object? difficulty = _keep,
+    Object? style = _keep,
+    Object? cameraAngle = _keep,
+    String? query,
+  }) => PoseFilter(
+    people: identical(people, _keep) ? this.people : people as PeopleFilter?,
+    scene: identical(scene, _keep) ? this.scene : scene as PoseScene?,
+    difficulty: identical(difficulty, _keep)
+        ? this.difficulty
+        : difficulty as PoseDifficulty?,
+    style: identical(style, _keep) ? this.style : style as PoseStyle?,
+    cameraAngle: identical(cameraAngle, _keep)
+        ? this.cameraAngle
+        : cameraAngle as CameraAngle?,
+    query: query ?? this.query,
+  );
 
-  PoseFilter withScene(PoseScene? value) =>
-      PoseFilter(people: people, scene: value, difficulty: difficulty);
+  PoseFilter withPeople(PeopleFilter? value) => copyWith(people: value);
+
+  PoseFilter withScene(PoseScene? value) => copyWith(scene: value);
 
   PoseFilter withDifficulty(PoseDifficulty? value) =>
-      PoseFilter(people: people, scene: scene, difficulty: value);
+      copyWith(difficulty: value);
+
+  PoseFilter withStyle(PoseStyle? value) => copyWith(style: value);
+
+  PoseFilter withCameraAngle(CameraAngle? value) =>
+      copyWith(cameraAngle: value);
+
+  PoseFilter withQuery(String value) => copyWith(query: value);
+
+  /// 關鍵字是否出現在姿勢名或說明（繁中與英文文案都比對，不分大小寫）。
+  bool _matchesQuery(Pose pose) {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return true;
+    for (final table in [poseCopyZh, poseCopyEn]) {
+      final copy = table[pose.slug];
+      if (copy == null) continue;
+      final haystack = [
+        copy.name,
+        ...copy.body.all,
+        copy.camera,
+        copy.framing,
+        copy.safety,
+      ].join('\n').toLowerCase();
+      if (haystack.contains(needle)) return true;
+    }
+    return false;
+  }
 
   bool matches(Pose pose) =>
       (people == null || people!.matches(pose)) &&
       (scene == null || pose.scene == scene) &&
-      (difficulty == null || pose.difficulty == difficulty);
+      (difficulty == null || pose.difficulty == difficulty) &&
+      (style == null || pose.style == style) &&
+      (cameraAngle == null || pose.cameraAngle == cameraAngle) &&
+      _matchesQuery(pose);
 
   /// 圖鑑：套用全部條件，保留原本的順序。
   List<Pose> apply(Iterable<Pose> poses) => poses.where(matches).toList();
@@ -138,14 +206,19 @@ class PoseFilter {
       other is PoseFilter &&
       other.people == people &&
       other.scene == scene &&
-      other.difficulty == difficulty;
+      other.difficulty == difficulty &&
+      other.style == style &&
+      other.cameraAngle == cameraAngle &&
+      other.query == query;
 
   @override
-  int get hashCode => Object.hash(people, scene, difficulty);
+  int get hashCode =>
+      Object.hash(people, scene, difficulty, style, cameraAngle, query);
 
   @override
   String toString() =>
-      'PoseFilter(people: $people, scene: $scene, difficulty: $difficulty)';
+      'PoseFilter(people: $people, scene: $scene, difficulty: $difficulty, '
+      'style: $style, cameraAngle: $cameraAngle, query: "$query")';
 }
 
 /// 篩選狀態：首頁與圖鑑共用同一份，切換其中一邊另一邊跟著變。
@@ -169,6 +242,13 @@ class PoseFilterController extends ChangeNotifier {
 
   void setDifficulty(PoseDifficulty? difficulty) =>
       value = _value.withDifficulty(difficulty);
+
+  void setStyle(PoseStyle? style) => value = _value.withStyle(style);
+
+  void setCameraAngle(CameraAngle? angle) =>
+      value = _value.withCameraAngle(angle);
+
+  void setQuery(String query) => value = _value.withQuery(query);
 
   void clear() => value = const PoseFilter();
 }

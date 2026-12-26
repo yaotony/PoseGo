@@ -34,6 +34,8 @@ void main() {
   }
 
   testWidgets('全部路由都能開啟對應畫面', (tester) async {
+    // 拍攝畫面需要相機權限，未允許會換成權限說明頁（另有測試涵蓋）。
+    gateway.currentStatus = CameraPermissionStatus.granted;
     await pumpApp(tester);
     expect(find.byKey(ScreenKeys.home), findsOneWidget);
 
@@ -149,6 +151,8 @@ void main() {
     await finishOnboarding(tester);
     expect(find.byKey(ScreenKeys.cameraPermission), findsOneWidget);
 
+    // 使用者到系統設定開啟權限後，中央相機鈕直接進入拍攝畫面。
+    gateway.currentStatus = CameraPermissionStatus.granted;
     router.go(Routes.home);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(NavKeys.capture));

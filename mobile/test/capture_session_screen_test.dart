@@ -6,6 +6,7 @@ import 'package:posego/app/posego_app.dart';
 import 'package:posego/app/routes.dart';
 import 'package:posego/app/screen_keys.dart';
 import 'package:posego/app/theme/posego_palette.dart';
+import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/features/capture/capture_session_screen.dart';
 
 import 'helpers/fakes.dart';
@@ -19,8 +20,14 @@ void main() {
 
   Future<void> pumpSession(WidgetTester tester) async {
     useZhTwPhone(tester);
+    final gateway = FakeCameraPermissionGateway(
+      currentStatus: CameraPermissionStatus.granted,
+    );
     await tester.pumpWidget(
-      PoseGoApp(services: fakeServices(), router: router),
+      PoseGoApp(
+        services: fakeServices(gateway: gateway),
+        router: router,
+      ),
     );
     await tester.pumpAndSettle();
   }
