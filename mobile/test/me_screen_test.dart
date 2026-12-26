@@ -19,6 +19,7 @@ import 'package:posego/app/screen_keys.dart';
 import 'package:posego/features/capture/capture_consent_screen.dart';
 import 'package:posego/features/capture/live_pose_overlay.dart';
 import 'package:posego/features/me/me_screen.dart';
+import 'package:posego/features/me/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/fakes.dart';
@@ -44,7 +45,7 @@ void main() {
       buildNumber: '45',
       buildSignature: '',
     );
-    router = createAppRouter(initialLocation: Routes.me);
+    router = createAppRouter(initialLocation: Routes.settings);
     // 多數測試從「已在同意畫面同意」開始；全新安裝的情況在各測試自己建立。
     consent = InMemoryConsentStore(clock: () => fixedNow)
       ..setGranted(
@@ -165,7 +166,7 @@ void main() {
       expect(find.byKey(LivePoseOverlayKeys.offHint), findsOneWidget);
 
       // 回到「我的」重新同意，再進拍攝畫面才會啟動。
-      router.go(Routes.me);
+      router.go(Routes.settings);
       await tester.pumpAndSettle();
       await tapKey(tester, MeScreenKeys.liveCoach);
       router.go(Routes.captureSession);
@@ -174,7 +175,7 @@ void main() {
       expect(estimator.isRunning, isTrue);
       expect(find.byKey(LivePoseOverlayKeys.offHint), findsNothing);
 
-      router.go(Routes.me);
+      router.go(Routes.settings);
       await tester.pumpAndSettle();
     });
 
@@ -187,7 +188,7 @@ void main() {
       await tester.pump();
       expect(estimator.isRunning, isFalse);
 
-      router.go(Routes.me);
+      router.go(Routes.settings);
       await tester.pumpAndSettle();
     });
 
@@ -280,7 +281,7 @@ void main() {
     testWidgets('大字模式以 MediaQuery textScaler 立即套用到整個 App', (tester) async {
       await pumpApp(tester);
       double scale() {
-        final context = tester.element(find.byType(MeScreen));
+        final context = tester.element(find.byType(SettingsScreen));
         return MediaQuery.of(context).textScaler.scale(10) / 10;
       }
 
@@ -350,12 +351,16 @@ void main() {
   group('關於', () {
     testWidgets('顯示 package_info 的版本與組建編號', (tester) async {
       await pumpApp(tester);
+      router.push(Routes.about);
+      await tester.pumpAndSettle();
       await reveal(tester, MeScreenKeys.version);
       expect(find.text('1.2.3 (45)'), findsOneWidget);
     });
 
     testWidgets('隱私政策連結開啟設定的網址；失敗時提示', (tester) async {
       await pumpApp(tester);
+      router.push(Routes.about);
+      await tester.pumpAndSettle();
       await tapKey(tester, MeScreenKeys.privacyPolicy);
       expect(openedUrls, [Uri.parse(privacyPolicyUrl)]);
       expect(privacyPolicyUrl, startsWith('https://'));
@@ -368,12 +373,16 @@ void main() {
 
     testWidgets('開放原始碼授權開啟授權頁', (tester) async {
       await pumpApp(tester);
+      router.push(Routes.about);
+      await tester.pumpAndSettle();
       await tapKey(tester, MeScreenKeys.licenses);
       expect(find.byType(LicensePage), findsOneWidget);
     });
 
     testWidgets('AI 與授權說明列出模型授權與 MediaPipe 使用量統計及關閉方式', (tester) async {
       await pumpApp(tester);
+      router.push(Routes.about);
+      await tester.pumpAndSettle();
       await tapKey(tester, MeScreenKeys.aiNotice);
 
       final body = tester

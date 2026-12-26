@@ -38,7 +38,7 @@ void main() {
     );
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
-    router = createAppRouter(initialLocation: Routes.me);
+    router = createAppRouter(initialLocation: Routes.account);
     client = FakeApiClient();
     auth = InMemoryAuthSession(token: 'token');
     collection = InMemoryPoseCollectionStore(
@@ -73,6 +73,9 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    // scrollUntilVisible 只保證部分可見，再對齊一次免得切到畫面外。
+    await tester.ensureVisible(find.byKey(key));
+    await tester.pumpAndSettle();
     final bottom =
         tester.view.physicalSize.height / tester.view.devicePixelRatio;
     if (tester.getCenter(find.byKey(key)).dy > bottom - 160) {
@@ -196,6 +199,9 @@ void main() {
 
   testWidgets('登入時在「我的」頁開關雲端分析：本機立即生效並同步到 API', (tester) async {
     await pumpMe(tester);
+    // 同意開關在設定頁（#94）。
+    router.go(Routes.settings);
+    await tester.pumpAndSettle();
     await reveal(tester, MeScreenKeys.cloudAnalysis);
 
     await tapKey(tester, MeScreenKeys.cloudAnalysis);
@@ -219,6 +225,8 @@ void main() {
   testWidgets('同步失敗時開關照樣生效，之後補送', (tester) async {
     client.failAll = const ApiException(503);
     await pumpMe(tester);
+    router.go(Routes.settings);
+    await tester.pumpAndSettle();
     await reveal(tester, MeScreenKeys.cloudAnalysis);
     await tapKey(tester, MeScreenKeys.cloudAnalysis);
 

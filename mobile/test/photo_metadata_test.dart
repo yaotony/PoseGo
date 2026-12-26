@@ -197,8 +197,8 @@ void main() {
     });
   });
 
-  testWidgets('「我的」頁有「照片寫入拍攝位置」開關，預設關閉，可開啟', (tester) async {
-    final router = createAppRouter(initialLocation: Routes.me);
+  testWidgets('設定頁有「照片寫入拍攝位置」開關，預設關閉，可開啟', (tester) async {
+    final router = createAppRouter(initialLocation: Routes.settings);
     addTearDown(router.dispose);
     final consent = grantedConsentStore();
     useZhTwPhone(tester);
@@ -220,6 +220,8 @@ void main() {
           .value,
       isFalse,
     );
+    await tester.ensureVisible(find.byKey(MeScreenKeys.photoLocation));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(MeScreenKeys.photoLocation));
     await tester.pumpAndSettle();
     expect(consent.isGranted(ConsentPurpose.photoLocation), isTrue);
