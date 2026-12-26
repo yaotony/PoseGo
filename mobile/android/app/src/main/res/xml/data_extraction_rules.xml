@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12（API 31）以上：照片不進雲端備份，也不隨裝置對裝置遷移帶走。
+     path_provider 的 getApplicationSupportDirectory() 在 Android 是 context.filesDir，
+     所以照片目錄 `<support>/photos` 對應 domain="file"、path="photos"。
+     使用者按「存進相簿」寫入 MediaStore 的照片不在 App 私有目錄，不受影響。 -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="photos" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="photos" />
+    </device-transfer>
+</data-extraction-rules>
