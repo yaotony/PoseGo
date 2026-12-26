@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +14,7 @@ import 'package:posego/features/me/me_screen.dart';
 import 'package:posego/features/pose_detail/pose_detail_screen.dart';
 import 'package:posego/shared/guides/composition_guide.dart';
 import 'package:posego/shared/guides/composition_guide_en.dart';
+import 'package:posego/shared/guides/composition_guide_images.dart';
 import 'package:posego/shared/guides/composition_guide_zh.dart';
 
 import 'helpers/fakes.dart';
@@ -150,6 +153,55 @@ void main() {
     await tester.tap(find.byKey(MeKeys.guide));
     await tester.pumpAndSettle();
     expect(find.byKey(ScreenKeys.compositionGuide), findsOneWidget);
+  });
+
+  test('指南每條技巧的範例圖都存在，每段至少有一張圖，對照表的 key 都對得到技巧', () {
+    final ids = {
+      for (final s in compositionGuideZh.sections) s.id: s.tips.length,
+    };
+    var count = 0;
+    for (final MapEntry(key: key, value: imgs)
+        in compositionGuideImages.entries) {
+      final [id, idx] = key.split('/');
+      expect(ids.containsKey(id), isTrue, reason: key);
+      expect(int.parse(idx), lessThan(ids[id]!), reason: key);
+      expect(imgs.isEmpty, isFalse, reason: key);
+      for (final path in imgs.all) {
+        expect(File(path).existsSync(), isTrue, reason: path);
+        count++;
+      }
+    }
+    for (final id in ids.keys) {
+      expect(
+        compositionGuideImages.keys.any((k) => k.startsWith('$id/')),
+        isTrue,
+        reason: '段落 $id 沒有範例圖',
+      );
+    }
+    expect(count, greaterThan(50));
+    // mobile/assets 總量仍在 #52 的 60 MB 上限內。
+    final total = Directory('assets')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .fold<int>(0, (sum, f) => sum + f.lengthSync());
+    expect(total, lessThan(60 * 1024 * 1024));
+  });
+
+  testWidgets('指南畫面在景別段落顯示裁切示意圖與「✗ 避免／✓ 這樣拍」對照', (tester) async {
+    await pumpApp(tester);
+    router.push(Routes.compositionGuide);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(CompositionGuideKeys.tipImages('framing', 6)),
+      300,
+    );
+    expect(
+      find.byKey(CompositionGuideKeys.tipImages('framing', 6)),
+      findsOneWidget,
+    );
+    expect(find.text('✗ 避免'), findsWidgets);
+    expect(find.text('✓ 這樣拍'), findsWidgets);
+    expect(find.byType(Image), findsWidgets);
   });
 
   test('CompositionGuide.of 依語系選內容', () {
