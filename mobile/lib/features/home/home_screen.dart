@@ -12,12 +12,14 @@ import '../../shared/poses/pose_source.dart';
 import '../../shared/poses/pose_source_banner.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/posego_logo.dart';
+import '../../shared/widgets/sticker_card.dart';
 import 'pose_sticker_pile.dart';
 import 'recent_poses_section.dart';
 
 /// 首頁元件的 key，測試用。
 abstract final class HomeKeys {
   static const search = Key('home.search');
+  static const guide = Key('home.guide');
   static const filterKeys = PoseFilterKeys('home');
   static const pileCaption = Key('home.pileCaption');
   static const empty = Key('home.empty');
@@ -95,6 +97,11 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
+            const SizedBox(height: PoseGoSpace.md),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: PoseGoSpace.gutter),
+              child: _GuideEntrySticker(),
             ),
             const RecentPosesSection(),
             const SizedBox(height: PoseGoSpace.sm),
@@ -184,5 +191,49 @@ class HomeScreen extends StatelessWidget {
     final gender = filter.people?.gender;
     if (scene == null || gender == null) return null;
     return l10n.homePileCaption(scene.label(l10n), gender.label(l10n), count);
+  }
+}
+
+/// 首頁的構圖指南入口：黃色貼紙放在標題正下方，不用捲動就看得到（#75）。
+/// 構圖教學是 PoseGo 的特色功能，所以放在篩選列與姿勢貼紙堆之前。
+class _GuideEntrySticker extends StatelessWidget {
+  const _GuideEntrySticker();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = context.palette;
+    return StickerCard.tone(
+      key: HomeKeys.guide,
+      tone: StickerTone.yellow,
+      palette: p,
+      angle: -1.5,
+      padding: const EdgeInsets.fromLTRB(
+        PoseGoSpace.lg,
+        PoseGoSpace.md,
+        PoseGoSpace.md,
+        PoseGoSpace.md,
+      ),
+      semanticLabel: l10n.homeGuideSemantics,
+      onTap: () => context.push(Routes.compositionGuide),
+      child: Row(
+        children: [
+          const Icon(Icons.grid_3x3_rounded, size: 28),
+          const SizedBox(width: PoseGoSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.homeGuideTitle, style: theme.textTheme.titleLarge),
+                const SizedBox(height: 2),
+                Text(l10n.homeGuideSubtitle, style: theme.textTheme.bodySmall),
+              ],
+            ),
+          ),
+          const Icon(Icons.arrow_forward_rounded),
+        ],
+      ),
+    );
   }
 }
