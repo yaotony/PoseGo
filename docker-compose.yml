@@ -1,14 +1,13 @@
 services:
   postgres:
-    image: postgres:17
-    container_name: posego-postgres
+    image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-posego}
       POSTGRES_USER: ${POSTGRES_USER:-posego}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "5432:5432"
+      - "${BIND_HOST:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - posego-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -18,12 +17,11 @@ services:
       retries: 20
 
   redis:
-    image: redis:7.4
-    container_name: posego-redis
+    image: redis:7.4@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "6379:6379"
+      - "${BIND_HOST:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
     volumes:
       - posego-redis-data:/data
     healthcheck:
@@ -36,15 +34,17 @@ services:
   api:
     build:
       context: ./backend
-    container_name: posego-api
     restart: unless-stopped
     env_file:
       - .env
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-posego}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-posego}
       REDIS_URL: redis://redis:6379/0
+    volumes:
+      # 本機開發用 JWT 公鑰（backend/scripts/dev_auth.py init 產生）；唯讀。
+      - ./backend/.dev-auth:/app/.dev-auth:ro
     ports:
-      - "8000:8000"
+      - "${BIND_HOST:-127.0.0.1}:${API_PORT:-8000}:8000"
     depends_on:
       postgres:
         condition: service_healthy
