@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/posego_app.dart';
 import 'core/about/about_info.dart';
 import 'core/accessibility/accessibility_settings.dart';
+import 'core/accessibility/tts_voice_speaker.dart';
 import 'core/capture/capture_settings.dart';
 import 'core/capture/group_chant.dart';
 import 'core/capture/composition_guide_settings.dart';
@@ -130,6 +131,10 @@ Future<void> main() async {
         membership: membership,
         store: store,
         purchases: purchases,
+        // 語系沿用 App 的預設解析（跟隨系統語言）：zh 念 zh-TW，其他念 en-US。
+        voiceSpeaker: TtsVoiceSpeaker(
+          locale: () => WidgetsBinding.instance.platformDispatcher.locale,
+        ),
       ),
     ),
   );
