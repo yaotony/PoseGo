@@ -31,6 +31,7 @@ import '../../shared/poses/pose_source.dart';
 import '../../shared/widgets/sticker_card.dart';
 import 'auto_countdown_controller.dart';
 import 'capture_controls.dart';
+import 'capture_focus_layer.dart';
 import 'capture_overlays.dart';
 import 'coach_prompt_controller.dart';
 import 'coach_prompt_panel.dart';
@@ -113,6 +114,8 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   double? _faceAspect;
   bool _faceOnTarget = false;
   bool _spiralFlipped = false;
+  // 換鏡頭或重開相機時讓對焦層回到自動（#86）。
+  int _focusResetToken = 0;
   late CompositionGuideSettings _composition;
   CaptureSessionRecorder? _recorder;
   Pose? _pose; // 最近一次畫出來的姿勢（dispose 時不能再讀 context）
@@ -396,7 +399,12 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     }
     try {
       await switchable.switchLens();
-      if (mounted) setState(() => _phase = _CameraPhase.ready);
+      if (mounted) {
+        setState(() {
+          _phase = _CameraPhase.ready;
+          _focusResetToken++;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _phase = _CameraPhase.error);
     }
@@ -503,6 +511,11 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                   cameraReady: _phase == _CameraPhase.ready,
                   coach: _coach,
                   onFrame: _onFrame,
+                ),
+                CaptureFocusLayer(
+                  camera: _camera,
+                  cameraReady: _phase == _CameraPhase.ready,
+                  resetToken: _focusResetToken,
                 ),
                 if (_phase == _CameraPhase.error) _CameraError(onRetry: _start),
                 SafeArea(
