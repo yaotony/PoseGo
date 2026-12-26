@@ -74,7 +74,10 @@ class MeScreen extends StatelessWidget {
         ),
         children: [
           ListenableBuilder(
-            listenable: Listenable.merge([services.auth, services.accountProfile]),
+            listenable: Listenable.merge([
+              services.auth,
+              services.accountProfile,
+            ]),
             builder: (context, _) => _AccountCard(
               signedIn: services.auth.isSignedIn,
               label: services.accountProfile.value?.label,
@@ -210,11 +213,7 @@ class MeScreen extends StatelessWidget {
 
 /// 頂部帳號卡：頭像、問候或名稱、右側箭頭。未登入進登入畫面，已登入進帳號頁。
 class _AccountCard extends StatelessWidget {
-  const _AccountCard({
-    required this.signedIn,
-    required this.onTap,
-    this.label,
-  });
+  const _AccountCard({required this.signedIn, required this.onTap, this.label});
 
   final bool signedIn;
 

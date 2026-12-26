@@ -120,7 +120,7 @@ void main() {
   testWidgets('條款列：使用者條款與隱私政策開外部連結，AI 說明與授權開頁面', (tester) async {
     await pump(tester);
     await tapKey(tester, MeKeys.terms);
-    expect(opened.last.toString(), endsWith('/terms'));
+    expect(opened.last, Uri.parse(termsUrl));
     await tapKey(tester, MeKeys.termsPrivacy);
     expect(opened.last, Uri.parse(privacyPolicyUrl));
     await tapKey(tester, MeKeys.termsAi);
