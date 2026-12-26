@@ -14,8 +14,8 @@ import '../features/home/home_screen.dart';
 import '../features/me/about_screen.dart';
 import '../features/me/account_screen.dart';
 import '../features/me/me_screen.dart';
+import '../features/membership/membership_screen.dart';
 import '../features/me/sign_in_screen.dart';
-import '../features/me/membership_placeholder_screen.dart';
 import '../features/me/my_photos_screen.dart';
 import '../features/me/settings_screen.dart';
 import '../features/pose_detail/pose_detail_screen.dart';
@@ -99,7 +99,7 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
       GoRoute(
         parentNavigatorKey: rootKey,
         path: Routes.membership,
-        builder: (context, state) => const MembershipPlaceholderScreen(),
+        builder: (context, state) => const MembershipScreen(),
       ),
       GoRoute(
         parentNavigatorKey: rootKey,

@@ -15,6 +15,9 @@ import '../../shared/widgets/posego_logo.dart';
 import '../../shared/widgets/sticker_card.dart';
 import 'pose_sticker_pile.dart';
 import 'recent_poses_section.dart';
+import '../../core/di/app_services.dart';
+import '../../core/membership/membership_policy.dart';
+import '../../shared/poses/pose.dart';
 
 /// 首頁元件的 key，測試用。
 abstract final class HomeKeys {
@@ -139,10 +142,24 @@ class HomeScreen extends StatelessWidget {
                     style: theme.textTheme.labelMedium!.copyWith(color: p.ink),
                   ),
                 ),
-              PoseStickerPile(
-                poses: pile,
-                keyFor: (pose) => HomeKeys.pose(pose.slug),
-                onTap: (pose) => context.push(Routes.poseDetail(pose.slug)),
+              ListenableBuilder(
+                listenable: AppServicesScope.of(context).membership,
+                builder: (context, _) {
+                  final gate = AppServicesScope.of(context).membership;
+                  // 會員閘門（#96）：鎖住的姿勢點了進訂閱頁。
+                  bool locked(Pose pose) =>
+                      !MembershipPolicy.isPoseUnlocked(pose.slug, gate);
+                  return PoseStickerPile(
+                    poses: pile,
+                    keyFor: (pose) => HomeKeys.pose(pose.slug),
+                    isLocked: locked,
+                    onTap: (pose) => context.push(
+                      locked(pose)
+                          ? Routes.membership
+                          : Routes.poseDetail(pose.slug),
+                    ),
+                  );
+                },
               ),
               if (total > pile.length) ...[
                 const SizedBox(height: PoseGoSpace.xl),

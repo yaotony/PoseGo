@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -62,6 +64,24 @@ void main() {
 
     // 只是逐一開啟畫面，不應觸發任何權限請求。
     expect(gateway.requestCalls, 0);
+  });
+
+  testWidgets('從圖鑑 push 到訂閱頁，pop 後回到圖鑑', (tester) async {
+    await pumpApp(tester);
+    router.go(Routes.gallery);
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.gallery), findsOneWidget);
+
+    unawaited(router.push(Routes.membership));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.membership), findsOneWidget);
+    // 全螢幕畫面：不顯示分頁列，也不會把「我的」分頁帶進堆疊。
+    expect(find.byType(NavigationBar), findsNothing);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.membership), findsNothing);
+    expect(find.byKey(ScreenKeys.gallery), findsOneWidget);
   });
 
   testWidgets('姿勢詳情顯示路由帶入的姿勢編號', (tester) async {

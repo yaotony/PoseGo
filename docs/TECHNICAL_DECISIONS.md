@@ -69,6 +69,24 @@ The score is pose-match / framing / technical quality feedback. Do not rank attr
 - Use signed, short-lived object URLs for media access.
 - Separate public pose content from private user photos and consent records.
 
+### 會員訂閱收據驗證（#96）
+
+- **adapter 設計**：`backend/app/receipts/` 定義 `ReceiptVerifier` 介面與統一結果 `VerifiedSubscription`；
+  Apple、Google 各一個實作，另有本機開發用的 `StubReceiptVerifier` 與未設定時一律 503 的
+  `UnconfiguredReceiptVerifier`。某平台沒設定金鑰時，只有 `APP_ENV=local` 會用 stub，其他環境一律 503，
+  避免正式環境被假收據開通。
+- **Apple 用官方 `app-store-server-library`（MIT）**，不自己用 httpx 驗 JWS：x5c 憑證鏈與 OCSP 檢查容易寫錯，
+  官方套件已經做好。根憑證放在 `backend/app/data/apple/`，測試比對 SHA-256。驗證完 App 送來的交易後，
+  再以 App Store Server API 的 Get All Subscription Statuses 取最新狀態，product id 與到期日以商店為準。
+  官方同步 client 的逾時寫死 30 秒，這裡以子類別覆寫 `_execute_request` 改用 `IAP_HTTP_TIMEOUT_SECONDS`。
+- **Google** 用 httpx 呼叫 Android Publisher API `purchases.subscriptionsv2.get`，以 `google-auth` 的服務帳號取 token。
+- **收據驗不過回 422 `receipt_invalid`，不回 401**：`docs/API_CONVENTIONS.md` 規定 401 只代表 token 問題，
+  App 收到 401 會走 refresh／登出；把收據錯誤也回 401 會被誤判成登出。
+- **接受 sandbox 收據**（`APPLE_IAP_ALLOW_SANDBOX` 預設 true）：App 審核走 sandbox。環境記在
+  `subscriptions.environment`，代價是有 sandbox 測試帳號的人在正式環境也能開通。
+- **同一筆交易只綁一個帳號**：其他帳號送同一筆交易回 409 `subscription_owned_by_other_account`。
+- **暫不做**：App Store Server Notifications V2 與 Google RTDN（續訂、退款即時更新），另開票處理。
+
 ## 6. Version baseline
 
 - Python: 3.12.
@@ -90,4 +108,4 @@ The above are baseline major/minor decisions, not a claim that every patch relea
 - Automatic beauty/appearance scoring.
 - Training foundation models on customer photos.
 - Offline downloads of all content.
-- Payment provider selection (must be decided after store policy and market review).
+- Payment providers other than App Store / Google Play in-app purchase (membership uses store IAP since #96).

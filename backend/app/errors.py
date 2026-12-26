@@ -77,6 +77,19 @@ class RateLimitExceededError(Exception):
         self.retry_after = retry_after
 
 
+class ApiError(Exception):
+    """帶自訂錯誤碼的錯誤回應（例如 422 `receipt_invalid`、409、503 `store_unavailable`）。
+
+    `StarletteHTTPException` 的錯誤碼只能是 HTTP 狀態名稱；需要更精確的 `error.code` 時用這個。
+    """
+
+    def __init__(self, status_code: int, code: str, message: str) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+
+
 def _http_code(status_code: int) -> str:
     try:
         return HTTPStatus(status_code).name.lower()
@@ -118,6 +131,11 @@ async def _rate_limited_handler(_: Request, exc: Exception) -> JSONResponse:
     return error_response(429, exc.code, exc.message, {"Retry-After": str(exc.retry_after)})
 
 
+async def _api_error_handler(_: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ApiError)
+    return error_response(exc.status_code, exc.code, exc.message)
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_exception_handler)
     app.add_exception_handler(RequestValidationError, _validation_exception_handler)
@@ -125,5 +143,6 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AuthenticationError, _authentication_handler)
     app.add_exception_handler(PermissionDeniedError, _permission_denied_handler)
     app.add_exception_handler(RateLimitExceededError, _rate_limited_handler)
+    app.add_exception_handler(ApiError, _api_error_handler)
     # 未預期例外由 RequestContextMiddleware 攔截並回 500（見 middleware.py），
     # 這樣 500 回應也能帶 X-Request-ID 並寫入 access log。

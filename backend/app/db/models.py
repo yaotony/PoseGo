@@ -366,25 +366,45 @@ class Recommendation(Base):
 # --- 訂閱、用量、同意 ---
 
 
+SUBSCRIPTION_PLATFORMS = ("apple", "google")
+SUBSCRIPTION_PLANS = ("yearly", "monthly")
+SUBSCRIPTION_STATUSES = ("active", "grace", "expired", "revoked")
+SUBSCRIPTION_ENVIRONMENTS = ("production", "sandbox")
+
+
 class Subscription(Base):
+    """商店驗證後的訂閱（migration 0005，#96）。
+
+    只存驗證結果，不存收據原文與付款資料；同一筆商店交易（platform + original_transaction_id）
+    只對應一個帳號。刪帳號時隨 users 的外鍵 CASCADE 刪除。
+    """
+
     __tablename__ = "subscriptions"
     __table_args__ = (
-        UniqueConstraint("provider", "provider_subscription_id"),
+        UniqueConstraint("platform", "original_transaction_id"),
+        CheckConstraint("platform IN ('apple', 'google')", name="subscriptions_platform_check"),
+        CheckConstraint("plan IN ('yearly', 'monthly')", name="subscriptions_plan_check"),
         CheckConstraint(
-            "status IN ('trialing', 'active', 'past_due', 'cancelled', 'expired')",
+            "status IN ('active', 'grace', 'expired', 'revoked')",
             name="subscriptions_status_check",
+        ),
+        CheckConstraint(
+            "environment IN ('production', 'sandbox')", name="subscriptions_environment_check"
         ),
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     user_id: Mapped[uuid.UUID] = _fk("users.id", "CASCADE", nullable=False)
-    provider: Mapped[str] = mapped_column(String(40), nullable=False)
-    provider_subscription_id: Mapped[str | None] = mapped_column(String(255))
-    plan_code: Mapped[str] = mapped_column(String(40), nullable=False)
-    status: Mapped[str] = mapped_column(String(20), nullable=False)
-    current_period_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    current_period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    platform: Mapped[str] = mapped_column(String(10), nullable=False)
+    product_id: Mapped[str] = mapped_column(String(150), nullable=False)
+    plan: Mapped[str] = mapped_column(String(10), nullable=False)
+    original_transaction_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    status: Mapped[str] = mapped_column(String(10), nullable=False)
+    environment: Mapped[str] = mapped_column(String(10), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_verified_at: Mapped[datetime] = _now_column()
     created_at: Mapped[datetime] = _now_column()
+    updated_at: Mapped[datetime] = _now_column()
 
 
 class AiUsageLog(Base):
@@ -490,5 +510,7 @@ Index(
     unique=True,
     postgresql_where=text("granted AND withdrawn_at IS NULL"),
 )
+# 會員狀態查詢：取使用者到期日最晚的訂閱（#96）。
+Index("idx_subscriptions_user_expires", Subscription.user_id, Subscription.expires_at.desc())
 # 保存期限清除（app/retention.py）以 started_at 掃描。
 Index("idx_sessions_started", CaptureSession.started_at)

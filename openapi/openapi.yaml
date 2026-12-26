@@ -42,6 +42,8 @@ tags:
     description: Consent and withdrawal records (server time, append-only)
   - name: Account
     description: Current user's account (deletion)
+  - name: Subscriptions
+    description: Store (App Store / Google Play) subscription verification and membership status
 paths:
   /health:
     servers:
@@ -473,6 +475,74 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /subscriptions/verify:
+    post:
+      operationId: verifySubscription
+      x-status: implemented
+      tags: [Subscriptions]
+      security: [{ bearerAuth: [] }]
+      summary: Verify a store purchase and update the current user's membership
+      description: |
+        Verifies the receipt with the store (Apple: StoreKit 2 transaction JWS; Google: purchase
+        token) and records the result. The plan and expiry come from the store, not from the
+        request. The receipt itself is never stored or logged.
+        A valid receipt for an expired subscription still returns 200 with `active: false`.
+        Errors (`error.code`): 422 `receipt_invalid` (forged, wrong signature, wrong
+        bundle/package, unknown transaction, pending purchase, or a product that is not ours),
+        422 `unknown_product` (request `product_id` is not a configured plan),
+        409 `subscription_owned_by_other_account` (the store transaction is already linked to
+        another account), 503 `store_unavailable` (store timeout or error, or store
+        credentials not configured).
+        A rejected receipt is 422, never 401: 401 only means the bearer token is invalid.
+        Sensitive endpoint: when the rate limit store is unavailable it fails closed with 503.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubscriptionVerifyRequest" }
+      responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "200":
+          description: Membership status after recording the verified subscription
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MembershipStatus" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /subscriptions/me:
+    get:
+      operationId: getMyMembership
+      x-status: implemented
+      tags: [Subscriptions]
+      security: [{ bearerAuth: [] }]
+      summary: Current user's membership status
+      description: |
+        `active` is true when a subscription in `active` or `grace` status has not reached
+        `expires_at`. Otherwise the latest subscription is returned with `active: false`;
+        without any subscription every other field is null.
+      responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "200":
+          description: Membership status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MembershipStatus" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 components:
   securitySchemes:
     bearerAuth:
@@ -701,6 +771,27 @@ components:
           type: array
           items: { $ref: "#/components/schemas/ConsentStatus" }
       required: [items]
+    SubscriptionVerifyRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        platform: { type: string, enum: [apple, google] }
+        product_id: { type: string, pattern: "^[A-Za-z0-9._]{1,150}$" }
+        receipt_or_token:
+          type: string
+          minLength: 1
+          maxLength: 16384
+          description: Apple StoreKit 2 transaction JWS, or Google Play purchase token.
+      required: [platform, product_id, receipt_or_token]
+    MembershipStatus:
+      type: object
+      properties:
+        active: { type: boolean }
+        plan: { type: [string, "null"], enum: [yearly, monthly, null] }
+        expires_at: { type: [string, "null"], format: date-time }
+        platform: { type: [string, "null"], enum: [apple, google, null] }
+        status: { type: [string, "null"], enum: [active, grace, expired, revoked, null] }
+      required: [active, plan, expires_at, platform, status]
     RecommendationRequest:
       type: object
       properties:

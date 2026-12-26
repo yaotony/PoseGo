@@ -70,7 +70,7 @@
 |---|---|---|
 | 姿拍 App（Flutter） | 畫面只依賴 `CameraService`、`PoseEstimator`、`CameraPermissionGateway` 三個介面；相機走 camera 套件（`PluginCameraService`），姿勢辨識是 stub，權限走 permission_handler。Android main manifest 宣告 `CAMERA`、限定 Android 9 以下的 `WRITE_EXTERNAL_STORAGE`（`maxSdkVersion=28`，供存進相簿；移除 camera 套件合併進來的 `RECORD_AUDIO`）與 `INTERNET`（#39 加入，用於登入後同步收藏與上傳拍攝 session metadata；啟動參數沒有 `POSEGO_API_BASE_URL` 時不會連線）。登入狀態由可注入的 `AuthSession` 提供，目前沒有登入畫面，只有開發用的假 token。iOS 有 `NSCameraUsageDescription` 與 `NSPhotoLibraryAddUsageDescription`（只新增），沒有 ATS 例外 | `mobile/lib/core/`、`mobile/android/app/src/main/AndroidManifest.xml`、`mobile/ios/Runner/Info.plist` |
 | PoseGo API（FastAPI） | 已實作 `/health`、`/ready`、`/api/v1/meta`，三者以 `@public` 標記為公開；其他路由由 app 層級依賴預設要求 OIDC JWT（`app/auth.py`，#27）。OpenAPI 根層級 `security` 預設 `bearerAuth`，公開端點以 `security: []` 覆寫。`/favorites`、`/sessions` 已實作（#39），`/consents`、`DELETE /me` 已實作（#40，皆為 `@sensitive`），皆以目前使用者過濾；`x-status: planned` 的 `/poses`、`/recommendations` 尚未實作 | `backend/app/`、`openapi/openapi.yaml` |
-| PostgreSQL 17 | schema 由 Alembic 0001 建立（0002 為 #34：`poses` 加 `gender`、`framing`；0003 為 #39：`favorites` 改以 pose slug 識別，`sessions` 加 metadata 欄位；0004 為 #40：`consent_records` 依 §6 修正；0005 為 #64：`users` 加 `auth_issuer`，唯一鍵改成 (auth_issuer, auth_subject)），含 `users`、`consent_records`、`photo_records`、`photo_evaluations`、`ai_usage_logs` 等；目前只有 seed 寫入公開參考資料 | `backend/migrations/`、`backend/app/db/models.py` |
+| PostgreSQL 17 | schema 由 Alembic 0001 建立（0002 為 #34：`poses` 加 `gender`、`framing`；0003 為 #39：`favorites` 改以 pose slug 識別，`sessions` 加 metadata 欄位；0004 為 #40：`consent_records` 依 §6 修正；0005 為 #64：`users` 加 `auth_issuer`，唯一鍵改成 (auth_issuer, auth_subject)；0006 為 #96：`subscriptions` 重建為商店收據結構），含 `users`、`consent_records`、`photo_records`、`photo_evaluations`、`ai_usage_logs` 等；目前只有 seed 寫入公開參考資料 | `backend/migrations/`、`backend/app/db/models.py` |
 | Redis 7.4 | `/ready` ping；速率限制計數（#35）：key 為 `posego:rl:{ip|user}:{SHA-256 前 32 字元}:{時間窗}`，隨時間窗過期，不存原始 IP、token 或 `sub` | `backend/app/checks.py`、`backend/app/rate_limit.py` |
 | 物件儲存 | 未建置。TECHNICAL_DECISIONS 決定正式環境用 S3 相容私有儲存 | — |
 | 雲端 AI 供應商 | 未選定。TECHNICAL_DECISIONS 決定以 provider-neutral adapter 串接 | — |
@@ -106,7 +106,7 @@ C1～C5 沿用 DATA_PRIVACY_SECURITY 的分類；C0、S 是本文件補充，用
 | 上傳的照片 | C3 | 私有 bucket；`photo_records.storage_key` | 未建置 |
 | 照片評論 | C3 衍生 | `photo_evaluations` | 只有資料表 |
 | AI 用量 | C5、C4 | `ai_usage_logs` | 只有資料表 |
-| 訂閱 | C4 | `subscriptions` | 只有資料表；付款方式未決定 |
+| 訂閱 | C4 | `subscriptions`；裝置 shared_preferences 快取會員狀態 | 已實作（#96）：App Store／Google Play 內購，`/api/v1/subscriptions/verify` 由伺服器向商店驗證後才寫入；只存平台、product id、original transaction id、狀態、環境、到期日，不存收據原文與付款資料，收據不寫 log；同一筆交易只綁一個帳號（409）；非 local 環境沒有商店金鑰時一律 503，不會退回 stub |
 | 姿勢內容 | C0 | `poses`、`pose_assets`、`pose_keypoints` 等；未來的公開資產儲存 | seed 為合成資料，資產 URL 為 `placeholder://` |
 | 營運 log | C5 | API stdout（JSON） | 已實作白名單格式；集中保存未定 |
 | 憑證與金鑰 | S | 本機 `.env`（不進版控）；正式環境未定 | secret manager 未選定 |
