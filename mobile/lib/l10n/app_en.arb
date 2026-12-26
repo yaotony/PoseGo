@@ -256,5 +256,10 @@
   "coachCuePoseMatched": "You're in position",
   "captureReferenceRecording": "Recording reference pose, hold still…",
   "captureReferenceCopied": "Recorded {frames} frames; reference JSON copied to clipboard",
-  "captureReferenceFailed": "Not enough landmarks recorded. Make sure the live skeleton shows, then try again."
+  "captureReferenceFailed": "Not enough landmarks recorded. Make sure the live skeleton shows, then try again.",
+  "captureAutoUnavailableCoachOff": "Live coach is off, so auto countdown can't run. Turn it on in Me, or tap the shutter yourself.",
+  "captureAutoUnavailableCoachPaused": "Live coach is paused, so auto countdown can't run. You can still tap the shutter.",
+  "captureAutoUnavailableNotCoachable": "This pose has no reference to compare with, so auto countdown can't run. You can still tap the shutter.",
+  "captureAutoCancelledDeviated": "You moved out of the pose, so the countdown was cancelled. It will start again once you hold the pose.",
+  "captureAutoCancelledCoach": "Live coach paused, so the countdown was cancelled. You can still tap the shutter."
 }

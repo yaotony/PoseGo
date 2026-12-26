@@ -7,6 +7,7 @@ import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/widgets/sticker_card.dart';
+import 'auto_countdown_controller.dart';
 import 'shutter_controller.dart';
 
 /// 拍攝控制元件的 key，測試用。
@@ -17,6 +18,7 @@ abstract final class CaptureControlKeys {
   static const shutter = Key('capture.shutter');
   static const startCountdown = Key('capture.startCountdown');
   static const autoCountdown = Key('capture.autoCountdown');
+  static const autoCountdownReason = Key('capture.autoCountdownReason');
   static const countdownBig = Key('capture.countdownBig');
   static const cancelCountdown = Key('capture.cancelCountdown');
   static const shooting = Key('capture.shooting');
@@ -33,15 +35,15 @@ class CaptureControlBar extends StatelessWidget {
     required this.onStartCountdown,
     required this.onFlip,
     required this.autoCountdown,
-    required this.onAutoCountdownChanged,
   });
 
   final ShutterController controller;
   final VoidCallback onShutter;
   final VoidCallback onStartCountdown;
   final VoidCallback onFlip;
-  final bool autoCountdown;
-  final ValueChanged<bool> onAutoCountdownChanged;
+
+  /// 穩定後自動倒數；開關與停用原因都來自它。
+  final AutoCountdownController autoCountdown;
 
   @override
   Widget build(BuildContext context) {
@@ -150,10 +152,7 @@ class CaptureControlBar extends StatelessWidget {
                       ),
                     ],
                   ),
-                  _AutoCountdownToggle(
-                    value: autoCountdown,
-                    onChanged: onAutoCountdownChanged,
-                  ),
+                  _AutoCountdownToggle(controller: autoCountdown),
                 ],
               );
             },
@@ -242,33 +241,66 @@ class _ShutterButton extends StatelessWidget {
   }
 }
 
+/// 自動倒數開關。不能用時（AI 失效、姿勢未審核、即時教練關閉）開關停用並顯示原因。
 class _AutoCountdownToggle extends StatelessWidget {
-  const _AutoCountdownToggle({required this.value, required this.onChanged});
+  const _AutoCountdownToggle({required this.controller});
 
-  final bool value;
-  final ValueChanged<bool> onChanged;
+  final AutoCountdownController controller;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return MergeSemantics(
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            l10n.captureAutoCountdown,
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
-          const SizedBox(width: PoseGoSpace.sm),
-          // 縮小點擊區讓整條控制列在矮螢幕也放得下；開關本身維持標準大小。
-          Switch(
-            key: CaptureControlKeys.autoCountdown,
-            value: value,
-            onChanged: onChanged,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-        ],
-      ),
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final blocked = controller.unavailable;
+        final reasonText = blocked == null
+            ? null
+            : switch (blocked) {
+                AutoCountdownUnavailable.coachOff =>
+                  l10n.captureAutoUnavailableCoachOff,
+                AutoCountdownUnavailable.coachPaused =>
+                  l10n.captureAutoUnavailableCoachPaused,
+                AutoCountdownUnavailable.notCoachable =>
+                  l10n.captureAutoUnavailableNotCoachable,
+              };
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MergeSemantics(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    l10n.captureAutoCountdown,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                  const SizedBox(width: PoseGoSpace.sm),
+                  // 縮小點擊區讓整條控制列在矮螢幕也放得下；開關本身維持標準大小。
+                  Switch(
+                    key: CaptureControlKeys.autoCountdown,
+                    value: controller.enabled && blocked == null,
+                    onChanged: blocked == null
+                        ? (value) => controller.enabled = value
+                        : null,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ],
+              ),
+            ),
+            if (reasonText != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  reasonText,
+                  key: CaptureControlKeys.autoCountdownReason,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
