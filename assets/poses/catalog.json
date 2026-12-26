@@ -5496,7 +5496,7 @@
    "people": 2,
    "slug": "gesture-point-each",
    "name": "互相指對方",
-   "pose": "兩人側身面對彼此，各伸食指直指向對方臉頰旁，另一手叉腰，誇張地笑",
+   "pose": "兩人側身面對彼此，兩人各自用一根食指指向對方，另一手都叉腰，誇張地笑",
    "difficulty": "beginner",
    "framing": "half",
    "asset": "assets/poses/gesture-point-each.jpg",
