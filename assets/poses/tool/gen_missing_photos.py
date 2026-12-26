@@ -88,8 +88,12 @@ COMPOSITION_RULE = (
 
 
 # 場景補充：海邊的海平線最常落在脖子高度（#68 審核 16 張不通過有 11 張是這個原因），要特別指定相機高度。
+_HORIZON = "相機高度低於人物肩膀，{line}落在人物胸口以下或完全在頭頂上方，絕不經過臉、下巴或脖子。"
 SCENE_RULE = {
-    "beach": "相機高度低於人物肩膀，海平線落在人物胸口以下或完全在頭頂上方，絕不經過臉、下巴或脖子。",
+    "beach": _HORIZON.format(line="海平線"),
+    "mountain": _HORIZON.format(line="遠山稜線或地平線"),
+    "landmark": _HORIZON.format(line="遠方天際線或水平線"),
+    "other": _HORIZON.format(line="地平線、樹線或遠方稜線"),
 }
 
 
