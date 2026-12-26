@@ -142,6 +142,17 @@ void main() {
   testWidgets('「看全部 20 式」清掉難度後進圖鑑，顯示該場景該性別全部 20 式', (tester) async {
     await pumpHome(tester);
 
+    // 首頁有篩選列等多個可捲動元件，指定主清單（第一個 Scrollable）往下捲。
+    await tester.scrollUntilVisible(
+      find.byKey(HomeKeys.seeAll),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(ScreenKeys.home),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.ensureVisible(find.byKey(HomeKeys.seeAll));
     await tester.pumpAndSettle();
     expect(find.text('看全部 20 式'), findsOneWidget);

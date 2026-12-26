@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
 import '../../app/screen_keys.dart';
 import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
@@ -16,6 +18,7 @@ const appVersionLabel = '0.1.0';
 
 /// 我的頁元件的 key，測試用。
 abstract final class MeKeys {
+  static const guide = Key('me.guide');
   static const clearPhotos = Key('me.clearPhotos');
   static const clearConfirm = Key('me.clearConfirm');
   static const clearCancel = Key('me.clearCancel');
@@ -127,6 +130,15 @@ class _MeScreenState extends State<MeScreen> {
           bottom: PoseGoSpace.xxl + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
+          // 構圖指南入口（#75）：首頁也有，這裡給從「我的」找功能的人。
+          ListTile(
+            key: MeKeys.guide,
+            leading: const Icon(Icons.grid_3x3_rounded),
+            title: Text(l10n.meCompositionGuide),
+            subtitle: Text(l10n.homeGuideSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(Routes.compositionGuide),
+          ),
           // 姿勢資料來源：預設本機 catalog，開啟後改讀 API（連不上時退回本機並提示）。
           SwitchListTile(
             key: PoseSourceKeys.toggle,

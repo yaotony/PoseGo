@@ -7,6 +7,8 @@ import 'package:posego/app/routes.dart';
 import 'package:posego/app/screen_keys.dart';
 import 'package:posego/core/di/app_services.dart';
 import 'package:posego/features/guide/composition_guide_screen.dart';
+import 'package:posego/features/home/home_screen.dart';
+import 'package:posego/features/me/me_screen.dart';
 import 'package:posego/features/pose_detail/pose_detail_screen.dart';
 import 'package:posego/shared/guides/composition_guide.dart';
 import 'package:posego/shared/guides/composition_guide_en.dart';
@@ -124,6 +126,30 @@ void main() {
     );
     expect(find.textContaining('Close-up: shoulders and up'), findsOneWidget);
     expect(find.text(compositionGuideZh.title), findsNothing);
+  });
+
+  testWidgets('首頁標題下方不用捲動就看得到構圖指南入口，點了開啟指南', (tester) async {
+    await pumpApp(tester);
+    final sticker = find.byKey(HomeKeys.guide);
+    expect(sticker, findsOneWidget);
+    expect(find.text('構圖怎麼拍才好看'), findsOneWidget);
+    // 在第一屏內（844 高的畫面）。
+    expect(tester.getRect(sticker).bottom, lessThan(844));
+
+    await tester.tap(sticker);
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.compositionGuide), findsOneWidget);
+  });
+
+  testWidgets('「我的」頁有構圖指南項目，點了開啟指南', (tester) async {
+    await pumpApp(tester);
+    router.go(Routes.me);
+    await tester.pumpAndSettle();
+    expect(find.byKey(MeKeys.guide), findsOneWidget);
+
+    await tester.tap(find.byKey(MeKeys.guide));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.compositionGuide), findsOneWidget);
   });
 
   test('CompositionGuide.of 依語系選內容', () {
