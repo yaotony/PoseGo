@@ -34,10 +34,14 @@ FIELDS = {
     "framing",
     "asset",
     "existing",
+    "style",
+    "camera_angle",
 }
 GENDERS = ["F", "M"]
 DIFFICULTIES = {"beginner", "mid"}
 FRAMINGS = {"full", "half"}
+STYLES = {"natural", "romantic", "friends", "family", "playful", "editorial"}
+CAMERA_ANGLES = {"eye_level", "low", "high"}
 PER_GROUP = 20
 SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)+$")
 POSE_LEN = (30, 60)
@@ -97,6 +101,10 @@ def validate(data: dict) -> list[str]:
             errors.append(f"{where} difficulty 不合法：{p['difficulty']}")
         if p["framing"] not in FRAMINGS:
             errors.append(f"{where} framing 不合法：{p['framing']}")
+        if p["style"] not in STYLES:
+            errors.append(f"{where} style 不合法：{p['style']}")
+        if p["camera_angle"] not in CAMERA_ANGLES:
+            errors.append(f"{where} camera_angle 不合法：{p['camera_angle']}")
         if not isinstance(p["existing"], bool):
             errors.append(f"{where} existing 應為布林值")
         if not SLUG_RE.match(slug):

@@ -5,7 +5,7 @@ import 'pose.dart';
 ///
 /// **本檔由 `tool/poses/gen_pose_catalog.py` 從 repo 根目錄的
 /// `assets/poses/catalog.json` 產生，不要手改**；改 catalog.json 後重跑腳本。
-/// `test/pose_catalog_test.dart` 會比對 slug、場景、性別、難度、構圖與示範照路徑。
+/// `test/pose_catalog_test.dart` 會比對 slug、場景、性別、難度、構圖、風格、相機角度與示範照路徑。
 /// 選擇 Dart 常數而不是啟動時讀 JSON：資料是同步可用的，畫面與測試不用處理載入中狀態；
 /// 後端姿勢 API 接上後改由 API 提供。
 ///
@@ -22,6 +22,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -30,6 +32,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -38,6 +42,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -46,6 +52,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -54,6 +62,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -62,6 +72,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.highAngle,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -70,6 +82,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -78,6 +92,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -86,6 +102,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -94,6 +112,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -102,6 +122,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -110,6 +132,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -118,6 +142,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -126,6 +152,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -134,6 +162,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -142,6 +172,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -150,6 +182,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -158,6 +192,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -166,6 +202,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -174,6 +212,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -182,6 +222,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -190,6 +232,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -198,6 +242,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -206,6 +252,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -214,6 +262,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -222,6 +272,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.highAngle,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -230,6 +282,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -238,6 +292,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -246,6 +302,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -254,6 +312,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -262,6 +322,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -270,6 +332,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -278,6 +342,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -286,6 +352,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -294,6 +362,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -302,6 +372,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -310,6 +382,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -318,6 +392,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -326,6 +402,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -334,6 +412,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -342,6 +422,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -350,6 +432,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -358,6 +442,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -366,6 +452,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -374,6 +462,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -382,6 +472,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -390,6 +482,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.highAngle,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -398,6 +492,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -406,6 +502,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -414,6 +512,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -422,6 +522,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -430,6 +532,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -438,6 +542,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -446,6 +552,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -454,6 +562,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -462,6 +572,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -470,6 +582,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -478,6 +592,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -486,6 +602,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -494,6 +612,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -502,6 +622,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -510,6 +632,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -518,6 +642,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -526,6 +652,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -534,6 +662,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -542,6 +672,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -550,6 +682,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -558,6 +692,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -566,6 +702,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -574,6 +712,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -582,6 +722,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.highAngle,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -590,6 +732,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -598,6 +742,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -606,6 +752,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -614,6 +762,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -622,6 +772,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -630,6 +782,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -638,6 +792,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -646,6 +802,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -654,6 +812,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -662,6 +822,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -670,6 +832,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -678,6 +842,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -686,6 +852,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -694,6 +862,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -702,6 +872,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -710,6 +882,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -718,6 +892,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -726,6 +902,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -734,6 +912,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -742,6 +922,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -750,6 +932,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -758,6 +942,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -766,6 +952,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.family,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -774,6 +962,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -782,6 +972,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -790,6 +982,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -798,6 +992,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -806,6 +1002,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -814,6 +1012,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -822,6 +1022,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -830,6 +1032,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -838,6 +1042,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -846,6 +1052,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -854,6 +1062,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -862,6 +1072,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -870,6 +1082,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -878,6 +1092,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -886,6 +1102,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -894,6 +1112,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -902,6 +1122,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -910,6 +1132,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -918,6 +1142,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -926,6 +1152,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -934,6 +1162,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -942,6 +1172,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -950,6 +1182,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -958,6 +1192,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -966,6 +1202,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -974,6 +1212,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -982,6 +1222,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -990,6 +1232,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -998,6 +1242,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1006,6 +1252,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1014,6 +1262,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1022,6 +1272,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1030,6 +1282,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1038,6 +1292,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1046,6 +1302,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1054,6 +1312,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1062,6 +1322,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1070,6 +1332,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1078,6 +1342,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1086,6 +1352,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1094,6 +1362,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1102,6 +1372,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1110,6 +1382,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1118,6 +1392,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1126,6 +1402,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1134,6 +1412,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.family,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1142,6 +1422,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.family,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1150,6 +1432,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1158,6 +1442,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1166,6 +1452,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1174,6 +1462,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1182,6 +1472,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1190,6 +1482,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1198,6 +1492,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1206,6 +1502,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1214,6 +1512,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1222,6 +1522,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1230,6 +1532,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1238,6 +1542,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1246,6 +1552,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.family,
+      cameraAngle: CameraAngle.highAngle,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1254,6 +1562,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1262,6 +1572,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1270,6 +1582,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1278,6 +1592,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1286,6 +1602,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1294,6 +1612,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1302,6 +1622,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1310,6 +1632,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1318,6 +1642,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1326,6 +1652,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1334,6 +1662,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.highAngle,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1342,6 +1672,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1350,6 +1682,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1358,6 +1692,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1366,6 +1702,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1374,6 +1712,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1382,6 +1722,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1390,6 +1732,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1398,6 +1742,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.family,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1406,6 +1752,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1414,6 +1762,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1422,6 +1772,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1430,6 +1782,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1438,6 +1792,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1446,6 +1802,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1454,6 +1812,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1462,6 +1822,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1470,6 +1832,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1478,6 +1842,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1486,6 +1852,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1494,6 +1862,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1502,6 +1872,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1510,6 +1882,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1518,6 +1892,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.half,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1526,6 +1902,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1534,6 +1912,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1542,6 +1922,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1550,6 +1932,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1558,6 +1942,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1566,6 +1952,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.family,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1574,6 +1962,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1582,6 +1972,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1590,6 +1982,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1598,6 +1992,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1606,6 +2002,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1614,6 +2012,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1622,6 +2022,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1630,6 +2032,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1638,6 +2042,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1646,6 +2052,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1654,6 +2062,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1662,6 +2072,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1670,6 +2082,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1678,6 +2092,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1686,6 +2102,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1694,6 +2112,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1702,6 +2122,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1710,6 +2132,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1718,6 +2142,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1726,6 +2152,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1734,6 +2162,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1742,6 +2172,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1750,6 +2182,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1758,6 +2192,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1766,6 +2202,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1774,6 +2212,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1782,6 +2222,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1790,6 +2232,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1798,6 +2242,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1806,6 +2252,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1814,6 +2262,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1822,6 +2272,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1830,6 +2282,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1838,6 +2292,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1846,6 +2302,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1854,6 +2312,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1862,6 +2322,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1870,6 +2332,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1878,6 +2342,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1886,6 +2352,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1894,6 +2362,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1902,6 +2372,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1910,6 +2382,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1918,6 +2392,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1926,6 +2402,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1934,6 +2412,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1942,6 +2422,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1950,6 +2432,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.family,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1958,6 +2442,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1966,6 +2452,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -1974,6 +2462,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -1982,6 +2472,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -1990,6 +2482,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -1998,6 +2492,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2006,6 +2502,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2014,6 +2512,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2022,6 +2522,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2030,6 +2532,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2038,6 +2542,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2046,6 +2552,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.family,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2054,6 +2562,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2062,6 +2572,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2070,6 +2582,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2078,6 +2592,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2086,6 +2602,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2094,6 +2612,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2102,6 +2622,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.family,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2110,6 +2632,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2118,6 +2642,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.family,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2126,6 +2652,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.family,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2134,6 +2662,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2142,6 +2672,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2150,6 +2682,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2158,6 +2692,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2166,6 +2702,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2174,6 +2712,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.highAngle,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2182,6 +2722,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2190,6 +2732,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2198,6 +2742,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2206,6 +2752,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2214,6 +2762,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2222,6 +2772,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2230,6 +2782,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2238,6 +2792,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2246,6 +2802,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.family,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2254,6 +2812,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2262,6 +2822,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.highAngle,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2270,6 +2832,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2278,6 +2842,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2286,6 +2852,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2294,6 +2862,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2302,6 +2872,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2310,6 +2882,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2318,6 +2892,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2326,6 +2902,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2334,6 +2912,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2342,6 +2922,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.half,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2350,6 +2932,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2358,6 +2942,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2366,6 +2952,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2374,6 +2962,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2382,6 +2972,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2390,6 +2982,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2398,6 +2992,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2406,6 +3002,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2414,6 +3012,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.romantic,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2422,6 +3022,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2430,6 +3032,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2438,6 +3042,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2446,6 +3052,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2454,6 +3062,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2462,6 +3072,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2470,6 +3082,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2478,6 +3092,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2486,6 +3102,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2494,6 +3112,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2502,6 +3122,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2510,6 +3132,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.mid,
       framing: PoseFraming.full,
+      style: PoseStyle.playful,
+      cameraAngle: CameraAngle.lowAngle,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2518,6 +3142,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2526,6 +3152,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.friends,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2534,6 +3162,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2542,6 +3172,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
     Pose(
@@ -2550,6 +3182,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.mint,
     ),
     Pose(
@@ -2558,6 +3192,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.half,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.yellow,
     ),
     Pose(
@@ -2566,6 +3202,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     ),
     Pose(
@@ -2574,6 +3212,8 @@ abstract final class PoseCatalog {
       gender: PoseGender.male,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.editorial,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.coral,
     ),
   ];

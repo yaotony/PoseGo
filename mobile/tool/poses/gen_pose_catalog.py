@@ -26,6 +26,15 @@ CATALOG = REPO / "assets" / "poses" / "catalog.json"
 OUT = MOBILE / "lib" / "shared" / "poses" / "pose_catalog.dart"
 TONES = ["yellow", "mint", "grape", "coral"]
 GENDER = {"F": "female", "M": "male"}
+STYLE = {
+    "natural": "natural",
+    "romantic": "romantic",
+    "friends": "friends",
+    "family": "family",
+    "playful": "playful",
+    "editorial": "editorial",
+}
+CAMERA_ANGLE = {"eye_level": "eyeLevel", "low": "lowAngle", "high": "highAngle"}
 
 HEADER = """import '../../app/theme/posego_palette.dart';
 import 'pose.dart';
@@ -34,7 +43,7 @@ import 'pose.dart';
 ///
 /// **本檔由 `tool/poses/gen_pose_catalog.py` 從 repo 根目錄的
 /// `assets/poses/catalog.json` 產生，不要手改**；改 catalog.json 後重跑腳本。
-/// `test/pose_catalog_test.dart` 會比對 slug、場景、性別、難度、構圖與示範照路徑。
+/// `test/pose_catalog_test.dart` 會比對 slug、場景、性別、難度、構圖、風格、相機角度與示範照路徑。
 /// 選擇 Dart 常數而不是啟動時讀 JSON：資料是同步可用的，畫面與測試不用處理載入中狀態；
 /// 後端姿勢 API 接上後改由 API 提供。
 ///
@@ -98,6 +107,8 @@ def main() -> None:
             f"      gender: PoseGender.{GENDER[p['gender']]},\n"
             f"      difficulty: PoseDifficulty.{p['difficulty']},\n"
             f"      framing: PoseFraming.{p['framing']},\n"
+            f"      style: PoseStyle.{STYLE[p['style']]},\n"
+            f"      cameraAngle: CameraAngle.{CAMERA_ANGLE[p['camera_angle']]},\n"
             f"      tone: StickerTone.{tones[p['slug']]},\n"
             "    ),\n"
         )
