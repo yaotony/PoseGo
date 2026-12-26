@@ -8,6 +8,7 @@ import '../../core/di/app_services.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose.dart';
 import '../../shared/poses/pose_catalog.dart';
+import '../../shared/poses/pose_source.dart';
 import '../../shared/poses/pose_sticker.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/favorite_button.dart';
@@ -28,6 +29,7 @@ class FavoritesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final store = AppServicesScope.of(context).poseCollection;
+    final source = PoseSourceScope.of(context);
     return Scaffold(
       key: ScreenKeys.favorites,
       appBar: AppBar(title: Text(l10n.favoritesTitle)),
@@ -36,7 +38,8 @@ class FavoritesScreen extends StatelessWidget {
         builder: (context, _) {
           // 目錄裡找不到的 slug（例如姿勢下架）直接略過。
           final poses = [
-            for (final slug in store.favorites) ?PoseCatalog.byId(slug),
+            for (final slug in store.favorites)
+              ?(source.byId(slug) ?? PoseCatalog.byId(slug)),
           ];
           if (poses.isEmpty) {
             return EmptyState(

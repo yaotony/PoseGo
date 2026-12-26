@@ -22,7 +22,7 @@ uv run --project backend python backend/scripts/check_openapi.py
 每個 operation 都必須標 `x-status`，缺少會被比對指令報錯：
 
 - `implemented`：程式已實作。比對指令會檢查這個 path + method 在程式中存在、回應狀態碼集合一致、各 2xx 回應 JSON schema 的必填欄位（`required`）一致、授權要求（`security`）一致。程式有、但合約沒有標成 `implemented` 的路徑也會報錯。
-- `planned`：尚未實作（目前是 Poses、Recommendations、Favorites、Capture），比對時略過。實作某個路徑時，把它改成 `implemented`，並讓程式與合約一致。
+- `planned`：尚未實作（目前是 Favorites、Capture），比對時略過。實作某個路徑時，把它改成 `implemented`，並讓程式與合約一致。
 
 比對失敗會列出每一項差異並以 exit code 1 結束，例如：
 

@@ -27,7 +27,7 @@ class PosePhoto extends StatelessWidget {
       height: double.infinity,
       errorBuilder: (context, error, stackTrace) => PosePhotoPlaceholder(
         tone: pose.tone,
-        name: PoseCopy.of(AppLocalizations.of(context), pose.slug).name,
+        name: PoseCopy.forPose(AppLocalizations.of(context), pose).name,
       ),
     );
   }

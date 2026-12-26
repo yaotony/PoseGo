@@ -31,9 +31,9 @@ tags:
   - name: Meta
     description: API metadata
   - name: Poses
-    description: Pose library (planned)
+    description: Pose library (public)
   - name: Recommendations
-    description: Pose recommendations (planned)
+    description: Rule-based pose recommendations (requires sign-in)
   - name: Favorites
     description: User favorites (planned)
   - name: Capture
@@ -104,25 +104,38 @@ paths:
     get:
       operationId: listPoses
       security: []
-      x-status: planned
+      x-status: implemented
       tags: [Poses]
       summary: List published poses
+      description: |
+        Public pose library. Filters combine with AND; results are ordered by `slug` and paged
+        with `limit` / `offset`. `total` is the number of poses matching the filters.
       parameters:
         - in: query
           name: people_count
+          description: Poses that fit this group size (`people_min <= n <= people_max`).
           schema: { type: integer, minimum: 1, maximum: 50 }
         - in: query
+          name: gender
+          description: Demonstrator gender; `any` is for group or gender-neutral poses.
+          schema: { type: string, enum: [female, male, any] }
+        - in: query
           name: scene
-          schema: { type: string }
+          description: Scene slug, e.g. `beach`.
+          schema: { type: string, minLength: 1, maxLength: 80 }
         - in: query
           name: style
-          schema: { type: string }
+          description: Style slug, e.g. `natural`.
+          schema: { type: string, minLength: 1, maxLength: 80 }
         - in: query
           name: difficulty
           schema: { type: string, enum: [beginner, intermediate, advanced] }
         - in: query
           name: limit
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - in: query
+          name: offset
+          schema: { type: integer, minimum: 0, default: 0 }
       responses:
         "429":
           $ref: "#/components/responses/TooManyRequests"
@@ -132,19 +145,12 @@ paths:
           description: Pose list
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  items:
-                    type: array
-                    items: { $ref: "#/components/schemas/PoseSummary" }
-                  total: { type: integer }
-                required: [items, total]
+              schema: { $ref: "#/components/schemas/PoseListResponse" }
   /poses/{poseId}:
     get:
       operationId: getPose
       security: []
-      x-status: planned
+      x-status: implemented
       tags: [Poses]
       summary: Get pose details
       parameters:
@@ -167,7 +173,7 @@ paths:
   /recommendations:
     post:
       operationId: createRecommendations
-      x-status: planned
+      x-status: implemented
       tags: [Recommendations]
       summary: Recommend poses for a scene and group size
       security: [{ bearerAuth: [] }]
@@ -190,7 +196,7 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/PoseSummary" }
                   explanation: { type: string }
-                required: [items]
+                required: [items, explanation]
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -333,26 +339,66 @@ components:
         description: { type: string }
         people_min: { type: integer }
         people_max: { type: integer }
-        difficulty: { type: string }
-        thumbnail_url: { type: string, format: uri }
-      required: [id, slug, name, people_min, people_max, difficulty]
+        difficulty: { type: string, enum: [beginner, intermediate, advanced] }
+        gender: { type: string, enum: [female, male, any] }
+        framing: { type: [string, "null"], enum: [full, half, null] }
+        scene:
+          type: [string, "null"]
+          description: Primary scene slug (the scene with the highest relevance).
+        styles:
+          type: array
+          items: { type: string }
+        thumbnail_url:
+          type: [string, "null"]
+          description: |
+            Demo image URL. Until real assets are licensed this is a `placeholder://` URI
+            (synthetic demo images); clients resolve images by `slug`.
+      required:
+        - id
+        - slug
+        - name
+        - description
+        - people_min
+        - people_max
+        - difficulty
+        - gender
+        - framing
+        - scene
+        - styles
+        - thumbnail_url
+    PoseListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/PoseSummary" }
+        total: { type: integer, description: Number of poses matching the filters. }
+        limit: { type: integer }
+        offset: { type: integer }
+      required: [items, total, limit, offset]
     PoseDetail:
       allOf:
         - $ref: "#/components/schemas/PoseSummary"
         - type: object
           properties:
-            body_instructions: { type: object, additionalProperties: true }
-            camera_angle: { type: string }
+            body_instructions:
+              type: object
+              additionalProperties: true
+              description: |
+                Keys `head`, `shoulders`, `hands`, `waist`, `legs`, `camera`, `framing`
+                (Traditional Chinese text).
+            camera_angle: { type: [string, "null"] }
             tripod_friendly: { type: boolean }
-            safety_notes: { type: string }
+            safety_notes: { type: [string, "null"] }
             assets:
               type: array
               items:
                 type: object
                 properties:
                   asset_type: { type: string }
-                  url: { type: string, format: uri }
+                  url: { type: string }
                 required: [asset_type, url]
+          required: [body_instructions, camera_angle, tripod_friendly, safety_notes, assets]
     RecommendationRequest:
       type: object
       properties:
@@ -362,7 +408,7 @@ components:
         difficulty: { type: string, enum: [beginner, intermediate, advanced] }
         tripod_friendly: { type: boolean, default: true }
         limit: { type: integer, minimum: 1, maximum: 20, default: 5 }
-      required: [people_count, tripod_friendly]
+      required: [people_count]
   headers:
     XRequestId:
       description: Request ID echoed (or generated) by the server; also appears in error envelopes.

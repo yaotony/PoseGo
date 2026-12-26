@@ -12,13 +12,14 @@ import '../../app/screen_keys.dart';
 import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
+import '../../core/accessibility/capture_feedback.dart';
 import '../../core/camera/camera_lens.dart';
 import '../../core/camera/camera_permission.dart';
 import '../../core/camera/camera_service.dart';
 import '../../core/di/app_services.dart';
 import '../../core/pose/coach/pose_reference_repository.dart';
 import '../../l10n/app_localizations.dart';
-import '../../shared/poses/pose_catalog.dart';
+import '../../shared/poses/pose_source.dart';
 import '../../shared/poses/pose_copy.dart';
 import '../../shared/widgets/sticker_card.dart';
 import 'capture_controls.dart';
@@ -105,6 +106,8 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     _shutterController ??= ShutterController(
       camera: _camera,
       store: services.photoStore,
+      // 觸覺回饋走 services.feedback，使用者在「我的」關閉後就不再震動。
+      haptic: () => services.feedback.haptic(HapticKind.shutter),
     );
     _references ??= PoseReferenceRepository(DefaultAssetBundle.of(context));
     unawaited(_loadReference());
@@ -127,7 +130,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
 
   /// 載入這個姿勢的參考姿勢；沒有檔案或未審核時提示區不出修正提示。
   Future<void> _loadReference() async {
-    final slug = PoseCatalog.byIdOrDefault(widget.poseId).slug;
+    final slug = PoseSourceScope.of(context).byIdOrDefault(widget.poseId).slug;
     if (slug == _referenceSlug) return;
     _referenceSlug = slug;
     _coach.setReference(null);
@@ -139,7 +142,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   /// 開發用隱藏功能：錄製參考姿勢並把 JSON 複製到剪貼簿。
   Future<void> _recordReference() async {
     final l10n = AppLocalizations.of(context);
-    final slug = PoseCatalog.byIdOrDefault(widget.poseId).slug;
+    final slug = PoseSourceScope.of(context).byIdOrDefault(widget.poseId).slug;
     _showMessage(l10n.captureReferenceRecording);
     final recorded = await _coach.record(slug: slug);
     if (!mounted) return;
@@ -287,7 +290,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final p = context.palette;
-    final pose = PoseCatalog.byIdOrDefault(widget.poseId);
+    final pose = PoseSourceScope.of(context).byIdOrDefault(widget.poseId);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
@@ -340,7 +343,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                     children: [
                       _TopBar(
                         poseLabel: l10n.capturePoseTripodMode(
-                          PoseCopy.of(l10n, pose.slug).name,
+                          PoseCopy.forPose(l10n, pose).name,
                         ),
                         onClose: _close,
                         onPoseLabelLongPress: kReleaseMode
