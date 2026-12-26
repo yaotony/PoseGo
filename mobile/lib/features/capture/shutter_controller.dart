@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/camera/camera_service.dart';
+import '../../core/capture/photo_metadata.dart';
 import '../../core/capture/photo_store.dart';
+import '../../core/consent/consent_store.dart';
 
 /// 拍攝流程目前的階段。
 enum ShutterPhase {
@@ -61,9 +63,47 @@ class ShutterController extends ChangeNotifier {
     required this._camera,
     required this._store,
     Future<void> Function()? haptic,
+    PhotoMetadataWriter? metadata,
+    LocationProvider? location,
+    this._consent,
     this._seconds = 5,
     this._burst = 1,
-  }) : _haptic = haptic ?? HapticFeedback.heavyImpact;
+  }) : _haptic = haptic ?? HapticFeedback.heavyImpact,
+       _metadata = metadata ?? const NoopPhotoMetadataWriter(),
+       _location = location ?? const NoopLocationProvider();
+
+  /// 照片資訊（#87）：存檔後寫 EXIF；有同意「照片寫入位置」才取 GPS。
+  final PhotoMetadataWriter _metadata;
+  final LocationProvider _location;
+  final ConsentStore? _consent;
+
+  /// 拍照前取位置：沒同意就不取；取不到或逾時回傳 null。
+  Future<PhotoLocation?> _locationIfConsented() async {
+    final consent = _consent;
+    if (consent == null || !consent.isGranted(ConsentPurpose.photoLocation)) {
+      return null;
+    }
+    return _location.current(timeout: const Duration(seconds: 2));
+  }
+
+  /// 寫入每張已存檔照片的 EXIF；寫入失敗不影響結果。
+  Future<void> _writeMetadata(
+    List<CapturedPhoto> photos,
+    PhotoLocation? location,
+  ) async {
+    for (final photo in photos) {
+      final path = photo.filePath;
+      if (path == null) continue;
+      try {
+        await _metadata.write(
+          path,
+          PhotoMetadata(capturedAt: photo.capturedAt, location: location),
+        );
+      } catch (_) {
+        // EXIF 寫不進去（檔案格式、權限）就算了，照片已經存好。
+      }
+    }
+  }
 
   /// 可選的倒數秒數：0 = 關（按快門直接拍），其餘 3／5／10 秒（#85）。
   static const secondsOptions = [0, 3, 5, 10];
@@ -175,6 +215,8 @@ class ShutterController extends ChangeNotifier {
   Future<ShutterOutcome> _capture() async {
     _shotsTaken = 0;
     _setPhase(ShutterPhase.capturing);
+    // 位置和拍照同時取，不讓快門等定位；逾時就沒有 GPS。
+    final location = _locationIfConsented();
     final taken = <CapturedPhoto>[];
     try {
       for (var i = 0; i < _burst; i++) {
@@ -193,6 +235,7 @@ class ShutterController extends ChangeNotifier {
     }
     try {
       final stored = await _store.adopt(taken);
+      await _writeMetadata(stored, await location);
       return ShutterCaptured(stored);
     } catch (_) {
       return const ShutterFailed();

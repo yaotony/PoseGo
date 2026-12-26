@@ -44,6 +44,9 @@ abstract final class CaptureSessionKeys {
   static const poseLabel = Key('capture.poseLabel');
   static const countdown = Key('capture.countdown');
   static const compositionOverlay = Key('capture.compositionOverlay');
+  static const photoLocationPrompt = Key('capture.photoLocation.prompt');
+  static const photoLocationAccept = Key('capture.photoLocation.accept');
+  static const photoLocationDecline = Key('capture.photoLocation.decline');
   static const compositionBar = Key('capture.compositionBar');
   static const compositionHint = Key('capture.compositionHint');
   static Key compositionChip(CompositionMode? mode) =>
@@ -147,6 +150,9 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
       store: services.photoStore,
       // 觸覺回饋走 services.feedback，使用者在「我的」關閉後就不再震動。
       haptic: () => services.feedback.haptic(HapticKind.shutter),
+      metadata: services.photoMetadata,
+      location: services.location,
+      consent: services.consent,
     )..addListener(_onShutterChanged);
     _references ??= PoseReferenceRepository(DefaultAssetBundle.of(context));
     unawaited(_loadReference());
@@ -333,9 +339,46 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   Future<void> _onShutter() => _handle(_shutter.shutterNow());
 
   /// 唯一的快門鍵（#85）：倒數中按＝立刻拍；倒數設「關」直接拍；否則開始倒數。
-  Future<void> _onShutterPressed() {
+  /// 第一次拍照前先問一次要不要把位置寫進照片（#87）。
+  Future<void> _onShutterPressed() async {
+    if (!_shutter.isCounting) await _askPhotoLocationOnce();
+    if (!mounted) return;
     if (_shutter.isCounting || _shutter.seconds == 0) return _onShutter();
     return _onStartCountdown();
+  }
+
+  Future<void> _askPhotoLocationOnce() async {
+    final consent = AppServicesScope.of(context).consent;
+    if (!consent.needsPrompt(ConsentPurpose.photoLocation)) return;
+    final l10n = AppLocalizations.of(context);
+    final text = l10n.photoLocationPromptBody;
+    final granted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: CaptureSessionKeys.photoLocationPrompt,
+        title: Text(l10n.photoLocationPromptTitle),
+        content: Text(text),
+        actions: [
+          TextButton(
+            key: CaptureSessionKeys.photoLocationDecline,
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.photoLocationPromptDecline),
+          ),
+          FilledButton(
+            key: CaptureSessionKeys.photoLocationAccept,
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.photoLocationPromptAccept),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    consent.setGranted(
+      ConsentPurpose.photoLocation,
+      granted ?? false,
+      notice: ConsentNotice.fromText(locale: l10n.localeName, text: text),
+      source: ConsentSource.prompt,
+    );
   }
 
   Future<void> _openSettings() =>

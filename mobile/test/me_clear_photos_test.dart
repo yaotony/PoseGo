@@ -41,6 +41,9 @@ void main() {
   testWidgets('顯示本機照片張數，確認後清除', (tester) async {
     final store = storeWith(4);
     await pumpMe(tester, store);
+    // 項目在清單下方，先捲到它（#87 之後「我的」頁多了一列）。
+    await tester.scrollUntilVisible(find.byKey(MeKeys.clearPhotos), 200);
+    await tester.pumpAndSettle();
     expect(find.text('清除本機照片'), findsOneWidget);
     expect(find.textContaining('目前有 4 張'), findsOneWidget);
 
@@ -59,6 +62,8 @@ void main() {
   testWidgets('取消不會清除', (tester) async {
     final store = storeWith(2);
     await pumpMe(tester, store);
+    await tester.scrollUntilVisible(find.byKey(MeKeys.clearPhotos), 200);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(MeKeys.clearPhotos));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(MeKeys.clearCancel));
@@ -70,7 +75,10 @@ void main() {
 
   testWidgets('沒有照片時項目停用', (tester) async {
     await pumpMe(tester, storeWith(0));
+    await tester.scrollUntilVisible(find.byKey(MeKeys.clearPhotos), 200);
+    await tester.pumpAndSettle();
     expect(find.text('目前沒有照片'), findsOneWidget);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(MeKeys.clearPhotos));
     await tester.pumpAndSettle();
     expect(find.text('清除所有本機照片？'), findsNothing);

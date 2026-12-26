@@ -98,7 +98,7 @@ void main() {
   }
 
   group('同意', () {
-    testWidgets('全新安裝：兩項同意都預設關閉，且尚無紀錄', (tester) async {
+    testWidgets('全新安裝：三項同意都預設關閉，且尚無紀錄', (tester) async {
       final fresh = InMemoryConsentStore(clock: () => fixedNow);
       await pumpApp(
         tester,
@@ -111,7 +111,7 @@ void main() {
       expect(fresh.isGranted(ConsentPurpose.onDeviceLiveCoach), isFalse);
       expect(fresh.isGranted(ConsentPurpose.cloudPhotoAnalysis), isFalse);
       expect(fresh.recordOf(ConsentPurpose.onDeviceLiveCoach), isNull);
-      expect(find.text('尚未做過選擇，目前是預設值。'), findsNWidgets(2));
+      expect(find.text('尚未做過選擇，目前是預設值。'), findsNWidgets(3));
     });
 
     testWidgets('撤回與重新同意：立即生效並記錄時間與政策版本', (tester) async {

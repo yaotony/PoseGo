@@ -3,6 +3,9 @@
     <!-- 相機：腳架拍攝取景、拍照與裝置端姿勢辨識；相機畫面只在手機上處理，不會上傳。
          Android 的權限說明顯示在 App 內的相機權限說明頁（請求前先說明用途）。 -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- 照片寫入拍攝位置（#87）：使用者在 App 內開啟後才會要求；位置只寫進照片 EXIF，不上傳。 -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- camera 套件（camera_android_camerax）會合併進錄音與外部儲存權限。
          姿拍不錄影也不錄音（enableAudio: false），所以移除 RECORD_AUDIO。
          照片存在 App 自己的私有目錄；使用者按「存進相簿」時由 gal 套件寫入系統相簿：

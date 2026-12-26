@@ -28,6 +28,7 @@ abstract final class MeKeys {
 abstract final class MeScreenKeys {
   static const liveCoach = Key('me.liveCoach');
   static const cloudAnalysis = Key('me.cloudAnalysis');
+  static const photoLocation = Key('me.photoLocation');
   static const voice = Key('me.a11y.voice');
   static const haptics = Key('me.a11y.haptics');
   static const largeText = Key('me.a11y.largeText');
@@ -179,6 +180,14 @@ class _MeScreenState extends State<MeScreen> {
                   title: l10n.meCloudAnalysis,
                   description: l10n.meCloudAnalysisValue,
                   purpose: ConsentPurpose.cloudPhotoAnalysis,
+                  store: services.consent,
+                ),
+                _ConsentTile(
+                  switchKey: MeScreenKeys.photoLocation,
+                  icon: Icons.location_on_outlined,
+                  title: l10n.mePhotoLocation,
+                  description: l10n.mePhotoLocationValue,
+                  purpose: ConsentPurpose.photoLocation,
                   store: services.consent,
                 ),
               ],

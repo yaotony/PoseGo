@@ -18,6 +18,7 @@ import 'package:posego/features/capture/capture_session_screen.dart';
 import 'package:posego/features/capture/coach_prompt_panel.dart';
 import 'package:posego/shared/widgets/sticker_card.dart';
 
+import 'helpers/capture_settings.dart';
 import 'helpers/coach_fakes.dart';
 import 'helpers/fakes.dart';
 import 'helpers/phone_viewport.dart';
@@ -257,6 +258,7 @@ void main() {
     await enableAuto(tester);
     await pickInSettings(tester, '關');
     await tester.tap(find.byKey(CaptureSessionKeys.shutter));
+    await declinePhotoLocation(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);
     await leave(tester);
@@ -266,6 +268,7 @@ void main() {
     await pumpSession(tester);
     await enableAuto(tester);
     await tester.tap(find.byKey(CaptureControlKeys.shutter));
+    await declinePhotoLocation(tester);
     await tester.pump();
     expect(bigCountdown(), findsOneWidget);
     await hold(tester, _wallArms(leftShoulder: 90));

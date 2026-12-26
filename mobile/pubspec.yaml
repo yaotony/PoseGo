@@ -15,11 +15,13 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   gal: ^3.0.2
+  geolocator: ^14.2.0
   go_router: ^18.2.1
   http: ^1.7.0
   intl: ^0.20.3
   # 官方 MediaPipe Tasks（Apache-2.0，0.x）；升級要重跑實機量測，見 docs/AI_SPIKE_REPORT.md §3.5。
   mediapipe_vision: ^0.7.0
+  native_exif: ^0.9.0
   package_info_plus: ^10.2.2
   path_provider: ^2.1.7
   permission_handler: ^13.1.1
