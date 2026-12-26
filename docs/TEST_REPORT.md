@@ -2,150 +2,156 @@
 
 | 項目 | 內容 |
 |---|---|
-| 日期 | 2026-12-25 |
-| 版本 | `main` @ `d0e7d59b7d5d71ca7d2b25ef9e4a35248e516d9d`（`d0e7d59`，城市與花園 82 張合成示範照） |
+| 日期 | 2026-12-26 |
+| 版本 | `main` @ `284bcdf141043c30722af507595f30a2b7803462`（`284bcdf`，拍照寫入 EXIF 含 GPS） |
 | 測試環境 | macOS（Apple Silicon）、uv、FVM＋Flutter 3.47.6、Docker（testcontainers `postgres:17`）、iOS 模擬器「PoseGo iPhone 16e」（iOS 26.4） |
-| 範圍 | 後端、OpenAPI 合約、Flutter App、AI spike、CI 狀態；App 各畫面功能與截圖 |
+| 範圍 | 後端、OpenAPI 合約、Flutter App、CI 狀態；App 各畫面功能與截圖 |
 
-所有指令都在本機執行，輸出為實際結果。
+所有指令都在本機執行，輸出為實際結果。截圖由 `mobile/integration_test/screenshots_test.dart` 在模擬器上自動走過每個畫面擷取，可重跑（見第五節）。
 
 ## 一、測試結果總表
 
 | 項目 | 指令 | 結果 | 實際數字與關鍵輸出 |
 |---|---|---|---|
 | 後端 ruff check | `uv run ruff check .` | 通過 | `All checks passed!` |
-| 後端 ruff format | `uv run ruff format --check .` | 通過 | `23 files already formatted` |
-| 後端 mypy | `uv run mypy app scripts` | 通過 | `Success: no issues found in 17 source files` |
-| 後端 pytest | `uv run pytest -q -rs` | 通過 | `29 passed, 1 warning in 9.65s`，無 `SKIPPED`（PostgreSQL 測試由 testcontainers 實際啟動，含 migration 與 seed） |
-| OpenAPI | `make openapi` | 通過 | Redocly：`Your API description is valid.`；`check_openapi.py`：`OpenAPI 合約與程式一致。` |
-| Flutter format | `fvm dart format --output=none --set-exit-if-changed .` | 通過 | `Formatted 70 files (0 changed)` |
+| 後端 ruff format | `uv run ruff format --check .` | 通過 | `51 files already formatted` |
+| 後端 mypy | `uv run mypy app scripts` | 通過 | `Success: no issues found in 35 source files` |
+| 後端 pytest | `uv run pytest -q` | 通過 | `229 passed, 1 warning in 29.44s`（PostgreSQL 由 testcontainers 實際啟動，含 migration 與 seed） |
+| OpenAPI | `make openapi` | 通過 | Redocly 驗證通過；`check_openapi.py`：`OpenAPI 合約與程式一致。` |
+| Flutter format | `fvm dart format --output=none --set-exit-if-changed .` | 通過 | `Formatted 169 files (0 changed)` |
 | Flutter analyze | `fvm flutter analyze --fatal-infos --fatal-warnings` | 通過 | `No issues found!` |
-| Flutter test | `fvm flutter test` | 通過 | `+75: All tests passed!`（含 320 個姿勢都能開啟詳情、320 式都在圖鑑裡） |
-| Spike analyze | `fvm flutter analyze`（`spike/pose_landmarker/`） | 通過 | `No issues found!` |
-| Spike test | `fvm flutter test`（同上） | 通過 | `+32: All tests passed!` |
-| CI（GitHub Actions） | `gh run list --limit 5` | **未實際執行** | 最近 5 筆 `mobile-ci`、`Security` 全部 `failure`，原因是帳號計費：`The job was not started because recent account payments have failed or your spending limit needs to be increased.`，沒有任何 job 真正跑過 |
+| Flutter test | `fvm flutter test` | 通過 | `+438: All tests passed!` |
+| 截圖走訪 | `fvm flutter drive …screenshots_test.dart` | 通過 | `All tests passed.`，產生 20 張截圖 |
+| CI（GitHub Actions） | `gh run list --branch main` | 通過 | `284bcdf` 的 `mobile-ci`（analyze-test、build-android、build-ios）與 `Security`（gitleaks、dependency review）皆 `success`；Backend CI 在後端有變更時執行，最近一次亦 `success` |
 
-小結：本機所有檢查皆通過；CI 因帳務問題尚未驗證（見第四節）。
+小結：本機與 CI 全部通過。Repo 於 2026-12-26 改為公開，GitHub Actions 額度問題解除（原 #28 的 CI 部分已解決，分支保護仍待 owner）。
 
 ## 二、功能說明與截圖
 
-截圖來自 iOS 模擬器上的實際 App（390×844，縮圖），內容為 AI 合成示範照。App 的資料目前是內建的假資料，不連後端。
+截圖來自 iOS 模擬器上的實際 App（390×844），示範照為 AI 合成。模擬器沒有相機與定位，拍攝畫面的預覽為黑色並顯示「相機打不開」，這是模擬器限制，實機會正常開啟相機。
 
-底部分頁列有五項：首頁、圖鑑、拍攝（中央紅色相機鈕）、收藏、我的。
+底部分頁列五項：首頁、圖鑑、拍攝（中央紅色相機鈕）、收藏、我的。
 
 ### 1. 首頁與篩選
 
-![首頁預設](screenshots/home.png)
+![首頁](screenshots/home.png)
 
-- 功能：「今天去哪裡？撕一張姿勢貼紙」。顯示四張交錯旋轉的姿勢貼紙，上方有人數與場景兩列篩選（單選、可橫向捲動）。預設為「1 人・女生」＋「海邊」，下方「看全部 N 式」進圖鑑。
-- 操作：點篩選 chip 切換；點貼紙進姿勢詳情；點「看全部」進圖鑑（沿用同一份篩選）。
-- 人數選項：不限人數、1 人・女生、1 人・男生、2 人、3 人以上；場景 8 個（海邊、山、城市、花園、咖啡廳、地標、室內、其他）。
-- 狀態：**已完成**（資料為內建示範資料；2 人、3 人以上目前沒有姿勢，顯示空狀態）。
+- 標題正下方是黃色貼紙「構圖怎麼拍才好看」，第一屏就看得到，點了進構圖指南（#75）。
+- 「最近看過」列出最近開過的姿勢。
+- 人數（不限／1 人・女生／1 人・男生／2 人／3 人以上）與場景（8 個）兩列篩選，下面是該組合的姿勢貼紙堆，「看全部 N 式」進圖鑑。
 
-![首頁 1 人・男生](screenshots/home-male.png)
+![首頁切到 1 人・男生](screenshots/home-filter.png)
 
-- 切到「1 人・男生」後只出現男生姿勢，標題顯示「海邊・男生 20 式」（#50 已修正此前仍顯示女生的問題）。
+- 切到「1 人・男生」只顯示男生姿勢（#51）。
 
-### 2. 姿勢圖鑑
+### 2. 構圖指南（#66、#77）
 
-![圖鑑預設](screenshots/gallery.png)
+![指南開頭](screenshots/guide-top.png)
 
-- 功能：依場景分區，每區預設顯示 4 式，頂部有人數、場景、難度三列篩選，與首頁共用同一份篩選。
-- 資料量：8 場景 × 男女各 20 式，共 320 式。
+- 七段：先決定主角、景別與裁切位置、八種構圖法、相機高低角度、衣服和場景的顏色、常見錯誤、直拍還是橫拍。每條技巧下方都有範例圖，共 58 張，全部由示範照裁切或疊線產生。
 
-![圖鑑全部場景](screenshots/gallery-all-scenes.png)
+![景別](screenshots/guide-framing.png)
 
-- 場景選「全部場景」後各場景依序排列。
+- 六個景別用同一張全身照裁成特寫、半身、七分、九分、全身，環境人像另挑一張。
 
-![圖鑑展開某場景](screenshots/gallery-expanded.png)
+![不要切在關節](screenshots/guide-joints.png)
 
-- 按「看全部 20 式」展開該場景（此例為海邊・男生 20 式），再按「收合」回到 4 式。
+- 「✗ 避免／✓ 這樣拍」對照：下緣切在膝蓋或腳踝（紅線）對比切在大腿中段或小腿中段（綠線）。
 
-![圖鑑缺圖佔位](screenshots/gallery-placeholder.png)
+![八種構圖法](screenshots/guide-rules.png)
 
-- 尚未有示範照的姿勢顯示「示範照準備中」與骨架佔位，不會崩潰（見第三節）。
-- 狀態：**已完成**（搜尋、風格與相機角度篩選見 #33，未做）。
+- 三分法疊九宮格、水平線放上三分之一；前景、對稱、框架、中心、引導線、大場景各有示範照。
 
-### 3. 姿勢詳情
+![相機高低角度](screenshots/guide-angle.png)
+
+- 仰拍、平拍、俯拍各附示範照與搭配比例的說明。
+
+![常見錯誤](screenshots/guide-mistakes.png)
+
+- 切到關節、頭頂長東西、水平歪掉、腳下留太多：每條 2 到 3 組「修正前／修正後」，素材來自示範照審核（#68、#73）重產前後的照片。
+
+### 3. 姿勢圖鑑
+
+![圖鑑](screenshots/gallery.png)
+
+- 搜尋列、三列篩選（人數、場景、難度），依場景分組；每組先顯示 4 式，「看全部」展開該場景全部。
+- 320 式示範照全部到齊，不再有缺圖佔位。
+
+### 4. 姿勢詳情（#81）
 
 ![詳情上半](screenshots/pose-detail.png)
 
-- 功能：大張示範照（標示為 AI 合成）、難度與人數性別、場景標籤、姓名。底部固定「用這個姿勢拍」按鈕。
+- 示範照大圖、姿勢名、規格標籤（場景、人數、難度、全身／半身）、AI 合成聲明。
 
-![詳情四段說明](screenshots/pose-detail-sections.png)
+![身體怎麼擺](screenshots/pose-detail-body.png)
 
-- 四段說明：BODY 身體怎麼擺（頭、肩、手、腰、腿與骨架示意）、CAMERA 相機擺位、FRAMING 構圖提示、SAFETY 安全注意。
+- 示範照疊黃色骨架（MediaPipe 關鍵點，320 張皆有），頭、肩、手、腰、腿每段文字旁是該部位的局部放大。
+
+![構圖提示](screenshots/pose-detail-framing.png)
+
+- 示範照疊九宮格、建議的畫面下緣（虛線）與水平線位置（實線），圖例附相機高度；下方是該姿勢的構圖文案與依全身／半身的裁切提醒，右下角連結進構圖指南。
 
 ![詳情下半](screenshots/pose-detail-bottom.png)
 
-- 操作：上下捲動閱讀；按「用這個姿勢拍」進拍攝流程並帶入該姿勢。
-- 狀態：**已完成**（內容為內建文案，320 式皆能開啟）。
+- 安全注意段落；底部紅色主要動作「用這個姿勢拍」直接進拍攝畫面（#79 已取消三步教學）。
 
-### 4. 腳架拍攝流程
+### 5. 腳架拍攝（#83、#85、#86、#87）
 
-流程：按「用這個姿勢拍」或中央相機鈕 → onboarding 三步 →（相機未允許時）權限說明 → 拍攝畫面。走完 onboarding 後下次直接進拍攝畫面（目前只記在記憶體，重開 App 會重來）。
+![拍攝畫面](screenshots/capture-session.png)
 
-![onboarding 第 1 步](screenshots/capture-onboarding.png)
+- 上方姿勢名牌、構圖提示（「把臉放到任一個圓圈上」）、右上倒數秒數貼紙。
+- 預覽上疊構圖輔助線：預設「自動」依姿勢挑模式（海邊回眸→三分法：九宮格加四個交點虛線圓）。實機上臉靠近交點時圓圈變實線、提示變「✓ 臉在交點上」並震動。
+- 底部「構圖」切換列：自動、關、三分法、黃金螺旋、對角線、引導線、框中框、中心對稱；選擇會記住。
+- 控制列只有一列：拍攝設定（齒輪）、快門、換鏡頭。
+- 點預覽任一處可對焦與測光，出現黃色對焦框與右側亮度滑桿（模擬器沒有相機，截圖中看不到）。
 
-- onboarding 共三步：「架好腳架」「放上手機」「走進畫面」。操作：「下一步」「上一步」，最後一步完成後進權限說明或拍攝畫面。
+![黃金螺旋](screenshots/capture-spiral.png)
 
-![onboarding 第 2 步](screenshots/capture-onboarding-2.png)
+- 黃金螺旋模式多一顆「翻轉」鍵可換方向。
 
-![onboarding 第 3 步](screenshots/capture-onboarding-3.png)
+![框中框](screenshots/capture-frame.png)
 
-![相機權限說明](screenshots/capture-permission.png)
+![引導線](screenshots/capture-leading.png)
 
-- 權限說明：說明為何需要相機（取景、手機端姿勢辨識、畫面不上傳），按「允許相機」才會觸發系統權限請求；拒絕後提供「重試」與「前往設定」。
-- 狀態：流程與權限請求**已完成**；實際相機尚未接上。
+![拍攝設定](screenshots/capture-settings.png)
 
-![腳架拍攝畫面](screenshots/capture-session.png)
+- 齒輪打開底部面板：倒數（關／3／5／10 秒）、連拍（1／3／5 張）、穩定後自動倒數開關（不能用時顯示原因，模擬器上為「這個姿勢還沒有可比對的標準」）。
+- 快門：倒數設「關」直接拍；否則按下開始倒數，倒數中再按立刻拍。
 
-- 拍攝畫面包含：姿勢名牌（此例「海邊回眸・腳架模式」）、右上倒數數字、骨架參考線、即時提示氣泡（紅色「左肩再放低一點」、綠色「全身都在框裡了」）、計時器 3／5／10 秒、快門鈕、前後鏡頭切換、「穩定後自動倒數」開關。
-- 狀態：**示意（靜態 UI）**。預覽畫面是一張海邊示範照，不接相機；倒數、提示、快門、開關都不會真的作用。此截圖用「已允許相機」的假權限啟動，因為模擬器目前的權限狀態為未允許。
+![拍攝位置詢問](screenshots/capture-gps-prompt.png)
 
-### 5. 收藏與我的
+- 第一次按快門先問一次「要把拍攝位置寫進照片嗎？」。同意後才向系統要定位權限，把 GPS 寫進照片檔的 EXIF（和 iPhone 相機一樣）；位置只存在照片裡，不上傳。「先不要」則只寫時間與軟體名稱。
 
-![收藏空狀態](screenshots/favorites.png)
+### 6. 收藏與我的
 
-- 收藏：目前只有空狀態「還沒有收藏的姿勢」。狀態：**待開發**（#32 本機收藏、#39 同步）。
+![收藏](screenshots/favorites.png)
 
-![我的空狀態](screenshots/me.png)
+- 收藏的姿勢列在這裡；空狀態引導去圖鑑。
 
-- 我的：目前為骨架畫面。狀態：**待開發**（#37 隱私同意、無障礙設定、關於；#64 Google 登入）。
+![我的](screenshots/me.png)
+
+- 構圖指南入口、姿勢資料來源開關（預設本機目錄，可改讀 API）、隱私同意狀態。
+
+![我的：同意項目](screenshots/me-consents.png)
+
+- 三項同意各自獨立、預設關閉並顯示決定時間與政策版本：即時姿勢教練（裝置端 MediaPipe）、雲端照片分析（功能未上線，只記錄選擇）、照片寫入拍攝位置（#87）。
+- 無障礙設定（語音提示、觸覺回饋、大字模式）、清除本機照片、AI 與授權說明、版本、刪除帳號。
 
 ## 三、示範照進度
 
-- 姿勢目錄 320 式（8 場景 × 男女各 20 式），已有示範照 **168 張**（`find assets/poses -name '*.png' | wc -l`；App 內 `mobile/assets/poses/` 有 168 張縮圖與 168 張 3x 原圖）。
-- 全部為 AI 合成（Gemini），不是真人實拍；上架前必須換成原創或合法授權的真人照。
-- 各場景進度（比對 `pose_catalog.dart` 的 320 個 slug 與 `mobile/assets/poses/` 實際檔案）：
-
-| 場景 | 已有 | 缺 |
-|---|---|---|
-| 海邊 | 40／40 | 0 |
-| 山 | 40／40 | 0 |
-| 城市 | 40／40 | 0 |
-| 花園 | 32／40 | 8 |
-| 咖啡廳 | 4／40 | 36 |
-| 地標 | 4／40 | 36 |
-| 室內 | 4／40 | 36 |
-| 其他 | 4／40 | 36 |
-
-- 實際缺哪幾張，可用 `python3 mobile/tool/poses/sync_pose_assets.py` 列出缺圖 slug。
-- 缺圖時 App 顯示貼紙填色的骨架佔位（見 gallery-placeholder 截圖）。
+- 姿勢目錄 320 式（8 場景 × 男女各 20 式），示範照 **320／320 張**到齊，全部為 AI 合成（Gemini），上架前必須換成原創或合法授權的真人照。
+- 全部 320 張依構圖指南逐張審核（#68、#73，報告在 `docs/POSE_PHOTO_AUDIT.md`）：第一批 169 張 16 張不通過、第二批 151 張 11 張不通過，皆以更新後的提示詞重產至通過；「窗邊側光」改描述後保留。
+- 320 張皆有 MediaPipe 關鍵點（`mobile/assets/poses/landmarks.json`），供詳情頁骨架疊圖與局部放大。
 
 ## 四、已知限制與待辦
 
-- **相機與 AI 未接**：`CameraService`、`PoseEstimator` 都是 stub，拍攝畫面為靜態示意。待辦：#26 相機服務與權限流程、#31 MediaPipe 正式導入（含 Android minSdk 28）、#36 姿勢比對與即時教練、#30 倒數／連拍／手動快門／本機儲存、#38 姿勢穩定後自動倒數。
-- **CI 未跑**：GitHub 帳號計費問題，全部 workflow 從未實際執行。本機已用相同指令驗證通過。待辦：#28 恢復 CI。
+- **模擬器無相機與定位**：相機預覽、手點對焦、亮度滑桿、臉在交點的回饋、GPS 寫入都需實機驗證。待實機確認：前鏡頭對焦點座標是否需鏡像、native_exif 的 GPS 寫入後 iOS「照片」是否顯示地點。
 - **main 分支保護未設定**（#28，需 owner）。
-- **AI spike 沒有實機數據**：`docs/AI_SPIKE_REPORT.md` 為草稿，iOS 與 Android 各至少 1 台實機量測待 owner 執行（#10，ready-for-human）。
-- **MediaPipe 使用量 metrics 的隱私問題**：runtime 會把使用量 metrics（task 種類、延遲、輸入數量、app ID 與版本、OS 版本）傳給 Google，套件無法關閉；影像仍只在裝置上處理。需在隱私說明與同意流程中揭露（#60 裝置端姿勢辨識同意、#40 同意紀錄 API）。
+- **AI spike 沒有實機數據**（#10，ready-for-human）。
+- **MediaPipe 使用量 metrics**：runtime 會把使用量 metrics（task 種類、延遲、app 與 OS 版本）傳給 Google，套件無法關閉；影像仍只在裝置上處理。已在同意流程揭露。
 - **2 人以上沒有資料**：首頁與圖鑑選 2 人、3 人以上顯示空狀態。
-- **示範照不足**：152 式缺圖；示範照全為 AI 合成。
-- **後端尚未接 App**：App 用內建假資料；圖鑑 API（#34）、收藏與 session 同步（#39）、OIDC／JWT（#27）、速率限制（#35）待做。
-- **onboarding 完成狀態**只存在記憶體，重開 App 會重來。
-- **私有目錄照片**排除 iCloud 與 Android 備份尚未做（#61）。
-- **模擬器權限**：本次截圖時，模擬器上 `permission_handler` 回報相機為未允許，所以拍攝畫面截圖改用假權限啟動；這是截圖方式的限制，非 App 缺陷的結論。
+- **腳架教學畫面**仍在程式裡（`/capture/onboarding`）但不在主流程，之後可從「我的」放入口。
+- **Google 登入（OIDC）**待做（#64）。
 
 ## 五、如何自行驗證
 
@@ -155,7 +161,7 @@
 cd backend
 uv sync
 uv run ruff check . && uv run ruff format --check . && uv run mypy app scripts
-uv run pytest -q -rs        # 需要 Docker（testcontainers 啟動 postgres:17）
+uv run pytest -q        # 需要 Docker（testcontainers 啟動 postgres:17）
 ```
 
 OpenAPI（在 repo 根目錄）：
@@ -182,11 +188,12 @@ fvm flutter devices
 fvm flutter run -d <device id>
 ```
 
-AI spike：
+重新產生本報告的截圖（模擬器或實機皆可，存到 `docs/screenshots/`，產出為 3x，可再縮圖）：
 
 ```bash
-cd spike/pose_landmarker
-fvm flutter pub get && fvm flutter analyze && fvm flutter test
+cd mobile
+fvm flutter drive --driver=test_driver/integration_test.dart \
+  --target=integration_test/screenshots_test.dart -d <device id>
 ```
 
-CI 狀態：`gh run list --limit 5`。
+CI 狀態：`gh run list --branch main --limit 5`。
