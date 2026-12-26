@@ -1,0 +1,10 @@
+{
+ "pose": "走向地標",
+ "scene": "landmark",
+ "gender": "F",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-webapi-server (gemini-media)",
+ "generated": "2026-12-25",
+ "prompt": "寫實攝影風格的人像示範照，一位年輕女性模特兒在旅遊地標景點，全身入鏡。姿勢：背對相機朝地標走去，一手拉著行李箱，一手撩頭髮，頭微側，穿長版風衣與短靴。自然光，真實相機拍攝質感，直式 2:3 構圖，主體置中、四肢完整不裁切，背景乾淨不雜亂，畫面中不要任何文字或浮水印。",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}

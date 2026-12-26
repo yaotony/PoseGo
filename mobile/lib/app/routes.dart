@@ -7,8 +7,10 @@ abstract final class Routes {
   static const capturePermission = '/capture/permission';
   static const captureConsent = '/capture/consent';
   static const captureSession = '/capture/session';
+  static const captureReview = '/capture/review';
   static const favorites = '/favorites';
   static const me = '/me';
+  static const compositionGuide = '/guide/composition';
 
   static String poseDetail(String id) => '/pose/${Uri.encodeComponent(id)}';
 

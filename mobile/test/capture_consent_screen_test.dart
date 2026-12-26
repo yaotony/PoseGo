@@ -126,7 +126,8 @@ void main() {
     expect(find.byKey(LivePoseOverlayKeys.skeleton), findsNothing);
     // 手動快門可用。
     await tapKey(tester, CaptureSessionKeys.shutter);
-    expect(find.text('已拍下 1 張，照片只存在這支手機上。'), findsOneWidget);
+    // 拍到照片後進入檢視連拍頁（#30）。
+    expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);
 
     await leave(tester);
     router.go(Routes.captureSession);

@@ -57,7 +57,7 @@ class CaptureFeedback {
 
   static Future<void> _systemHaptic(HapticKind kind) => switch (kind) {
     HapticKind.tick => HapticFeedback.selectionClick(),
-    HapticKind.shutter => HapticFeedback.mediumImpact(),
+    HapticKind.shutter => HapticFeedback.heavyImpact(),
     HapticKind.achieved => HapticFeedback.lightImpact(),
   };
 }

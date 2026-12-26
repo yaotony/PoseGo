@@ -1,9 +1,12 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
+from app.auth import require_authentication
 from app.errors import register_exception_handlers
 from app.logging_config import configure_logging
 from app.middleware import RequestContextMiddleware
-from app.routers import meta, operations
+from app.openapi_security import install_openapi_security
+from app.rate_limit import limit_by_ip, limit_by_user
+from app.routers import meta, operations, poses, recommendations
 from app.settings import get_settings
 
 
@@ -14,11 +17,21 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version="0.1.0",
         description="PoseGo API — Phase 0 foundation",
+        # 依序執行：每 IP 速率限制 → 預設拒絕（只有 @public 端點不需 token，app/auth.py）
+        # → 每使用者速率限制（app/rate_limit.py）。
+        dependencies=[
+            Depends(limit_by_ip),
+            Depends(require_authentication),
+            Depends(limit_by_user),
+        ],
     )
     register_exception_handlers(application)
     application.add_middleware(RequestContextMiddleware)
     application.include_router(operations.router)
     application.include_router(meta.router, prefix=settings.api_v1_prefix)
+    application.include_router(poses.router, prefix=settings.api_v1_prefix)
+    application.include_router(recommendations.router, prefix=settings.api_v1_prefix)
+    install_openapi_security(application)
     return application
 
 

@@ -5,8 +5,10 @@
 1. 路徑與方法在程式中存在。
 2. 回應狀態碼集合一致。
 3. 各成功（2xx）回應的 JSON schema 必填欄位一致。
-4. 程式有、但合約沒有標成 implemented 的路徑也算差異。
-5. `x-status: planned` 的操作略過。
+4. 授權要求（`security`）一致：公開端點是 `[]`，其他是 `bearerAuth`。
+   合約的 operation 沒寫 `security` 時沿用根層級的預設（預設需要登入）。
+5. 程式有、但合約沒有標成 implemented 的路徑也算差異。
+6. `x-status: planned` 的操作略過。
 
 用法（在 repo 根目錄）：
     uv run --project backend python backend/scripts/check_openapi.py
@@ -100,6 +102,18 @@ def _success_required(doc: Doc, op: Doc) -> dict[str, set[str] | None]:
     return result
 
 
+def _security(op: Doc, default: Any) -> frozenset[frozenset[str]]:
+    """把 security requirement 正規化成「可滿足的 scheme 組合」集合；空集合代表公開。"""
+    requirements = op.get("security", default) or []
+    return frozenset(frozenset(req) for req in requirements if req)
+
+
+def _describe_security(value: frozenset[frozenset[str]]) -> str:
+    if not value:
+        return "公開"
+    return " 或 ".join(sorted("+".join(sorted(req)) for req in value))
+
+
 def compare(contract: Doc, generated: Doc) -> list[str]:
     """回傳差異清單；空清單代表一致。"""
     contract_ops, diffs = contract_operations(contract)
@@ -119,6 +133,14 @@ def compare(contract: Doc, generated: Doc) -> list[str]:
         if c_codes != g_codes:
             diffs.append(
                 f"{label}：回應狀態碼不一致（合約 {sorted(c_codes)}，程式 {sorted(g_codes)}）"
+            )
+
+        c_sec = _security(c_op, contract.get("security"))
+        g_sec = _security(g_op, generated.get("security"))
+        if c_sec != g_sec:
+            diffs.append(
+                f"{label}：授權要求不一致"
+                f"（合約 {_describe_security(c_sec)}，程式 {_describe_security(g_sec)}）"
             )
 
         c_req = _success_required(contract, c_op)
@@ -148,9 +170,12 @@ def load_contract(path: Path = CONTRACT_PATH) -> Doc:
 
 
 def load_generated() -> Doc:
-    # create_app() 只讀設定、不連資料庫；缺少時填入假值，讓本指令不依賴 .env。
+    # create_app() 只讀設定、不連資料庫或身分提供者；缺少時填入假值，讓本指令不依賴 .env。
     os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://u:p@db.invalid:5432/x")
     os.environ.setdefault("REDIS_URL", "redis://cache.invalid:6379/0")
+    os.environ.setdefault("OIDC_ISSUER", "https://issuer.invalid/")
+    os.environ.setdefault("OIDC_AUDIENCE", "posego-api")
+    os.environ.setdefault("OIDC_JWKS_URL", "https://issuer.invalid/jwks.json")
     if str(BACKEND_DIR) not in sys.path:
         sys.path.insert(0, str(BACKEND_DIR))
     from app.main import create_app
