@@ -68,7 +68,7 @@
 
 | 元件 | 現狀（對照 `2b2c553`） | 位置 |
 |---|---|---|
-| 姿拍 App（Flutter） | 畫面只依賴 `CameraService`、`PoseEstimator`、`CameraPermissionGateway` 三個介面；相機走 camera 套件（`PluginCameraService`），姿勢辨識是 stub，權限走 permission_handler。Android main manifest 只宣告 `CAMERA`（移除 camera 套件合併進來的 `RECORD_AUDIO`、`WRITE_EXTERNAL_STORAGE`），`INTERNET` 只在 debug／profile manifest，所以 release 版目前沒有網路能力。iOS 有 `NSCameraUsageDescription` 與 `NSPhotoLibraryAddUsageDescription`（只新增），沒有 ATS 例外 | `mobile/lib/core/`、`mobile/android/app/src/main/AndroidManifest.xml`、`mobile/ios/Runner/Info.plist` |
+| 姿拍 App（Flutter） | 畫面只依賴 `CameraService`、`PoseEstimator`、`CameraPermissionGateway` 三個介面；相機走 camera 套件（`PluginCameraService`），姿勢辨識是 stub，權限走 permission_handler。Android main manifest 只宣告 `CAMERA` 與限定 Android 9 以下的 `WRITE_EXTERNAL_STORAGE`（`maxSdkVersion=28`，供存進相簿；移除 camera 套件合併進來的 `RECORD_AUDIO`），`INTERNET` 只在 debug／profile manifest，所以 release 版目前沒有網路能力。iOS 有 `NSCameraUsageDescription` 與 `NSPhotoLibraryAddUsageDescription`（只新增），沒有 ATS 例外 | `mobile/lib/core/`、`mobile/android/app/src/main/AndroidManifest.xml`、`mobile/ios/Runner/Info.plist` |
 | PoseGo API（FastAPI） | 已實作 `/health`、`/ready`、`/api/v1/meta`，三者以 `@public` 標記為公開；其他路由由 app 層級依賴預設要求 OIDC JWT（`app/auth.py`，#27）。OpenAPI 根層級 `security` 預設 `bearerAuth`，公開端點以 `security: []` 覆寫。`x-status: planned` 的 `/poses`、`/recommendations`、`/favorites`、`/sessions` 尚未實作 | `backend/app/`、`openapi/openapi.yaml` |
 | PostgreSQL 17 | schema 由 Alembic 0001 建立，含 `users`、`consent_records`、`photo_records`、`photo_evaluations`、`ai_usage_logs` 等；目前只有 seed 寫入公開參考資料 | `backend/migrations/`、`backend/app/db/models.py` |
 | Redis 7.4 | `/ready` ping；速率限制計數（#35）：key 為 `posego:rl:{ip|user}:{SHA-256 前 32 字元}:{時間窗}`，隨時間窗過期，不存原始 IP、token 或 `sub` | `backend/app/checks.py`、`backend/app/rate_limit.py` |
@@ -98,7 +98,7 @@ C1～C5 沿用 DATA_PRIVACY_SECURITY 的分類；C0、S 是本文件補充，用
 |---|---|---|---|
 | 即時相機影格 | C3 | 裝置記憶體（不落地） | camera 套件的原生預覽 texture，未開影像串流，不錄音（#26） |
 | 即時 landmark（`PoseFrame`） | C2 | 裝置記憶體 | stub，模型評估中（#10） |
-| 拍攝的照片（`CapturedPhoto`） | C3 | App 暫存目錄（存進系統相簿未實作） | camera 套件 `takePicture` 寫出的 JPEG，不上傳（#26） |
+| 拍攝的照片（`CapturedPhoto`） | C3 | App 私有目錄（拍完由暫存目錄搬入）；使用者按下才新增到系統相簿 | camera 套件 `takePicture` 寫出的 JPEG，`LocalPhotoStore` 搬進私有目錄，不上傳（#26、#30） |
 | 同意記錄 | C1 | 伺服器 `consent_records`；裝置可快取目前狀態 | 只有資料表 |
 | 帳號與偏好 | C1 | `users`、`user_preferences` | 只有資料表 |
 | 拍攝 session 與推薦紀錄 | C1、C2 | `sessions`、`session_participants`、`recommendations` | 只有資料表 |
@@ -259,10 +259,10 @@ flowchart TB
 
 | 編號 | STRIDE | 威脅 | 影響 | 現狀 | 對應控制 | 負責 | 時程 |
 |---|---|---|---|---|---|---|---|
-| DEV-01 | I | 第三方 SDK（分析、當機回報、廣告、模型下載）把影格、landmark 或照片送出裝置 | 高：違反「即時影像不離開裝置」的核心承諾 | `pubspec.yaml` 直接依賴只有 camera、go_router、intl、permission_handler，沒有分析或當機回報 SDK；`PoseEstimator`、`CameraService` 介面註解要求不得送出；release 版沒有 `INTERNET` 權限 | 新增依賴的 PR 要說明網路與資料行為；當機回報關閉截圖與自訂附件；App Store 隱私標籤與 Play Data safety 依實際 SDK 填寫；在 main manifest 加 `INTERNET` 的 PR 同時更新本文件 | Mobile 工程、隱私負責人 | P1 前 |
+| DEV-01 | I | 第三方 SDK（分析、當機回報、廣告、模型下載）把影格、landmark 或照片送出裝置 | 高：違反「即時影像不離開裝置」的核心承諾 | `pubspec.yaml` 直接依賴只有 camera、gal、go_router、intl、path_provider、permission_handler，沒有分析或當機回報 SDK；`PoseEstimator`、`CameraService` 介面註解要求不得送出；release 版沒有 `INTERNET` 權限 | 新增依賴的 PR 要說明網路與資料行為；當機回報關閉截圖與自訂附件；App Store 隱私標籤與 Play Data safety 依實際 SDK 填寫；在 main manifest 加 `INTERNET` 的 PR 同時更新本文件 | Mobile 工程、隱私負責人 | P1 前 |
 | DEV-02 | I | 除錯 log（`print`、`debugPrint`、logger）輸出 landmark 或影格資訊，進入 logcat／Console 或當機回報 | 中 | `analysis_options.yaml` 引用 `flutter_lints`（含 `avoid_print`）；沒有 mobile logging 政策 | 訂定 mobile log 白名單；release 版關閉 debug log；landmark 只在 debug overlay 顯示 | Mobile 工程 | P1 前 |
 | DEV-03 | I、E | App 進背景或離開拍攝畫面後相機仍在擷取 | 高：使用者不知情的拍攝 | `CaptureSessionScreen` 在 `inactive／hidden／paused` 與離開畫面時呼叫 `CameraService.dispose()`，回前景重新查詢權限後開啟；`PluginCameraService` 依序執行開關相機；有 widget test 與單元測試（#26） | `AppLifecycleState.inactive／paused` 時停止相機與辨識，並加測試；系統相機指示燈是最後防線 | Mobile 工程 | P1 前 |
-| DEV-04 | I | 要求超出需要的權限（麥克風、完整相簿讀取、位置） | 中：擴大可蒐集的資料 | 只宣告 `CAMERA` 與 `NSCameraUsageDescription` | 存到相簿只用新增權限（iOS `NSPhotoLibraryAddUsageDescription`；Android 透過 MediaStore 寫入，不要求讀取權限）；連拍不錄音、不取位置 | Mobile 工程 | P1 前 |
+| DEV-04 | I | 要求超出需要的權限（麥克風、完整相簿讀取、位置） | 中：擴大可蒐集的資料 | 只宣告 `CAMERA` 與 `NSCameraUsageDescription`；存進相簿只加 `NSPhotoLibraryAddUsageDescription`（只新增）與 Android 9 以下的 `WRITE_EXTERNAL_STORAGE`（`maxSdkVersion=28`），不宣告任何讀取相簿權限（#30） | 存到相簿只用新增權限（iOS `NSPhotoLibraryAddUsageDescription`；Android 透過 MediaStore 寫入，不要求讀取權限）；連拍不錄音、不取位置 | Mobile 工程 | P1 前 |
 | DEV-05 | T | 下載的姿勢模板被竄改（中間人或後台誤植），導致錯誤或危險的姿勢提示 | 中 | 沒有下載流程；`pose_keypoints.version`、`poses.safety_notes` 欄位存在 | HTTPS；模板版本化；後台發布需審核（ADM-02） | 後端工程、內容營運 | 可延後 |
 | DEV-06 | I | 系統多工畫面快照或螢幕錄影擷取相機預覽 | 低：使用者自己的裝置 | 未處理 | 視需要在拍攝畫面進背景時遮蔽預覽 | Mobile 工程 | 可延後 |
 | DEV-07 | D | 辨識失效（過熱、低光、模型錯誤）讓使用者無法拍照 | 中：核心功能不可用 | `CameraService` 介面註解規定手動快門與取消倒數不依賴 AI；目前是 stub | 加入「完全沒有 `PoseFrame` 時仍可拍照」的測試；正式實作接上後保留 | Mobile 工程 | P1 前 |
@@ -271,7 +271,7 @@ flowchart TB
 
 | 編號 | STRIDE | 威脅 | 影響 | 現狀 | 對應控制 | 負責 | 時程 |
 |---|---|---|---|---|---|---|---|
-| PHO-01 | I | App 資料被系統備份帶出裝置（Android Auto Backup、iOS iCloud 備份） | 中：照片進入使用者未預期的雲端 | `AndroidManifest.xml` 沒有設定 `android:allowBackup` 或 `dataExtractionRules`，Android 預設會備份 App 資料；照片存放位置還沒決定 | 決定照片存系統相簿或 App 沙盒；沙盒照片排除備份（Android `dataExtractionRules`、iOS `isExcludedFromBackup`）或在隱私權政策說明 | Mobile 工程、Owner | P1 前 |
+| PHO-01 | I | App 資料被系統備份帶出裝置（Android Auto Backup、iOS iCloud 備份） | 中：照片進入使用者未預期的雲端 | `AndroidManifest.xml` 沒有設定 `android:allowBackup` 或 `dataExtractionRules`，Android 預設會備份 App 資料；照片存放位置已決定（#30）：App 私有目錄 `Application Support/photos`，預設仍會被備份（Android Auto Backup、iOS iCloud），尚未排除 | 沙盒照片排除備份（Android `dataExtractionRules`、iOS `isExcludedFromBackup`）或在隱私權政策說明 | Mobile 工程、Owner | P1 前 |
 | PHO-02 | I | 上傳的照片帶有 EXIF（GPS、時間、裝置資訊） | 高：位置外洩 | 沒有上傳流程 | 上傳前移除 metadata 並重新編碼；worker 送供應商前再處理一次 | Mobile 工程、後端工程 | P1 前 |
 | PHO-03 | I | 裝置遺失或被他人解鎖後瀏覽照片 | 中 | 依賴作業系統加密與鎖定 | 視需要提供 App 內鎖定 | Mobile 工程 | 可延後 |
 

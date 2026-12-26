@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/camera/camera_service.dart';
 import '../features/capture/camera_permission_screen.dart';
 import '../features/capture/capture_onboarding_screen.dart';
+import '../features/capture/capture_review_screen.dart';
 import '../features/capture/capture_session_screen.dart';
 import '../features/favorites/favorites_screen.dart';
 import '../features/gallery/gallery_screen.dart';
@@ -86,6 +88,16 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
         path: Routes.captureSession,
         builder: (context, state) => CaptureSessionScreen(
           poseId: state.uri.queryParameters[Routes.poseQuery],
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: Routes.captureReview,
+        // 照片由拍攝畫面以 extra 帶入；沒有（例如重建路由）時顯示空狀態。
+        builder: (context, state) => CaptureReviewScreen(
+          photos: state.extra is List<CapturedPhoto>
+              ? state.extra! as List<CapturedPhoto>
+              : const [],
         ),
       ),
     ],

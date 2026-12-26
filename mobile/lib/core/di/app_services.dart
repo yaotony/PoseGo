@@ -4,6 +4,9 @@ import '../camera/camera_permission.dart';
 import '../camera/camera_service.dart';
 import '../camera/plugin_camera_service.dart';
 import '../capture/capture_onboarding_store.dart';
+import '../capture/gal_gallery_access.dart';
+import '../capture/gallery_access.dart';
+import '../capture/photo_store.dart';
 import '../pose/pose_estimator.dart';
 
 /// App 依賴的服務集合。
@@ -15,8 +18,12 @@ class AppServices {
     required this.poseEstimator,
     required this.cameraPermission,
     CaptureOnboardingStore? captureOnboarding,
+    PhotoStore? photoStore,
+    GalleryAccess? galleryAccess,
   }) : captureOnboarding =
-           captureOnboarding ?? InMemoryCaptureOnboardingStore();
+           captureOnboarding ?? InMemoryCaptureOnboardingStore(),
+       photoStore = photoStore ?? InMemoryPhotoStore(),
+       galleryAccess = galleryAccess ?? StubGalleryAccess();
 
   /// App 使用的組合：相機走 camera 套件，權限走 permission_handler，
   /// 姿勢辨識仍是 stub（MediaPipe 在後續 issue 接上）。
@@ -26,6 +33,8 @@ class AppServices {
       camera: PluginCameraService(permission: permission),
       poseEstimator: StubPoseEstimator(),
       cameraPermission: permission,
+      photoStore: LocalPhotoStore(),
+      galleryAccess: const GalGalleryAccess(),
     );
   }
 
@@ -35,6 +44,12 @@ class AppServices {
 
   /// 是否走完過腳架拍攝 onboarding。
   final CaptureOnboardingStore captureOnboarding;
+
+  /// 拍下的照片：存在 App 私有目錄，不自動上傳。
+  final PhotoStore photoStore;
+
+  /// 把照片新增到系統相簿（使用者按下才會呼叫）。
+  final GalleryAccess galleryAccess;
 }
 
 /// 把 [AppServices] 提供給子樹。
