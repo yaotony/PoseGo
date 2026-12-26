@@ -150,7 +150,7 @@ void main() {
     expect(find.text('示範照準備中'), findsOneWidget);
   });
 
-  test('已同步的示範照 1x 與 3.0x 成對且已壓縮；最早 32 式都在；mobile/assets 不超過 60 MB', () {
+  test('已同步的示範照 1x 與 3.0x 成對且已壓縮；最早 32 式都在；mobile/assets 不超過 80 MB', () {
     for (final pose in PoseCatalog.all) {
       final name = pose.imageAsset.split('/').last;
       final lo = File(pose.imageAsset);
@@ -172,7 +172,7 @@ void main() {
         .listSync(recursive: true)
         .whereType<File>()
         .fold<int>(0, (sum, f) => sum + f.lengthSync());
-    expect(total, lessThan(60 * 1024 * 1024));
+    expect(total, lessThan(80 * 1024 * 1024));
   });
 
   testWidgets('「用這個姿勢拍」不經教學，直接進拍攝畫面並帶入姿勢名（#79）', (tester) async {

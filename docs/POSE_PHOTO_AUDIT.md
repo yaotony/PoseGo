@@ -451,3 +451,189 @@
 | slug | 結果 | 問題／畫面 |
 |---|---|---|
 | cafe-window-silhouette | 不通過 | 6：三輪都產出順光側臉，Gemini 做不出「背對窗戶逆光剪影」；構圖本身（半身、下緣在大腿、窗框在身側）符合指南，先保留，建議改 catalog 的姿勢描述為「側身站在窗邊，窗外光打在臉側」 |
+
+## 第三批：多人姿勢 80 張（#101）
+
+日期：2026-12-27。2 人 48 張、3 人以上 32 張（8 場景各 2 人 6 張、3 人以上 4 張），依同一份七項檢查逐張看圖，多人時對每個人檢查，另加三項：
+
+8. 人數符合（2 人剛好 2 位；3 人以上與姿勢描述的人數一致）
+9. 沒有人被另一個人完全遮住、每張臉都看得到
+10. 全員為成年人
+
+「切關節」「水平線」「頭後直立物」對每一位人物都要成立（較高與較矮的人都要檢查），人物被畫面左右緣切掉也算切關節。審核方式：由 AI 看圖判定，海邊前 10 張由主審親自看圖，其餘由審核子代理依同一標準逐張看圖。
+
+第一輪結果：80 張，通過 55，不通過 25。多人時每個人的頭高不同，水平線與左右邊緣最容易出問題（25 張不通過中水平線 10 張、切關節含左右緣被切 14 張、頭後直立物 3 張、景別／姿勢不符 2 張，部分兩項皆有）。第一輪後把提示詞改強：相機放低、水平線必須完全在所有人胸口以下或頭頂之上，並要求整組人物集中在畫面中央約 80% 寬度、左右各留至少 10% 空白（`assets/poses/tool/gen_missing_photos.py` 的 `MULTI_HORIZON`、`MULTI_RULE`），再用 `--redo` 重產，最多三輪；舊圖留在 `assets/poses/_replaced/`（不入版控）。
+
+最終結果：80 張中通過 71，仍不通過 9（三輪重產用完，見文末「未解決」）。
+
+## 第一輪不通過（25 張）
+
+| slug | 結果 | 問題／畫面 |
+|---|---|---|
+| beach-duo-back-sit | 不通過 | 4：海平線橫過男子眼睛與女子額頭高度 |
+| beach-duo-hat-share | 不通過 | 4：海平線橫過兩人臉部；2：右側人物手臂被右緣切到 |
+| beach-duo-piggyback-run | 不通過 | 4：海平線落在揹人男子下巴高度；右手指尖被右緣輕切 |
+| beach-duo-heart-hands | 不通過 | 4：海平線在男子下巴／頸部高度；男子右臂被右緣切到 |
+| beach-group-jump-line | 不通過 | 2：最右男子身體與手臂被右緣切到（4 人跳起，其餘完整） |
+| beach-group-picnic-cheers | 不通過 | 4：海平線橫過右側男子鼻子高度；最左女子被左緣切到 |
+| beach-group-sunset-arc | 不通過 | 2：下緣切在小腿／腳踝，右側人物被右緣切到（姿勢應為半身） |
+| mountain-duo-rock-sit | 不通過 | 4：左側山坡稜線在男子耳頰高度，遠山稜線在女子下巴頸部高度，貼著兩人的臉與頸 |
+| mountain-duo-cloud-view | 不通過 | 4：遠山與雲海稜線穿過女子頭頸，貼著男子頸部 |
+| mountain-group-arms-line | 不通過 | 2：最左女子向左張開的手臂在前臂至手腕處被左緣切掉 |
+| city-group-plaza-jump | 不通過 | 2：最左男子的左手肘被左緣切到 |
+| garden-group-lawn-star | 不通過 | 2：左下穿綠襯衫男生的雙腿被左緣與下緣切掉 |
+| garden-group-run-hands | 不通過 | 2：右側女生的右臂與身體右側被右緣切掉 |
+| cafe-duo-sofa-book | 不通過 | 2：男生的鞋子被下緣切到，腳下無留白 |
+| cafe-group-round-table | 不通過 | 1：應為半身但畫面含雙腿到腳與椅子；2：最左女生身體與手臂被左緣切掉 |
+| cafe-group-family-brunch | 不通過 | 5：兩位長輩頭後有磚柱與窗框直立物穿出頭頂 |
+| cafe-group-bar-toast | 不通過 | 2：最右側女生的身體與手臂被右緣切掉 |
+| landmark-group-plaza-family | 不通過 | 5：中間女子頭頂正上方有路燈柱穿出頭頂 |
+| indoor-duo-floor-game | 不通過 | 5：男子頭頂正後方有立燈燈桿與燈罩穿出頭頂 |
+| indoor-group-family-dining | 不通過 | 2：右側年輕男子手臂被右緣切掉；桌下人物腳踝與鞋被下緣切到 |
+| indoor-group-floor-circle | 不通過 | 1、2：左下男子膝蓋以下被左緣切出畫面，不是完整全身 |
+| other-duo-snowman-build | 不通過 | 2：女方身體與左腿被左緣切掉；4：遠方雪丘樹線穿過男方下巴與脖子 |
+| other-duo-father-son-catch | 不通過 | 2：右側父親舉起戴手套的手，手套與手腕被右緣切掉 |
+| other-group-campfire | 不通過 | 4：對岸水平線與樹線穿過中間兩人的帽子與額頭後方 |
+| other-group-snow-line | 不通過 | 4：遠方雪丘稜線穿過右側三人的下巴與脖子；6：只有前兩人手套相碰，沒有明確手牽手排成一列 |
+
+## 第一輪通過（55 張）
+
+| slug | 結果 | 問題／畫面 |
+|---|---|---|
+| beach-duo-hand-walk | 通過 | 情侶牽手走淺浪，全身含雙腳入鏡，海平線在兩人胸腹之間，未切頭頸 |
+| beach-duo-mother-daughter | 通過 | 母女並肩摟肩望夕陽，全身含赤腳入鏡，海平線在胸口高度 |
+| beach-group-family-line | 通過 | 兩位長輩與兩位成年子女並肩，4 人全身含赤腳入鏡，海平線在胸口 |
+| mountain-duo-summit-point | 通過 | 2 人全身，山頂步道上一人搭另一人肩，兩人一起指向遠方山稜，稜線在下巴以下 |
+| mountain-duo-pull-up | 通過 | 2 人全身，山徑上牽手並行互看微笑（「回頭拉人」的前後關係偏弱但不明顯不符） |
+| mountain-duo-father-son-clap | 通過 | 2 位成年男子半身，面對面高舉手擊掌，另一手握登山杖，稜線在肩部以下 |
+| mountain-duo-summit-jump | 通過 | 2 人全身，山頂空地牽手跳起、另一手高舉朝鏡頭笑，稜線在腰部以下 |
+| mountain-group-summit-poles | 通過 | 4 人全身，石碑旁舉登山杖歡呼，全員臉都看得到（右側登山杖碰到右緣但非人體關節） |
+| mountain-group-trail-line | 通過 | 4 人全身，沿步道走成一列，最前面的人笑看鏡頭，頭後無稜線或直立物 |
+| mountain-group-stair-rest | 通過 | 4 人全身，坐在木階上，一人遞水、兩人看地圖，一人聊天 |
+| city-duo-street-hold | 通過 | 2 人全身，徒步區牽手同步行走看鏡頭微笑 |
+| city-duo-graffiti-lean | 通過 | 2 人全身，靠塗鴉牆雙手環胸，一人看鏡頭一人看遠方 |
+| city-duo-drink-cheers | 通過 | 2 人半身，街角各拿手搖飲在胸前碰杯，笑看鏡頭 |
+| city-duo-bench-earbuds | 通過 | 2 人全身，坐長椅共用有線耳機低頭看手機，肩靠肩 |
+| city-duo-mom-shop | 通過 | 2 位成年母女全身，騎樓下挽手走，女兒指向櫥窗（互指程度偏弱） |
+| city-duo-hand-spin | 通過 | 2 人全身，牽手轉圈，裙擺與外套飄起，兩人大笑 |
+| city-group-steps-pose | 通過 | 4 人全身，街邊石階一人站三人坐，高低錯落，都看鏡頭 |
+| city-group-walk-toward | 通過 | 4 人全身，並排走向鏡頭邊走邊笑，腳下留白約 15% |
+| city-group-old-street-family | 通過 | 4 人全身，成年子女挽長輩，老街路口全員看鏡頭微笑 |
+| garden-duo-smell-flower | 通過 | 2 人全身，花叢旁並肩湊近同一朵玫瑰，女生笑看男生 |
+| garden-duo-friends-twirl | 通過 | 2 人全身，牽手轉圈長裙飄起笑看鏡頭（右側裙襬輕微碰右緣，不影響構圖） |
+| garden-duo-bench-read | 通過 | 2 人全身，花園長椅上靠肩共讀一本書 |
+| garden-duo-strawberry-feed | 通過 | 2 人半身，野餐墊上面對面餵草莓（男生背側輕微碰左緣） |
+| garden-duo-father-daughter | 通過 | 2 人全身，成年父女花徑牽手，女兒挽父親手臂回頭笑 |
+| garden-duo-crown-swap | 通過 | 2 人半身，互相為對方戴花圈，面對面大笑再看鏡頭 |
+| garden-group-arch-family | 通過 | 5 人全身，花拱門下兩位長輩坐中間、三位成年子女站兩側，全員看鏡頭 |
+| garden-group-tea-party | 通過 | 5 人全身，野餐桌邊切蛋糕倒茶，其他人笑著互動，腳下留白約 20% |
+| cafe-duo-coffee-clink | 通過 | 2 人半身，隔小圓桌舉咖啡杯輕碰，桌上有甜點 |
+| cafe-duo-cake-share | 通過 | 2 人半身，閨蜜頭靠頭窗邊各拿叉子挖同一塊蛋糕 |
+| cafe-duo-menu-bar | 通過 | 2 人全身，並肩坐吧台高腳椅一起看菜單，一人指著品項 |
+| cafe-duo-mother-son-talk | 通過 | 2 位成年母子全身，小圓桌面對面，母親托腮、兒子笑著說話 |
+| cafe-duo-door-backstep | 通過 | 2 人全身，咖啡廳門口一人遞外帶杯、一人笑著伸手去接 |
+| cafe-group-sofa-squeeze | 通過 | 3 人全身，擠在同一張沙發上肩靠肩，各拿杯子或點心 |
+| landmark-duo-heads-together | 通過 | 2 人全身並肩站在鐵塔前，頭靠頭各比讚 |
+| landmark-duo-hold-spire | 通過 | 2 人全身，錯位托住尖頂，另一人大笑 |
+| landmark-duo-plaza-map | 通過 | 2 人半身，廣場上一人攤地圖一人指向遠方 |
+| landmark-duo-steps-back | 通過 | 2 人全身，背對鏡頭牽手走上階梯，一人回頭微笑 |
+| landmark-duo-father-travel | 通過 | 2 位成年父女全身，女兒挽父親手臂，父親手拿帽子 |
+| landmark-duo-hat-toss | 通過 | 2 人全身，歌劇院前同時拋帽抬頭笑，海平線在頭部以下 |
+| landmark-group-two-rows | 通過 | 4 人全身，前排兩人蹲後排兩人站，比耶，鐵塔在側 |
+| landmark-group-mass-jump | 通過 | 4 人全身同時跳起雙手高舉，地標完整，腳下留白約 9% |
+| landmark-group-point-up | 通過 | 5 人全身並排抬頭同時指向地標上方 |
+| indoor-duo-blanket-sofa | 通過 | 2 人全身坐沙發，靠肩同蓋毯子，手拿遙控器 |
+| indoor-duo-kitchen-prep | 通過 | 2 人半身，廚房並肩一人切菜一人攪鍋，對看笑 |
+| indoor-duo-window-dance | 通過 | 2 人全身，客廳窗邊牽手慢舞，一人轉身一人托手 |
+| indoor-duo-mirror-hair | 通過 | 2 位成年母女半身，母親站後替坐著的女兒整理頭髮 |
+| indoor-duo-pillow-play | 通過 | 2 人全身坐沙發，拿抱枕假裝打鬧，笑瞇眼 |
+| indoor-group-movie-night | 通過 | 4 人全身擠坐沙發，同蓋毯子各拿爆米花看鏡頭 |
+| indoor-group-stairs-stagger | 通過 | 4 人全身坐家中樓梯，高低錯落，腳未被切 |
+| other-duo-bike-walk | 通過 | 2 人全身各推一輛單車並肩走河堤，女方車把掛花束 |
+| other-duo-shared-umbrella | 通過 | 2 人全身共撐一把透明傘，肩靠肩仰頭笑（女方頭側細路燈桿只貼髮際，輕微） |
+| other-duo-kite-fly | 通過 | 2 人全身草坡上拉風箏線抬頭看，遠山稜線在頭部以下 |
+| other-duo-skewer-share | 通過 | 2 人半身夜市紅燈籠下，男方舉烤串餵女方（男方左肘貼左緣，不影響構圖） |
+| other-group-lantern-street | 通過 | 5 人全身並排走燈籠老街，有人提燈籠有人揮手 |
+| other-group-platform-wave | 通過 | 4 人全身月台排成一排朝鏡頭揮手，行李箱放腳邊 |
+
+## 第一輪重產後複審
+
+重產 25 張（先前不通過者），通過 8，不通過 17。
+
+| slug | 結果 | 問題／畫面 |
+|---|---|---|
+| beach-duo-back-sit | 不通過 | 4：海平線穿過女生眼睛高度與男生下巴到脖子 |
+| beach-duo-hat-share | 不通過 | 2：右側女生舉高的手臂與身體被右緣切掉 |
+| beach-duo-piggyback-run | 通過 | 2 人（男揹女）淺浪邊小跑，被揹者雙手張開大笑，全身入鏡，海平線在頭上方 |
+| beach-duo-heart-hands | 不通過 | 2：男生右手肘與身體被右緣切掉，雙腿在膝蓋附近被下緣切到；4：海平線在女生脖子與肩線高度 |
+| beach-group-jump-line | 不通過 | 2：最左女生向左伸出的手被左緣切掉；3：腳下留白約 25% |
+| beach-group-picnic-cheers | 不通過 | 2：左側一隻腳被左緣切掉；3：腳下留白約 28%；4：海平線穿過數人下巴與脖子 |
+| beach-group-sunset-arc | 不通過 | 2：最左女生身體被左緣切掉；4：右側女生下巴到脖子處有海平線 |
+| mountain-duo-rock-sit | 通過 | 2 人並肩坐大岩石上各拿水壺望向山谷，全身入鏡，稜線未穿過頭部 |
+| mountain-duo-cloud-view | 通過 | 2 人背對鏡頭並肩站觀景台手搭肩望雲海，全身入鏡，稜線在頭下方 |
+| mountain-group-arms-line | 不通過 | 2：最左女性向左張開的手臂與手被左緣切掉 |
+| city-group-plaza-jump | 通過 | 3 人在石板步行街同時跳起雙手比耶，全身入鏡，腳下留白約 19% |
+| garden-group-lawn-star | 通過 | 4 人在草地上頭朝中間躺成放射狀，俯拍全身，鞋子皆在框內 |
+| garden-group-run-hands | 通過 | 4 人手牽手成一列在草地朝鏡頭小跑，全身入鏡，腳下留白約 21% |
+| cafe-duo-sofa-book | 通過 | 2 人並排坐沙發膝上攤書，一人指書一人看鏡頭，全身入鏡 |
+| cafe-group-round-table | 不通過 | 1：應為半身卻露出桌下雙腿與鞋，鞋被下緣切掉；2：最左女性與最右男性被左右緣切掉 |
+| cafe-group-family-brunch | 不通過 | 2：最右長輩身體與膝蓋被右緣切掉；5：最右長輩頭後有窗框牆柱穿出頭頂 |
+| cafe-group-bar-toast | 不通過 | 2：最右女性手臂與身體被右緣切掉 |
+| landmark-group-plaza-family | 通過 | 5 人全身，兩位長輩坐長椅、三位成年子女站後排搭肩，腳下留白約 9% |
+| indoor-duo-floor-game | 不通過 | 2：右側男子手臂、身體與腿被右緣切掉 |
+| indoor-group-family-dining | 不通過 | 1：應為半身但拍到小腿與襪子，站立女子與餐椅小腿被下緣切掉；2：左側站立女子被左緣切到 |
+| indoor-group-floor-circle | 不通過 | 2：左下女子與右下男子的腿（膝與小腿）被左右緣切出畫面 |
+| other-duo-snowman-build | 不通過 | 4：遠處雪丘與山稜線橫過兩人的頭、臉高度 |
+| other-duo-father-son-catch | 不通過 | 2：左側年輕男子的腿與左腳鞋被左緣切掉 |
+| other-group-campfire | 不通過 | 2：右側男子膝蓋與大腿被右緣切掉 |
+| other-group-snow-line | 不通過 | 4：遠山稜線與樹林線橫過前面兩人臉頸與第三位女子的臉 |
+
+## 第二輪重產後複審
+
+再重產 17 張，通過 4，不通過 13。
+
+| slug | 結果 | 問題／畫面 |
+|---|---|---|
+| beach-duo-back-sit | 不通過 | 4：海平線穿過女生下巴與男生頸部 |
+| beach-duo-hat-share | 不通過 | 2：下緣切到兩人膝蓋附近；右側女生右手肘被右緣切掉 |
+| beach-duo-heart-hands | 不通過 | 1：應為半身卻拍到小腿；4：海平線落在左側女生脖子與肩膀交界 |
+| beach-group-jump-line | 通過 | 4 人在沙灘排成一列手牽手跳起，臉朝鏡頭大笑，全身完整，腳下留白約 22%，海平線在腰臀以下 |
+| beach-group-picnic-cheers | 不通過 | 4：海平線穿過多人的下巴與下顎 |
+| beach-group-sunset-arc | 不通過 | 1：應為半身卻拍到小腿與腳；2：左側男生與右側女生的腳在下緣被切；4：海平線落在多人下巴與脖子 |
+| mountain-group-arms-line | 不通過 | 2：最左與最右兩人的手掌被左右緣切掉 |
+| cafe-group-round-table | 不通過 | 1：應為半身卻拍到鞋子且鞋被下緣切掉；2：左側男生身體與右側男生手臂被左右緣切掉 |
+| cafe-group-family-brunch | 不通過 | 5：兒子頭部正後方有牆柱直立穿出頭頂 |
+| cafe-group-bar-toast | 通過 | 5 人站吧台前舉杯往中間靠笑著乾杯，半身到大腿，未切關節（背景吊燈線與窗框為輕微瑕疵） |
+| indoor-duo-floor-game | 不通過 | 4：沙發椅背上緣的水平線從女子頭臉高度穿過 |
+| indoor-group-family-dining | 不通過 | 2：左側父親手肘與身體、右側女子身體被左右緣切到 |
+| indoor-group-floor-circle | 不通過 | 2：右下男子的腿與腳被右緣切掉 |
+| other-duo-snowman-build | 不通過 | 2：左側女子的背與手肘貼著左緣被切到 |
+| other-duo-father-son-catch | 通過 | 2 位成年男子（父子）草地上全身，一人戴手套接住球，另一人張開雙手笑看鏡頭 |
+| other-group-campfire | 不通過 | 4：遠景丘陵與樹線穿過左側兩人的頭與臉 |
+| other-group-snow-line | 通過 | 4 人全身手牽手排成一列，最前面的人回頭笑，水平線未穿過頭部 |
+
+## 第三輪重產後複審
+
+再重產 13 張，通過 4，不通過 9。
+
+| slug | 結果 | 問題／畫面 |
+|---|---|---|
+| beach-duo-back-sit | 不通過 | 4：海平線穿過兩人的額頭到眼睛 |
+| beach-duo-hat-share | 不通過 | 1、2：應為半身卻拍到膝蓋，膝蓋被下緣切掉；右側女生手臂被右緣切掉 |
+| beach-duo-heart-hands | 通過 | 2 人並肩合愛心，半身（略低到小腿中段但未切關節），海平線在肩膀高度 |
+| beach-group-picnic-cheers | 不通過 | 4：海平線穿過 4 人全部的頭與臉 |
+| beach-group-sunset-arc | 不通過 | 1、2：應為半身卻拍到全身，腳踝與腳掌被下緣切掉；4：海平線穿過多人下巴與脖子 |
+| mountain-group-arms-line | 不通過 | 2：最左與最右兩人的手臂與手被左右緣切掉 |
+| cafe-group-round-table | 不通過 | 1、2：應為半身卻拍到腿與鞋，鞋被下緣切掉；左右兩側人物被左右緣切掉 |
+| cafe-group-family-brunch | 通過 | 4 人（2 位長輩加 2 位成年子女）圍桌，成年男子倒茶，全身完整（左側長輩頭後窗框直線未穿出頭頂，輕微） |
+| indoor-duo-floor-game | 通過 | 2 人盤腿坐地毯玩桌遊，全身完整（背後沙發扶手與置物架頂在脖子高度，輕微） |
+| indoor-group-family-dining | 不通過 | 1、2：應為半身卻拍到腿與腳；右側長輩小腿與身體被下緣、右緣切掉 |
+| indoor-group-floor-circle | 不通過 | 2：左側女生的鞋被左緣切掉，右側男生的腿與腳被右緣切掉 |
+| other-duo-snowman-build | 通過 | 2 人並蹲雪地為小雪人圍圍巾，全身完整，腳下留白約 15%，樹線在肩膀以下 |
+| other-group-campfire | 不通過 | 4：遠方山丘稜線穿過多人的臉；2：最左與最右兩人的椅子與身體被左右緣切到 |
+
+## 未解決（三輪用完，9 張）
+
+下列 9 張三輪重產後仍不通過，先保留現有圖（App 照常顯示，示範照本來就是上架前要換成真人授權照的合成示意），不再重產：beach-duo-back-sit、beach-duo-hat-share、beach-group-picnic-cheers、beach-group-sunset-arc、mountain-group-arms-line、cafe-group-round-table、indoor-group-family-dining、indoor-group-floor-circle、other-group-campfire。
+
+共通原因：Gemini 對「人物不碰左右邊緣」「半身景別只拍到大腿」「水平線避開每個人的臉」這三類指示在多人、橫向展開的構圖（5 人並排、圍桌、營火圍坐、海邊坐姿）遵守率低。建議：上架前以真人授權照替換；若要先改善合成圖，可把這幾式的 catalog 姿勢描述改成較緊湊的人數與站位（例如圍桌改 3 人、海邊坐姿改成面向海且水平線在頭上方），或改用逐張人工修圖。

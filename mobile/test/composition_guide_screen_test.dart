@@ -179,12 +179,12 @@ void main() {
       );
     }
     expect(count, greaterThan(50));
-    // mobile/assets 總量仍在 #52 的 60 MB 上限內。
+    // mobile/assets 總量仍在 80 MB 上限（#101 多人示範照 80 張後由 #52 的 60 MB 調高）內。
     final total = Directory('assets')
         .listSync(recursive: true)
         .whereType<File>()
         .fold<int>(0, (sum, f) => sum + f.lengthSync());
-    expect(total, lessThan(60 * 1024 * 1024));
+    expect(total, lessThan(80 * 1024 * 1024));
   });
 
   testWidgets('指南畫面在景別段落顯示裁切示意圖與「✗ 避免／✓ 這樣拍」對照', (tester) async {

@@ -53,6 +53,15 @@ def main() -> None:
         num_poses=1,
     )
     landmarker = vision.PoseLandmarker.create_from_options(options)
+    relaxed = vision.PoseLandmarker.create_from_options(
+        vision.PoseLandmarkerOptions(
+            base_options=mp_python.BaseOptions(model_asset_path=str(MODEL)),
+            running_mode=vision.RunningMode.IMAGE,
+            num_poses=1,
+            min_pose_detection_confidence=0.1,
+            min_pose_presence_confidence=0.1,
+        )
+    )
     missing: list[str] = []
     done = 0
     for p in catalog["poses"]:
@@ -62,7 +71,11 @@ def main() -> None:
         png = ROOT / f"{slug}.png"
         if not png.exists():
             continue
-        result = landmarker.detect(mp.Image.create_from_file(str(png)))
+        image = mp.Image.create_from_file(str(png))
+        result = landmarker.detect(image)
+        if not result.pose_landmarks:
+            # 多人合照（#101）預設門檻偶爾偵測不到，用較低的偵測門檻再試一次（仍取一人）。
+            result = relaxed.detect(image)
         if not result.pose_landmarks:
             missing.append(slug)
             existing.pop(slug, None)
