@@ -45,6 +45,7 @@ SCENE_WORD = {
     "landmark": "旅遊地標景點",
     "indoor": "居家室內",
     "other": "戶外生活場景",
+    "gesture": "乾淨的室內或戶外背景",  # 手勢場景（#103）：背景越單純越不干擾手勢
 }
 
 
@@ -120,10 +121,28 @@ MULTI_LINE = {
 }
 
 
+# 手勢場景（#103）第一輪審核：水平線（遠山、海面）穿過人臉是最常見的不通過原因，
+# 手勢場景的背景不需要風景，直接要求單純背景。
+GESTURE_BACKGROUND = (
+    "背景只用單純的素色牆面、整齊的樹籬、柔焦的綠色植栽或乾淨的天空，"
+    "不要出現海、湖、遠山、地平線、屋簷或欄杆等橫向的線條；背景要柔焦虛化，"
+    "任何背景線條都不可穿過任何一個人的頭、臉、下巴或脖子。"
+)
+
+
 def multi_horizon(scene: str) -> str:
+    if scene == "gesture":
+        return GESTURE_BACKGROUND
     if scene in MULTI_LINE:
         return MULTI_HORIZON.format(line=MULTI_LINE[scene])
     return "背景的水平線、窗框或桌面邊線不可穿過任何一個人的頭、臉、下巴或脖子。"
+
+
+# 手勢場景（#103）：手勢是畫面主角，手指要清楚、不被遮住。
+GESTURE_RULE = (
+    "手勢要清楚可見：手指數量與形狀正確、手指不被遮住也不互相糊在一起，"
+    "做手勢的手舉在臉旁或胸前、不被帽子、頭髮或他人身體擋住。"
+)
 
 
 def build_multi_prompt(p: dict) -> str:
@@ -134,6 +153,7 @@ def build_multi_prompt(p: dict) -> str:
         f"寫實攝影風格的多人合照示範照，{group}在{SCENE_WORD[p['scene']]}。"
         f"姿勢與互動：{p['pose']}。{framing}{MULTI_RULE}{composition}"
         f"{multi_horizon(p['scene'])}"
+        f"{GESTURE_RULE if p['scene'] == 'gesture' else ''}"
         "自然光，真實相機拍攝質感，直式 2:3，背景乾淨不雜亂，每個人的四肢數量正確不扭曲，"
         "畫面中不要任何文字或浮水印。"
     )

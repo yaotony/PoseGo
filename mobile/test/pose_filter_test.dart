@@ -8,8 +8,8 @@ void main() {
   List<String> slugs(Iterable<Pose> poses) => poses.map((p) => p.slug).toList();
 
   group('PoseFilter.apply（圖鑑）', () {
-    test('沒有條件時回傳全部 400 式', () {
-      expect(const PoseFilter().apply(all), hasLength(400));
+    test('沒有條件時回傳全部 416 式', () {
+      expect(const PoseFilter().apply(all), hasLength(416));
     });
 
     test('1 人・女生只留女生、1 人・男生只留男生，各 160 式', () {
@@ -22,11 +22,11 @@ void main() {
       expect(male.every((p) => p.gender == PoseGender.male), isTrue);
     });
 
-    test('2 人 48 式、3 人以上 32 式，性別一律是 any', () {
+    test('2 人 56 式、3 人以上 40 式（含手勢場景各 8 式），性別一律是 any', () {
       final duo = const PoseFilter(people: PeopleFilter.duo).apply(all);
       final group = const PoseFilter(people: PeopleFilter.group).apply(all);
-      expect(duo, hasLength(48));
-      expect(group, hasLength(32));
+      expect(duo, hasLength(56));
+      expect(group, hasLength(40));
       expect(
         duo.every((p) => p.people == 2 && p.gender == PoseGender.any),
         isTrue,
@@ -36,14 +36,15 @@ void main() {
         isTrue,
       );
       for (final scene in PoseScene.values) {
+        final gesture = scene == PoseScene.gesture;
         expect(
           duo.where((p) => p.scene == scene),
-          hasLength(6),
+          hasLength(gesture ? 8 : 6),
           reason: '$scene 2 人',
         );
         expect(
           group.where((p) => p.scene == scene),
-          hasLength(4),
+          hasLength(gesture ? 8 : 4),
           reason: '$scene 3 人以上',
         );
       }
@@ -120,7 +121,14 @@ void main() {
       );
       final byScene = const PoseFilter().groupByScene(all);
       expect(byScene.keys.toList(), PoseScene.values);
-      expect(byScene.values.every((g) => g.length == 50), isTrue);
+      expect(byScene.keys.last, PoseScene.gesture);
+      for (final MapEntry(key: scene, value: poses) in byScene.entries) {
+        expect(
+          poses,
+          hasLength(scene == PoseScene.gesture ? 16 : 50),
+          reason: '$scene',
+        );
+      }
     });
   });
 
@@ -299,11 +307,15 @@ void main() {
       );
       expect(
         const PoseFilter(people: PeopleFilter.duo).homeMatches(all),
-        hasLength(48),
+        hasLength(56),
       );
       expect(
         const PoseFilter(people: PeopleFilter.group).homeMatches(all),
-        hasLength(32),
+        hasLength(40),
+      );
+      expect(
+        const PoseFilter(scene: PoseScene.gesture).homeMatches(all),
+        hasLength(16),
       );
     });
   });

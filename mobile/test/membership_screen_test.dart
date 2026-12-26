@@ -101,7 +101,7 @@ void main() {
 
     expect(find.byKey(ScreenKeys.membership), findsOneWidget);
     expect(find.byKey(MembershipKeys.carousel), findsOneWidget);
-    expect(text('全部 400 式與構圖輔助'), findsOneWidget);
+    expect(text('全部 416 式與構圖輔助'), findsOneWidget);
     expect(text('7 天免費試用'), findsOneWidget);
     expect(text('其後 NT\$990／年'), findsOneWidget);
     expect(text('NT\$150／月'), findsOneWidget);

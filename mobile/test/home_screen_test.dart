@@ -56,6 +56,14 @@ void main() {
     for (final scene in PoseScene.values) {
       expect(find.byKey(keys.scene(scene)), findsOneWidget);
     }
+    // 手勢場景（#103）的 chip 在最後。
+    expect(
+      find.descendant(
+        of: find.byKey(keys.scene(PoseScene.gesture)),
+        matching: find.text('手勢'),
+      ),
+      findsOneWidget,
+    );
     // 首頁沒有難度列。
     expect(find.byKey(keys.difficulty(null)), findsNothing);
 

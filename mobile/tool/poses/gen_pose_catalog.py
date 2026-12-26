@@ -6,8 +6,9 @@ catalog.json 是姿勢清單的唯一依據；改完 catalog 後執行本腳本�
 
 貼紙填色（tone）不在 catalog.json 裡，由本腳本決定：
 - 已出現在現有 pose_catalog.dart 的 slug 沿用原本的填色（重跑不會改色）。
-- 多人姿勢（`gender: any`，`people` 2 或 3）各自成組（場景 × 人數），不與 1 人姿勢混排；
-  `people` 欄位只在非 1 人時輸出（Pose 的預設值是 1）。
+- 多人姿勢（`gender: any`，`people` 2 或 3）各自成組（場景 × 人數），不與 1 人姿勢混排
+  （手勢場景 `gesture` 的 2 人、3 人以上姿勢也依此各自成組）；
+  `people` 欄位只在非 1 人時輸出（Pose 的預設值是 1）；`tags` 只在有值時輸出（#103）。
 - 新 slug 依同組（場景 × 性別）的循環補上：每組前 2 式的填色加上同場景另一性別
   前 2 式沒用到的顏色，組成 4 色循環，所以同組任意連續 4 式填色都不同，
   首頁「女 2 式＋男 2 式」的預覽也是 4 種顏色（不用紅、白）。
@@ -41,7 +42,7 @@ CAMERA_ANGLE = {"eye_level": "eyeLevel", "low": "lowAngle", "high": "highAngle"}
 HEADER = """import '../../app/theme/posego_palette.dart';
 import 'pose.dart';
 
-/// {count} 個開發期姿勢（8 場景 × 女 20、男 20、2 人 6、3 人以上 4）。
+/// {count} 個開發期姿勢（8 場景 × 女 20、男 20、2 人 6、3 人以上 4，加手勢場景 16 式）。
 ///
 /// **本檔由 `tool/poses/gen_pose_catalog.py` 從 repo 根目錄的
 /// `assets/poses/catalog.json` 產生，不要手改**；改 catalog.json 後重跑腳本。
@@ -111,12 +112,14 @@ def main() -> None:
     for p in poses:
         people = p.get("people", 1)
         people_line = f"      people: {people},\n" if people != 1 else ""
+        tags = p.get("tags")
+        tags_line = f"      tags: {tags!r},\n" if tags else ""
         lines.append(
             "    Pose(\n"
             f"      slug: '{p['slug']}',\n"
             f"      scene: PoseScene.{p['scene']},\n"
             f"      gender: PoseGender.{GENDER[p['gender']]},\n"
-            f"{people_line}"
+            f"{people_line}{tags_line}"
             f"      difficulty: PoseDifficulty.{p['difficulty']},\n"
             f"      framing: PoseFraming.{p['framing']},\n"
             f"      style: PoseStyle.{STYLE[p['style']]},\n"
