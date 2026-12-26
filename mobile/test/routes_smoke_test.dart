@@ -72,7 +72,7 @@ void main() {
     expect(find.textContaining('city-007'), findsOneWidget);
   });
 
-  testWidgets('底部分頁列切換四個分頁，中央拍攝開啟 onboarding', (tester) async {
+  testWidgets('底部分頁列切換四個分頁，中央拍攝直接進拍攝流程（未允許相機時先到權限說明）', (tester) async {
     await pumpApp(tester);
 
     final tabs = <Key, Key>{
@@ -89,7 +89,8 @@ void main() {
 
     await tester.tap(find.byKey(NavKeys.capture));
     await tester.pumpAndSettle();
-    expect(find.byKey(ScreenKeys.captureOnboarding), findsOneWidget);
+    expect(find.byKey(ScreenKeys.captureOnboarding), findsNothing);
+    expect(find.byKey(ScreenKeys.cameraPermission), findsOneWidget);
     // 拍攝流程是全螢幕，不顯示分頁列。
     expect(find.byType(NavigationBar), findsNothing);
   });
@@ -144,11 +145,10 @@ void main() {
     expect(gateway.requestCalls, 0);
   });
 
-  testWidgets('走完 onboarding 後，中央相機鈕直接進入腳架拍攝畫面', (tester) async {
+  testWidgets('中央相機鈕不經教學：未允許相機先到權限說明，允許後直接進拍攝畫面（#79）', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byKey(NavKeys.capture));
     await tester.pumpAndSettle();
-    await finishOnboarding(tester);
     expect(find.byKey(ScreenKeys.cameraPermission), findsOneWidget);
 
     // 使用者到系統設定開啟權限後，中央相機鈕直接進入拍攝畫面。
