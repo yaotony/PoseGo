@@ -6,16 +6,21 @@
 
 以 slug upsert（INSERT ... ON CONFLICT DO UPDATE），執行幾次結果都一樣。
 內容全部是合成資料：不含真實使用者、照片或個資，資產 URL 為 ``placeholder://`` 佔位。
+32 式姿勢放在 ``app/data/poses.json``，與 ``assets/poses/catalog.json``（App 的本機 catalog）
+的 slug、場景、性別、難度、構圖一一對齊（``tests/test_poses_seed_alignment.py`` 比對）；
+文案取自 App 的繁中姿勢文案。風格（styles）為開發期的暫定分類，上線前由內容團隊校正。
 """
 
 import argparse
+import json
 import sys
 import uuid
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -45,7 +50,7 @@ POSE_CATEGORIES: tuple[dict[str, Any], ...] = (
 SCENES: tuple[dict[str, Any], ...] = (
     {"slug": "beach", "name": "海邊"},
     {"slug": "mountain", "name": "山"},
-    {"slug": "city-street", "name": "城市"},
+    {"slug": "city", "name": "城市"},
     {"slug": "garden", "name": "花園"},
     {"slug": "cafe", "name": "咖啡廳"},
     {"slug": "landmark", "name": "地標"},
@@ -63,6 +68,11 @@ STYLES: tuple[dict[str, Any], ...] = (
 )
 
 
+POSES_DATA_PATH = Path(__file__).parent / "data" / "poses.json"
+# 圖鑑姿勢的主要場景相關度（pose_scene_mapping.relevance，1–5）。
+PRIMARY_SCENE_RELEVANCE = 5
+
+
 @dataclass(frozen=True)
 class DemoPose:
     slug: str
@@ -70,6 +80,8 @@ class DemoPose:
     description: str
     category: str
     difficulty: str
+    gender: str
+    framing: str | None
     camera_angle: str
     body_instructions: dict[str, str]
     scenes: dict[str, int]  # scene slug -> relevance（1–5）
@@ -80,77 +92,32 @@ class DemoPose:
 
     @property
     def asset_key(self) -> str:
-        return f"{PLACEHOLDER_SCHEME}poses/{self.slug}.png"
+        return f"{PLACEHOLDER_SCHEME}poses/{self.slug}.jpg"
 
 
-DEMO_POSES: tuple[DemoPose, ...] = (
-    DemoPose(
-        slug="beach-look-back",
-        name="海邊回眸",
-        description="背對鏡頭走向海面，回頭看向鏡頭，帶出自然的回眸瞬間。",
-        category="solo",
-        difficulty="beginner",
-        camera_angle="eye_level",
-        body_instructions={
-            "stance": "背對鏡頭，重心放在前腳，後腳腳跟微微抬起",
-            "torso": "上半身向鏡頭方向轉約 45 度",
-            "head": "下巴微收，回頭看向鏡頭",
-            "hands": "雙手自然垂放，或一手輕扶帽緣",
-        },
-        scenes={"beach": 5, "landmark": 2},
-        styles=("natural", "romantic"),
-        safety_notes="浪大時與海水保持距離，腳架放在不會被浪打到的位置。",
-    ),
-    DemoPose(
-        slug="wall-arms-up",
-        name="靠牆張手",
-        description="背靠有色彩或質感的牆面，雙手向上張開，營造輕鬆俏皮的感覺。",
-        category="solo",
-        difficulty="beginner",
-        camera_angle="eye_level",
-        body_instructions={
-            "stance": "背部輕靠牆面，雙腳與肩同寬，一腳微彎",
-            "torso": "身體正對鏡頭，肩膀放鬆",
-            "head": "臉微微抬起，看向鏡頭或斜上方",
-            "hands": "雙手向上張開成 V 字，手指自然伸展",
-        },
-        scenes={"city-street": 4, "indoor": 3, "landmark": 3},
-        styles=("playful", "editorial"),
-    ),
-    DemoPose(
-        slug="street-walk-turn",
-        name="街頭回頭走",
-        description="沿著街道往前走，走到一半回頭看鏡頭，呈現動態感的街拍。",
-        category="solo",
-        difficulty="intermediate",
-        camera_angle="eye_level",
-        body_instructions={
-            "stance": "邁步往前走，抓拍腳步交錯的瞬間",
-            "torso": "上半身微微側轉向鏡頭",
-            "head": "回頭看向鏡頭，表情放鬆",
-            "hands": "一手自然擺動，一手可拿包包或插口袋",
-        },
-        scenes={"city-street": 5, "landmark": 3},
-        styles=("natural", "editorial"),
-        safety_notes="只在人行道或行人區拍攝，注意來車與其他行人。",
-    ),
-    DemoPose(
-        slug="cafe-hair-tuck",
-        name="撥髮側站",
-        description="側身站立，一手將頭髮撥到耳後，視線看向側前方，柔和自然。",
-        category="solo",
-        difficulty="beginner",
-        camera_angle="eye_level",
-        body_instructions={
-            "stance": "身體側對鏡頭約 60 度，重心放在後腳",
-            "torso": "肩膀放鬆，靠近鏡頭的肩膀微微下沉",
-            "head": "臉朝側前方，視線看向遠處或略低",
-            "hands": "靠近鏡頭的手將頭髮撥到耳後，另一手自然垂放",
-        },
-        scenes={"cafe": 5, "garden": 3, "indoor": 3},
-        styles=("natural", "romantic"),
-    ),
-)
+def load_demo_poses(path: Path = POSES_DATA_PATH) -> tuple[DemoPose, ...]:
+    """讀 app/data/poses.json（32 式，與 assets/poses/catalog.json 對齊，測試會比對）。"""
+    rows = json.loads(path.read_text(encoding="utf-8"))["poses"]
+    return tuple(
+        DemoPose(
+            slug=row["slug"],
+            name=row["name"],
+            description=row["description"],
+            category="solo",
+            difficulty=row["difficulty"],
+            gender=row["gender"],
+            framing=row["framing"],
+            camera_angle="eye_level",
+            body_instructions=row["body_instructions"],
+            scenes={row["scene"]: PRIMARY_SCENE_RELEVANCE},
+            styles=tuple(row["styles"]),
+            safety_notes=row["safety_notes"],
+        )
+        for row in rows
+    )
+
+
+DEMO_POSES: tuple[DemoPose, ...] = load_demo_poses()
 
 
 @dataclass(frozen=True)
@@ -192,6 +159,8 @@ def _upsert_poses(session: Session, category_ids: dict[str, uuid.UUID]) -> dict[
             "people_min": p.people_min,
             "people_max": p.people_max,
             "difficulty": p.difficulty,
+            "gender": p.gender,
+            "framing": p.framing,
             "camera_angle": p.camera_angle,
             "tripod_friendly": True,
             "body_instructions": p.body_instructions,
@@ -250,8 +219,22 @@ def seed(session: Session) -> None:
     ]
     session.execute(insert(PoseStyleMapping).values(style_rows).on_conflict_do_nothing())
 
+    # 只對 seed 管理的姿勢，移除不在清單內的舊場景／風格對應（讓重跑與舊資料庫收斂到同一份結果）。
     for pose in DEMO_POSES:
-        _upsert_asset(session, pose, pose_ids[pose.slug])
+        pose_id = pose_ids[pose.slug]
+        session.execute(
+            delete(PoseSceneMapping).where(
+                PoseSceneMapping.pose_id == pose_id,
+                PoseSceneMapping.scene_id.not_in([scene_ids[s] for s in pose.scenes]),
+            )
+        )
+        session.execute(
+            delete(PoseStyleMapping).where(
+                PoseStyleMapping.pose_id == pose_id,
+                PoseStyleMapping.style_id.not_in([style_ids[s] for s in pose.styles]),
+            )
+        )
+        _upsert_asset(session, pose, pose_id)
     session.flush()
 
 

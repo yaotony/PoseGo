@@ -14,7 +14,7 @@ lib/
 │   ├── screen_keys.dart      # 各畫面根節點 key（測試用）
 │   └── theme/                # AppTheme、PoseGoPalette、PoseGoType（ThemeExtension）與間距／圓角／陰影 token
 ├── core/
-│   ├── api/                  # PoseGoApiClient（收藏、session）與 dart:io 的 HTTP 實作
+│   ├── api/                  # PoseGoApiClient（收藏、session）、PoseApiClient（姿勢圖鑑 API，http）與 API JSON ↔ Pose 映射
 │   ├── auth/                 # AuthSession：登入狀態與 token 來源（目前只有記憶體實作）
 │   ├── camera/               # CameraService、camera 套件 adapter、權限 gateway 與 stub
 │   ├── collection/           # PoseCollectionStore（本機）與 SyncedPoseCollectionStore（登入後同步）
@@ -26,7 +26,7 @@ lib/
 ├── features/                 # 各畫面：home、gallery、pose_detail、capture、favorites、me、shell
 ├── shared/
 │   ├── widgets/              # StickerCard（貼紙材質）、PoseGoLogo 等共用元件
-│   └── demo/                 # demo_poses.dart：合成示範姿勢假資料
+│   └── poses/                # Pose 模型、本機 catalog、PoseSourceController（本機／API 來源與離線退回）、篩選與貼紙元件
 └── l10n/                     # app_zh.arb（範本，zh-TW）、app_en.arb
 assets/
 ├── fonts/                    # Noto Sans TC 子集、Archivo 窄體（SIL OFL 1.1），見 assets/fonts/README.md
@@ -83,6 +83,15 @@ tool/fetch_pose_model.sh   # 約 5.8 MB，依官方釘選的 SHA-256 驗證後�
 沒有模型也能建置與拍照，只是拍攝畫面會顯示「即時教練暫停」。Android 最低 API 28、iOS 模擬器只支援 arm64；
 支援與降級規則見 [docs/BUILD_MATRIX.md](../docs/BUILD_MATRIX.md)，MediaPipe 使用量 metrics 的告知與關閉方式見
 [docs/DATA_PRIVACY_SECURITY.md](../docs/DATA_PRIVACY_SECURITY.md)。
+## 姿勢資料來源（本機 catalog／API）
+
+圖鑑、首頁、詳情與拍攝畫面共用 `PoseSourceController`（`PoseSourceScope`）。
+
+- 預設讀本機 catalog（`PoseCatalog`，與 `assets/poses/catalog.json` 一致），離線也能用。
+- 「我的」頁的「雲端姿勢資料」開關打開後改讀後端 `GET /poses`、`GET /poses/{poseId}`（公開端點，不需登入）。載入中顯示進度；連不上時退回本機 catalog，並在圖鑑／首頁／詳情頂部提示，可「重試」或「關閉」。
+- 兩個來源都映射成同一個 `Pose`：API 的 `intermediate` 對應 `mid`、未知場景歸到「其他」；API 的文案放在 `Pose.copy`（只有繁體中文，英文語系優先用本機英文文案）。示範照一律依 `slug` 取 App 內建的圖。
+- API 根網址：`flutter run --dart-define=POSEGO_API_BASE_URL=http://10.0.2.2:8000/api/v1`（預設 `http://localhost:8000/api/v1`；Android 模擬器用 10.0.2.2 指到主機）。Android release 與 iOS 對明碼 HTTP 有限制，正式環境用 HTTPS。
+- 測試：`test/pose_api_client_test.dart`（http 以 MockClient）、`test/pose_source_test.dart`（來源狀態）、`test/pose_source_screens_test.dart`（假 client 的 widget test）。
 
 ## CI
 

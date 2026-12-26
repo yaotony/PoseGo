@@ -17,8 +17,9 @@ import '../../core/di/app_services.dart';
 import '../../core/sync/capture_session_record.dart';
 import '../../core/sync/capture_session_recorder.dart';
 import '../../l10n/app_localizations.dart';
-import '../../shared/poses/pose_catalog.dart';
+import '../../shared/poses/pose.dart';
 import '../../shared/poses/pose_copy.dart';
+import '../../shared/poses/pose_source.dart';
 import '../../shared/widgets/sticker_card.dart';
 import 'capture_controls.dart';
 import 'capture_overlays.dart';
@@ -82,6 +83,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   int _photoCount = 0;
   bool _usedCountdown = false;
   CaptureSessionRecorder? _recorder;
+  Pose? _pose; // 最近一次畫出來的姿勢（dispose 時不能再讀 context）
 
   /// 倒數、連拍與手動快門的狀態；服務就緒後才建立。
   ShutterController get _shutter => _shutterController!;
@@ -119,7 +121,8 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   void _recordSession() {
     final recorder = _recorder;
     if (_photoCount == 0 || recorder == null) return;
-    final pose = PoseCatalog.byIdOrDefault(widget.poseId);
+    final pose = _pose;
+    if (pose == null) return;
     unawaited(
       recorder
           .record(
@@ -275,7 +278,8 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final p = context.palette;
-    final pose = PoseCatalog.byIdOrDefault(widget.poseId);
+    final pose = PoseSourceScope.of(context).byIdOrDefault(widget.poseId);
+    _pose = pose;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
@@ -325,7 +329,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                     children: [
                       _TopBar(
                         poseLabel: l10n.capturePoseTripodMode(
-                          PoseCopy.of(l10n, pose.slug).name,
+                          PoseCopy.forPose(l10n, pose).name,
                         ),
                         onClose: _close,
                       ),

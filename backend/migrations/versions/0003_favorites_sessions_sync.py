@@ -1,7 +1,7 @@
 """收藏與拍攝 session 同步（#39）：favorites 改以姿勢 slug 識別，sessions 加 metadata 欄位。
 
-Revision ID: 0002
-Revises: 0001
+Revision ID: 0003
+Revises: 0002
 Create Date: 2026-12-25
 
 - favorites：新增 pose_slug 並改成主鍵 (user_id, pose_slug)；pose_id 改為可為 NULL。
@@ -18,8 +18,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0002"
-down_revision: str | None = "0001"
+revision: str = "0003"
+down_revision: str | None = "0002"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -1,5 +1,6 @@
 import 'package:posego/core/camera/camera_lens.dart';
 import 'package:posego/core/auth/auth_session.dart';
+import 'package:posego/core/api/pose_api_client.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/camera/camera_service.dart';
 import 'package:posego/core/collection/pose_collection_store.dart';
@@ -51,6 +52,7 @@ AppServices fakeServices({
   PoseCollectionStore? poseCollection,
   AuthSession? auth,
   CaptureSessionRecorder? captureSessions,
+  PoseApiClient? poseApi,
 }) => AppServices(
   camera: camera ?? StubCameraService(),
   poseEstimator: StubPoseEstimator(),
@@ -60,6 +62,7 @@ AppServices fakeServices({
   poseCollection: poseCollection ?? InMemoryPoseCollectionStore(),
   auth: auth,
   captureSessions: captureSessions,
+  poseApi: poseApi,
 );
 
 /// 每次拍照回傳不同路徑的假相機，記錄 [capture] 被呼叫幾次、倒數有沒有被取消。
