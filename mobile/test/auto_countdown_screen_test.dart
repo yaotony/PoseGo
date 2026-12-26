@@ -11,6 +11,7 @@ import 'package:posego/app/screen_keys.dart';
 import 'package:posego/app/theme/posego_palette.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/di/app_services.dart';
+import 'package:posego/core/membership/membership_gate.dart';
 import 'package:posego/core/pose/coach/pose_matcher.dart';
 import 'package:posego/core/pose/live_coach_settings.dart';
 import 'package:posego/features/capture/capture_controls.dart';
@@ -66,6 +67,8 @@ void main() {
               currentStatus: CameraPermissionStatus.granted,
             ),
             liveCoach: LiveCoachSettings(enabled: liveCoachEnabled),
+            // 自動倒數是會員功能（#96）；閘門測試另見 membership_gate_points_test。
+            membership: MembershipGate.member(),
           ),
           router: router,
         ),

@@ -23,11 +23,15 @@ class PoseStickerPile extends StatelessWidget {
     required this.poses,
     required this.onTap,
     this.keyFor,
+    this.isLocked,
   });
 
   final List<Pose> poses;
   final ValueChanged<Pose> onTap;
   final Key Function(Pose pose)? keyFor;
+
+  /// 會員閘門（#96）：回傳 true 的姿勢顯示鎖頭。
+  final bool Function(Pose pose)? isLocked;
 
   static const _pattern = [
     _Placement(-5, -0.85, 0),
@@ -63,6 +67,8 @@ class PoseStickerPile extends StatelessWidget {
                               key: keyFor?.call(poses[j]),
                               pose: poses[j],
                               angle: placement.angle,
+                              // 會員閘門（#96）：非會員看不到的姿勢顯示鎖頭。
+                              locked: isLocked?.call(poses[j]) ?? false,
                               onTap: () => onTap(poses[j]),
                             ),
                           ),

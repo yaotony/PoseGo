@@ -2,9 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../app/routes.dart';
 import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
+import '../../core/di/app_services.dart';
+import '../../core/membership/membership_policy.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/widgets/sticker_card.dart';
 import 'auto_countdown_controller.dart';
@@ -132,6 +137,7 @@ class CaptureSettingsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final gate = AppServicesScope.of(context).membership;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -141,9 +147,18 @@ class CaptureSettingsSheet extends StatelessWidget {
           PoseGoSpace.md,
         ),
         child: ListenableBuilder(
-          listenable: controller,
+          listenable: Listenable.merge([controller, gate]),
           builder: (context, _) {
             final locked = controller.phase != ShutterPhase.idle;
+            // 會員閘門（#96）：連拍 3、5 張與自動倒數只給會員；手動倒數秒數不鎖。
+            final memberOnly =
+                !MembershipPolicy.isAutoCountdownAndBurstUnlocked(gate);
+            void openMembership() {
+              final router = GoRouter.of(context);
+              Navigator.of(context).pop();
+              router.push(Routes.membership);
+            }
+
             return Column(
               key: CaptureControlKeys.settingsSheet,
               mainAxisSize: MainAxisSize.min,
@@ -200,16 +215,35 @@ class CaptureSettingsSheet extends StatelessWidget {
                         ButtonSegment(
                           value: n,
                           label: Text(l10n.captureBurstCount(n)),
+                          icon: memberOnly && n > MembershipPolicy.freeBurst
+                              ? Icon(
+                                  Icons.lock_rounded,
+                                  size: 14,
+                                  semanticLabel:
+                                      l10n.membershipRequiredSemantics,
+                                )
+                              : null,
                         ),
                     ],
                     selected: {controller.burst},
                     onSelectionChanged: locked
                         ? null
-                        : (selection) => controller.burst = selection.single,
+                        : (selection) {
+                            final n = selection.single;
+                            if (memberOnly && n > MembershipPolicy.freeBurst) {
+                              openMembership();
+                            } else {
+                              controller.burst = n;
+                            }
+                          },
                   ),
                 ),
                 const SizedBox(height: PoseGoSpace.sm),
-                _AutoCountdownToggle(controller: autoCountdown),
+                _AutoCountdownToggle(
+                  controller: autoCountdown,
+                  memberOnly: memberOnly,
+                  onMemberOnlyTap: openMembership,
+                ),
               ],
             );
           },
@@ -313,9 +347,17 @@ class _ShutterButton extends StatelessWidget {
 
 /// 自動倒數開關。不能用時（AI 失效、姿勢未審核、即時教練關閉）開關停用並顯示原因。
 class _AutoCountdownToggle extends StatelessWidget {
-  const _AutoCountdownToggle({required this.controller});
+  const _AutoCountdownToggle({
+    required this.controller,
+    required this.memberOnly,
+    required this.onMemberOnlyTap,
+  });
 
   final AutoCountdownController controller;
+
+  /// 會員閘門（#96）：非會員時開關固定是關，點了進訂閱頁。
+  final bool memberOnly;
+  final VoidCallback onMemberOnlyTap;
 
   @override
   Widget build(BuildContext context) {
@@ -324,7 +366,9 @@ class _AutoCountdownToggle extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final blocked = controller.unavailable;
-        final reasonText = blocked == null
+        final reasonText = memberOnly
+            ? l10n.captureMemberOnly
+            : blocked == null
             ? null
             : switch (blocked) {
                 AutoCountdownUnavailable.coachOff =>
@@ -347,10 +391,21 @@ class _AutoCountdownToggle extends StatelessWidget {
                   ),
                   const SizedBox(width: PoseGoSpace.sm),
                   // 縮小點擊區讓整條控制列在矮螢幕也放得下；開關本身維持標準大小。
+                  if (memberOnly)
+                    Padding(
+                      padding: const EdgeInsets.only(right: PoseGoSpace.xs),
+                      child: Icon(
+                        Icons.lock_rounded,
+                        size: 16,
+                        semanticLabel: l10n.membershipRequiredSemantics,
+                      ),
+                    ),
                   Switch(
                     key: CaptureControlKeys.autoCountdown,
-                    value: controller.enabled && blocked == null,
-                    onChanged: blocked == null
+                    value: !memberOnly && controller.enabled && blocked == null,
+                    onChanged: memberOnly
+                        ? (_) => onMemberOnlyTap()
+                        : blocked == null
                         ? (value) => controller.enabled = value
                         : null,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

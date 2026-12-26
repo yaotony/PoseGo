@@ -22,6 +22,8 @@ import '../../core/camera/camera_permission.dart';
 import '../../core/camera/camera_service.dart';
 import '../../core/consent/consent_store.dart';
 import '../../core/di/app_services.dart';
+import '../../core/membership/membership_gate.dart';
+import '../../core/membership/membership_policy.dart';
 import '../../core/pose/coach/pose_reference_repository.dart';
 import '../../core/sync/capture_session_record.dart';
 import '../../core/sync/capture_session_recorder.dart';
@@ -121,6 +123,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   // 換鏡頭或重開相機時讓對焦層回到自動（#86）。
   int _focusResetToken = 0;
   late CompositionGuideSettings _composition;
+  late MembershipGate _gate;
   late CaptureSettings _captureSettings;
   CaptureSessionRecorder? _recorder;
   Pose? _pose; // 最近一次畫出來的姿勢（dispose 時不能再讀 context）
@@ -164,6 +167,12 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     )..addListener(_onShutterChanged);
     _captureSettings = services.captureSettings;
     _captureSettings.addListener(_onCaptureSettingsChanged);
+    // 會員閘門（#96）：會員狀態變動時重新套用構圖、連拍與自動倒數的限制。
+    _gate = services.membership;
+    _gate
+      ..removeListener(_onMembershipChanged)
+      ..addListener(_onMembershipChanged);
+    _enforceMembership();
     _references ??= PoseReferenceRepository(DefaultAssetBundle.of(context));
     unawaited(_loadReference());
   }
@@ -203,6 +212,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     _coach.removeListener(_syncAutoCountdown);
     _composition.chosen.removeListener(_onCompositionChanged);
     _captureSettings.removeListener(_onCaptureSettingsChanged);
+    _gate.removeListener(_onMembershipChanged);
     _auto.dispose();
     _shutter
       ..removeListener(_onShutterChanged)
@@ -258,7 +268,10 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   void _onShutterChanged() {
     // 設定面板改了倒數或連拍：寫回設定（#94）。
     _captureSettings.setCountdownSeconds(_shutter.seconds);
-    _captureSettings.setBurst(_shutter.burst);
+    // 非會員被強制成 1 張時不寫回，保留使用者原本的偏好（會員恢復後會回來）。
+    if (MembershipPolicy.isAutoCountdownAndBurstUnlocked(_gate)) {
+      _captureSettings.setBurst(_shutter.burst);
+    }
     if (!_shutter.isCounting) _auto.countdownEnded();
   }
 
@@ -482,8 +495,33 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   void _onCaptureSettingsChanged() {
     if (!mounted) return;
     _shutter.seconds = _captureSettings.countdownSeconds;
-    _shutter.burst = _captureSettings.burst;
+    _shutter.burst = MembershipPolicy.isAutoCountdownAndBurstUnlocked(_gate)
+        ? _captureSettings.burst
+        : MembershipPolicy.freeBurst;
     setState(() {});
+  }
+
+  /// 會員閘門（#96）：目前要顯示的構圖模式。非會員選到付費模式（含「自動」解析出的、
+  /// 會員過期後之前選的）一律退回三分法。
+  CompositionMode _modeFor(Pose? pose) =>
+      MembershipPolicy.clampComposition(_composition.modeFor(pose), _gate);
+
+  /// 會員閘門（#96）：非會員不能用「穩定後自動倒數」與連拍 3、5 張（手動倒數秒數不鎖）。
+  void _enforceMembership() {
+    if (MembershipPolicy.isAutoCountdownAndBurstUnlocked(_gate)) return;
+    _auto.enabled = false;
+    _shutter.burst = MembershipPolicy.freeBurst;
+  }
+
+  void _onMembershipChanged() {
+    if (!mounted) return;
+    if (MembershipPolicy.isAutoCountdownAndBurstUnlocked(_gate)) {
+      // 會員恢復：連拍張數回到使用者原本的偏好。
+      _shutter.burst = _captureSettings.burst;
+    } else {
+      _enforceMembership();
+    }
+    setState(() => _faceOnTarget = false);
   }
 
   void _onCompositionChanged() {
@@ -502,7 +540,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
       }
     }
     final size = MediaQuery.sizeOf(context);
-    final mode = _composition.modeFor(_pose);
+    final mode = _modeFor(_pose);
     final onTarget =
         mode == CompositionMode.thirds &&
         CompositionGuidePainter.faceOnThirds(face, aspect, size);
@@ -550,7 +588,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                     child: CustomPaint(
                       key: CaptureSessionKeys.compositionOverlay,
                       painter: CompositionGuidePainter(
-                        mode: _composition.modeFor(pose),
+                        mode: _modeFor(pose),
                         showGrid: _captureSettings.grid,
                         color: p.stickerEdge.withValues(alpha: 0.55),
                         accent: p.stickerYellow,
@@ -610,7 +648,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                       ValueListenableBuilder<CompositionMode?>(
                         valueListenable: _composition.chosen,
                         builder: (context, _, _) => _CompositionHint(
-                          mode: _composition.modeFor(pose),
+                          mode: _modeFor(pose),
                           onTarget: _faceOnTarget,
                         ),
                       ),
@@ -642,9 +680,15 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                       ValueListenableBuilder<CompositionMode?>(
                         valueListenable: _composition.chosen,
                         builder: (context, chosen, _) => _CompositionBar(
+                          // 會員閘門（#96）：鎖住的模式選不了，點了進訂閱頁。
+                          gate: _gate,
                           chosen: chosen,
-                          auto: CompositionGuideSettings.defaultFor(pose),
+                          auto: MembershipPolicy.clampComposition(
+                            CompositionGuideSettings.defaultFor(pose),
+                            _gate,
+                          ),
                           onChanged: _composition.choose,
+                          onLockedTap: () => context.push(Routes.membership),
                           spiralFlipped: _spiralFlipped,
                           onFlipSpiral: () =>
                               setState(() => _spiralFlipped = !_spiralFlipped),
@@ -847,13 +891,17 @@ class _CompositionHint extends StatelessWidget {
 /// 構圖模式切換列：自動（依姿勢）、關、三分法、黃金螺旋、對角線、引導線、框中框、中心對稱。
 class _CompositionBar extends StatelessWidget {
   const _CompositionBar({
+    required this.gate,
     required this.chosen,
     required this.auto,
     required this.onChanged,
+    required this.onLockedTap,
     required this.spiralFlipped,
     required this.onFlipSpiral,
   });
 
+  final MembershipGate gate;
+  final VoidCallback onLockedTap;
   final CompositionMode? chosen;
   final CompositionMode auto;
   final ValueChanged<CompositionMode?> onChanged;
@@ -863,7 +911,14 @@ class _CompositionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final effective = chosen ?? auto;
+    bool locked(CompositionMode mode) =>
+        !MembershipPolicy.isCompositionUnlocked(mode, gate);
+    // 之前選的是現在鎖住的模式（會員過期）：視同「自動」，實際畫面已退回三分法。
+    final selectedMode = chosen != null && locked(chosen!) ? null : chosen;
+    final effective = MembershipPolicy.clampComposition(
+      selectedMode ?? auto,
+      gate,
+    );
     final options = <(CompositionMode?, String)>[
       (null, l10n.compositionModeAuto(auto.label(l10n))),
       for (final m in CompositionMode.values) (m, m.label(l10n)),
@@ -891,8 +946,17 @@ class _CompositionBar extends StatelessWidget {
               child: ChoiceChip(
                 key: CaptureSessionKeys.compositionChip(mode),
                 label: Text(label),
-                selected: chosen == mode,
-                onSelected: (_) => onChanged(mode),
+                avatar: mode != null && locked(mode)
+                    ? Icon(
+                        Icons.lock_rounded,
+                        size: 16,
+                        semanticLabel: l10n.membershipRequiredSemantics,
+                      )
+                    : null,
+                selected: selectedMode == mode,
+                onSelected: (_) => mode != null && locked(mode)
+                    ? onLockedTap()
+                    : onChanged(mode),
               ),
             ),
           if (effective == CompositionMode.goldenSpiral)

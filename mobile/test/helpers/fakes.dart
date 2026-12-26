@@ -9,6 +9,7 @@ import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/camera/camera_service.dart';
 import 'package:posego/core/about/about_info.dart';
 import 'package:posego/core/collection/pose_collection_store.dart';
+import 'package:posego/core/capture/composition_guide_settings.dart';
 import 'package:posego/core/capture/gallery_access.dart';
 import 'package:posego/core/capture/capture_settings.dart';
 import 'package:posego/core/capture/photo_metadata.dart';
@@ -76,6 +77,7 @@ AppServices fakeServices({
   MembershipGate? membership,
   StoreClient? store,
   MembershipPurchases? purchases,
+  CompositionGuideSettings? compositionGuide,
 }) => AppServices(
   camera: camera ?? StubCameraService(),
   poseEstimator: StubPoseEstimator(),
@@ -101,6 +103,7 @@ AppServices fakeServices({
   membership: membership ?? MembershipGate.member(),
   store: store,
   purchases: purchases,
+  compositionGuide: compositionGuide,
 );
 
 /// 已在同意畫面同意裝置端姿勢辨識的記憶體儲存。

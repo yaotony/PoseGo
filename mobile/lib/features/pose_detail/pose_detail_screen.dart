@@ -7,6 +7,7 @@ import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
 import '../../core/di/app_services.dart';
+import '../../core/membership/membership_policy.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose.dart';
 import '../../shared/poses/pose_copy.dart';
@@ -683,6 +684,24 @@ class _CaptureBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final p = context.palette;
+    final gate = AppServicesScope.of(context).membership;
+    return ListenableBuilder(
+      listenable: gate,
+      builder: (context, _) => _buildBar(
+        context,
+        l10n,
+        p,
+        locked: !MembershipPolicy.isPoseUnlocked(pose.slug, gate),
+      ),
+    );
+  }
+
+  Widget _buildBar(
+    BuildContext context,
+    AppLocalizations l10n,
+    PoseGoPalette p, {
+    required bool locked,
+  }) {
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(
         PoseGoSpace.gutter,
@@ -702,9 +721,15 @@ class _CaptureBar extends StatelessWidget {
             foregroundColor: p.onPrimaryAction,
             textStyle: Theme.of(context).textTheme.titleMedium,
           ),
-          onPressed: () => openCapture(context, poseId: pose.slug),
-          icon: const Icon(Icons.photo_camera_rounded),
-          label: Text(l10n.poseDetailCapture),
+          // 會員閘門（#96）：從收藏、最近開啟、deep link 進來都會經過這裡，
+          // 所以只要擋這一個地方；鎖住的姿勢改成「加入會員」。
+          onPressed: locked
+              ? () => context.push(Routes.membership)
+              : () => openCapture(context, poseId: pose.slug),
+          icon: Icon(locked ? Icons.lock_rounded : Icons.photo_camera_rounded),
+          label: Text(
+            locked ? l10n.poseDetailCaptureLocked : l10n.poseDetailCapture,
+          ),
         ),
       ),
     );

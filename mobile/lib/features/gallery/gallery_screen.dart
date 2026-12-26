@@ -15,6 +15,8 @@ import '../../shared/poses/pose_source_banner.dart';
 import '../../shared/poses/pose_sticker.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/favorite_button.dart';
+import '../../core/di/app_services.dart';
+import '../../core/membership/membership_policy.dart';
 
 /// 圖鑑元件的 key，測試用。
 abstract final class GalleryKeys {
@@ -141,9 +143,16 @@ class _SceneSection extends StatelessWidget {
   static const _angles = [-3.0, 3.0, 2.0, -2.0];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    // 會員狀態變了（購買完成、過期、登出）要重畫鎖頭。
+    listenable: AppServicesScope.of(context).membership,
+    builder: (context, _) => _buildContent(context),
+  );
+
+  Widget _buildContent(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final gate = AppServicesScope.of(context).membership;
     final limit = previewCount;
     final collapsible = limit != null && poses.length > limit;
     final shown = collapsible && !expanded
@@ -162,12 +171,23 @@ class _SceneSection extends StatelessWidget {
                 child: j < shown.length
                     ? Stack(
                         children: [
+                          // 會員閘門（#96）：鎖住的姿勢點了進訂閱頁，不進詳情。
                           PoseSticker(
                             key: GalleryKeys.pose(shown[j].slug),
                             pose: shown[j],
                             angle: _angles[j % _angles.length],
-                            onTap: () =>
-                                context.push(Routes.poseDetail(shown[j].slug)),
+                            locked: !MembershipPolicy.isPoseUnlocked(
+                              shown[j].slug,
+                              gate,
+                            ),
+                            onTap: () => context.push(
+                              MembershipPolicy.isPoseUnlocked(
+                                    shown[j].slug,
+                                    gate,
+                                  )
+                                  ? Routes.poseDetail(shown[j].slug)
+                                  : Routes.membership,
+                            ),
                           ),
                           Positioned(
                             top: PoseGoSpace.sm,
