@@ -55,7 +55,7 @@ posego/
     ├── alembic.ini
     ├── docker-entrypoint.sh    # 容器啟動前執行 alembic upgrade head
     ├── migrations/             # Alembic migration（schema 正本）
-    ├── app/                    # settings、auth（OIDC／JWT、預設拒絕）、openapi_security、logging_config、middleware、errors、checks、routers/、db/、seed.py
+    ├── app/                    # pose_catalog（圖鑑查詢）、data/poses.json（32 式 seed 資料）、settings、auth（OIDC／JWT、預設拒絕）、openapi_security、logging_config、middleware、errors、checks、routers/、db/、seed.py
     ├── scripts/                # check_openapi.py（合約與程式比對）、dev_auth.py（本機開發用 JWT 金鑰與 token）
     └── tests/
 ```
@@ -139,7 +139,7 @@ pull request 與 push 到 main；只在 `mobile/` 或此 workflow 有變動時�
 
    更新依賴後請重新匯出 Docker 用的 requirements：`uv export --no-dev --no-emit-project -o requirements.txt`（含 hash，Dockerfile 以 `pip install --require-hashes` 安裝）。
 
-   身分驗證（OIDC／JWT）：除 `/health`、`/ready`、`/api/v1/meta` 外，所有端點都要帶 `Authorization: Bearer <jwt>`，新端點不加 `@public` 就需要登入（`backend/app/auth.py`）。設定是 `.env` 的 `OIDC_ISSUER`、`OIDC_AUDIENCE`、`OIDC_JWKS_URL`（必填）。正式 OIDC 提供者尚未選定；本機開發用測試金鑰，金鑰只存在 `backend/.dev-auth/`（不進版控）：
+   身分驗證（OIDC／JWT）：除 `/health`、`/ready`、`/api/v1/meta`、`/api/v1/poses`、`/api/v1/poses/{poseId}`（公開的圖鑑內容）外，所有端點（含 `/api/v1/recommendations`）都要帶 `Authorization: Bearer <jwt>`，新端點不加 `@public` 就需要登入（`backend/app/auth.py`）。設定是 `.env` 的 `OIDC_ISSUER`、`OIDC_AUDIENCE`、`OIDC_JWKS_URL`（必填）。正式 OIDC 提供者尚未選定；本機開發用測試金鑰，金鑰只存在 `backend/.dev-auth/`（不進版控）：
 
    ```bash
    cd backend

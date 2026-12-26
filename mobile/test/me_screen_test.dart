@@ -8,6 +8,7 @@ import 'package:posego/core/licenses/third_party_licenses.dart';
 import 'package:posego/core/pose/pose_estimator.dart';
 import 'package:posego/features/me/me_screen.dart';
 import 'package:posego/l10n/app_localizations.dart';
+import 'package:posego/shared/poses/pose_source.dart';
 
 import 'helpers/fakes.dart';
 import 'helpers/phone_viewport.dart';
@@ -22,13 +23,18 @@ void main() {
       poseEstimator: StubPoseEstimator(),
       cameraPermission: FakeCameraPermissionGateway(),
     );
+    final poseSource = PoseSourceController();
+    addTearDown(poseSource.dispose);
     await tester.pumpWidget(
       AppServicesScope(
         services: services,
-        child: const MaterialApp(
-          supportedLocales: supportedAppLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: MeScreen(),
+        child: PoseSourceScope(
+          controller: poseSource,
+          child: const MaterialApp(
+            supportedLocales: supportedAppLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: MeScreen(),
+          ),
         ),
       ),
     );
