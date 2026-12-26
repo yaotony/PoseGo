@@ -165,7 +165,8 @@ class Pose {
   /// 建議人數。
   final int people;
 
-  /// 示範照（合成）。1x 為 240×360 縮圖，`3.0x/` 變體為 832×1248。
+  /// 示範照（合成）。1x 為最長邊 360 的縮圖，`3.0x/` 變體最長邊 1080（JPEG 品質 75，
+  /// 由 `tool/poses/sync_pose_assets.py` 壓縮）。
   /// 檔案可能還沒到，顯示時一定要有 errorBuilder（見 `PosePhoto`）。
   String get imageAsset => 'assets/poses/$slug.jpg';
 

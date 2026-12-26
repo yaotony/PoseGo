@@ -145,11 +145,22 @@ class PoseFilter {
     return result;
   }
 
+  /// 首頁「看全部」的範圍：只看場景與人數，不看難度（首頁沒有難度 chip）。
+  ///
+  /// 場景選「全部」時涵蓋所有場景。用於貼紙堆說明的式數與「看全部 N 式」。
+  List<Pose> homeMatches(Iterable<Pose> poses) => poses
+      .where(
+        (p) =>
+            (people == null || people!.matches(p)) &&
+            (scene == null || p.scene == scene),
+      )
+      .toList();
+
   /// 首頁貼紙堆：只看場景與人數，不看難度（首頁沒有難度 chip）。
   ///
-  /// - 選了 1 人・女生／男生：該場景的同性別 2 式排前面，接著同場景另一性別 2 式，
-  ///   一共 4 張，讓兩欄交錯的貼紙堆維持完整節奏；第二列的另一性別可以給同行的朋友參考。
-  /// - 人數選「全部」：該場景的 4 式依 catalog 順序。
+  /// - 選了 1 人・女生／男生：只取該場景同性別的前 [limit] 式，不混入另一性別
+  ///   （owner 2026-12-25 決定，#50）；其餘的由「看全部」進圖鑑看。
+  /// - 人數選「全部」：該場景女、男各取一半（見 [preview]）。
   /// - 選了 2 人、3 人以上：目前沒有資料，回傳空清單（首頁顯示空狀態）。
   /// - 場景選「全部」：依人數條件取前 4 張（每個場景各取第一張）。
   List<Pose> homePile(Iterable<Pose> poses, {int limit = 4}) {
@@ -166,11 +177,28 @@ class PoseFilter {
       return pool.where((p) => seen.add(p.scene)).take(limit).toList();
     }
     final inScene = poses.where((p) => p.scene == scene).toList();
-    if (gender == null) return inScene.take(limit).toList();
+    if (gender == null) return preview(inScene, limit: limit);
+    return inScene.where((p) => p.gender == gender).take(limit).toList();
+  }
+
+  /// 一組姿勢的預覽（首頁貼紙堆、圖鑑收合時）：同時有女生與男生時各取一半、
+  /// 女生在前，避免 catalog 順序（女 20 式在前）讓預覽只看到女生；
+  /// 只有單一性別時取前 [limit] 式。不足 [limit] 時用剩下的補滿，順序維持原清單。
+  static List<Pose> preview(List<Pose> poses, {int limit = 4}) {
+    if (poses.length <= limit) return List.of(poses);
+    final female = poses.where((p) => p.gender == PoseGender.female).toList();
+    final male = poses.where((p) => p.gender == PoseGender.male).toList();
+    if (female.isEmpty || male.isEmpty) return poses.take(limit).toList();
+    final half = limit ~/ 2;
+    final picked = <Pose>{...female.take(half), ...male.take(limit - half)};
+    for (final p in poses) {
+      if (picked.length >= limit) break;
+      picked.add(p);
+    }
     return [
-      ...inScene.where((p) => p.gender == gender),
-      ...inScene.where((p) => p.gender == gender.opposite),
-    ].take(limit).toList();
+      for (final p in poses)
+        if (picked.contains(p)) p,
+    ];
   }
 
   @override

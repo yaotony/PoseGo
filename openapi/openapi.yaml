@@ -6,9 +6,25 @@ info:
     Initial API contract for PoseGo.
     Operations marked `x-status: implemented` are verified against the FastAPI app by
     `backend/scripts/check_openapi.py`; `x-status: planned` operations are skipped.
+
+    Authentication: every operation requires an OIDC-issued JWT bearer token by default
+    (root-level `security`). Public operations override it with `security: []`.
+    Authenticated operations may return 401 (missing, expired or invalid token),
+    403 (inactive account) and 503 (identity provider keys unavailable).
+    Resources owned by another user are reported as 404.
+
+    Rate limiting: every operation is limited per client IP, and authenticated operations
+    are also limited per user (fixed window; limits are configured with `RATE_LIMIT_*`
+    environment variables). Exceeding a limit returns 429 with `Retry-After`.
+    If the rate limit store (Redis) is unavailable, ordinary operations are allowed, while
+    sensitive operations (consent records, account deletion, upload intents, cloud AI
+    analysis — marked `@sensitive` in the backend, so their contract must list 503)
+    fail closed with 503 `rate_limit_unavailable`.
 servers:
   - url: http://localhost:8000/api/v1
     description: Local development (versioned API; /health and /ready override this at the path level)
+security:
+  - bearerAuth: []
 tags:
   - name: Operations
     description: Liveness and readiness probes (outside /api/v1)
@@ -35,6 +51,8 @@ paths:
       summary: Liveness check
       description: Does not touch any external dependency; always returns 200.
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "200":
           description: Service is alive
           headers:
@@ -54,6 +72,8 @@ paths:
       summary: Readiness check
       description: Runs `SELECT 1` against PostgreSQL and a Redis ping; any failure returns 503.
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "200":
           description: All dependencies are reachable
           headers:
@@ -71,6 +91,8 @@ paths:
       tags: [Meta]
       summary: API metadata
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "200":
           description: API metadata
           headers:
@@ -102,6 +124,8 @@ paths:
           name: limit
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "422":
           $ref: "#/components/responses/ValidationError"
         "200":
@@ -129,6 +153,8 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "200":
           description: Pose details
           content:
@@ -151,6 +177,8 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/RecommendationRequest" }
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "200":
           description: Ranked pose recommendations
           content:
@@ -165,8 +193,12 @@ paths:
                 required: [items]
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /favorites:
     get:
       operationId: listFavorites
@@ -175,6 +207,8 @@ paths:
       security: [{ bearerAuth: [] }]
       summary: List current user's favorites
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "200":
           description: Favorite poses
           content:
@@ -182,6 +216,12 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/PoseSummary" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     post:
       operationId: addFavorite
       x-status: planned
@@ -198,13 +238,19 @@ paths:
                 pose_id: { type: string, format: uuid }
               required: [pose_id]
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "201": { description: Favorite created }
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/ValidationError"
         "409":
           $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /sessions:
     post:
       operationId: createSession
@@ -226,17 +272,27 @@ paths:
                 capture_mode: { type: string, enum: [tripod], default: tripod }
               required: [people_count, capture_mode]
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "201": { description: Session created }
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+      description: |
+        JWT issued by the configured OIDC provider (`OIDC_ISSUER`), verified against its JWKS
+        (`OIDC_JWKS_URL`). Checked: signature (asymmetric algorithms only), `iss`, `aud`,
+        `exp`, `iat` and `sub`.
   schemas:
     ErrorEnvelope:
       type: object
@@ -320,7 +376,19 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorEnvelope" }
     Unauthorized:
-      description: Authentication required
+      description: |
+        Missing, expired or invalid token (`error.code`: `unauthorized`, `token_expired`
+        or `invalid_token`).
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/XRequestId" }
+        WWW-Authenticate:
+          description: '`Bearer`, or `Bearer error="invalid_token"` when a token was presented.'
+          schema: { type: string }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    Forbidden:
+      description: Authenticated but not allowed, e.g. inactive account (`account_inactive`).
       headers:
         X-Request-ID: { $ref: "#/components/headers/XRequestId" }
       content:
@@ -340,8 +408,20 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    TooManyRequests:
+      description: "Rate limit exceeded (`error.code`: `rate_limited`)."
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/XRequestId" }
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
     ServiceUnavailable:
-      description: A dependency is unavailable
+      description: |
+        A dependency is unavailable (e.g. `not_ready`, `auth_unavailable`, or
+        `rate_limit_unavailable` for sensitive operations when the rate limit store is down).
       headers:
         X-Request-ID: { $ref: "#/components/headers/XRequestId" }
       content:

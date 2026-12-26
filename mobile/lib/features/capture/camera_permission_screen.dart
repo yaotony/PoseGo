@@ -21,12 +21,23 @@ enum _Phase { explain, requesting, granted, denied, blocked }
 
 /// 相機權限說明頁。
 ///
-/// 先說明相機的用途與隱私承諾，使用者按下「允許相機」才呼叫系統權限請求；
-/// 進入畫面時不查詢、不請求任何權限。被拒絕時說明如何到系統設定開啟。
+/// 四種權限狀態各有對應畫面：
+/// - 未詢問：先說明相機的用途與隱私承諾，使用者按下「允許相機」才呼叫系統權限請求；
+///   進入畫面時不查詢、不請求任何權限。
+/// - 允許：顯示「開始腳架拍攝」。
+/// - 拒絕：說明如何到系統設定開啟，也可以再試一次。
+/// - 永久拒絕（或受限制）：系統不會再跳對話框，只能前往設定；回到 App 時重新查詢。
 class CameraPermissionScreen extends StatefulWidget {
-  const CameraPermissionScreen({super.key, this.poseId});
+  const CameraPermissionScreen({
+    super.key,
+    this.initiallyBlocked = false,
+    this.poseId,
+  });
 
-  /// 允許後要帶到拍攝畫面的姿勢。
+  /// 是否一進來就顯示永久拒絕畫面（拍攝畫面查到永久拒絕時導過來）。
+  final bool initiallyBlocked;
+
+  /// 允許後進入拍攝畫面時要對齊的姿勢。
   final String? poseId;
 
   @override
@@ -35,7 +46,9 @@ class CameraPermissionScreen extends StatefulWidget {
 
 class _CameraPermissionScreenState extends State<CameraPermissionScreen>
     with WidgetsBindingObserver {
-  _Phase _phase = _Phase.explain;
+  late _Phase _phase = widget.initiallyBlocked
+      ? _Phase.blocked
+      : _Phase.explain;
 
   @override
   void initState() {
@@ -121,8 +134,12 @@ class _CameraPermissionScreenState extends State<CameraPermissionScreen>
             _Phase.denied || _Phase.blocked => _Result(
               key: PermissionKeys.denied,
               icon: Icons.no_photography_outlined,
-              title: l10n.permissionDeniedTitle,
-              body: l10n.permissionDeniedBody,
+              title: _phase == _Phase.blocked
+                  ? l10n.permissionBlockedTitle
+                  : l10n.permissionDeniedTitle,
+              body: _phase == _Phase.blocked
+                  ? l10n.permissionBlockedBody
+                  : l10n.permissionDeniedBody,
               actions: [
                 FilledButton(
                   key: PermissionKeys.openSettings,

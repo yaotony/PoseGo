@@ -1,1 +1,4 @@
 #include "Generated.xcconfig"
+
+// mediapipe_vision 沒有 Intel iOS 模擬器（x86_64）的 MediaPipe 原生庫，只建 arm64 模擬器。
+EXCLUDED_ARCHS[sdk=iphonesimulator*] = i386 x86_64

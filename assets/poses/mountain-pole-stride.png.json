@@ -1,0 +1,10 @@
+{
+ "pose": "登山杖跨步",
+ "scene": "mountain",
+ "gender": "F",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "手持兩支登山杖在石階步道上跨步向上，身體微前傾，抬頭看前方，穿防風外套與登山鞋",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}

@@ -14,9 +14,10 @@ lib/
 │   ├── screen_keys.dart      # 各畫面根節點 key（測試用）
 │   └── theme/                # AppTheme、PoseGoPalette、PoseGoType（ThemeExtension）與間距／圓角／陰影 token
 ├── core/
-│   ├── camera/               # CameraService、CameraPermissionGateway 與 stub
-│   ├── capture/              # CaptureOnboardingStore（是否走完過拍攝教學）
-│   ├── pose/                 # PoseEstimator 與 stub
+│   ├── camera/               # CameraService、camera 套件 adapter、權限 gateway 與 stub
+│   ├── capture/              # CaptureOnboardingStore、PhotoStore（App 私有目錄的照片）、GalleryAccess（存進系統相簿，gal 套件）
+│   ├── pose/                 # PoseEstimator、stub 與 MediaPipe adapter（相機畫面來源、模型接縫、BlazePose 拓撲）
+│   ├── licenses/             # 授權頁補充條目（MediaPipe NOTICE、模型授權）
 │   └── di/                   # AppServices 與 AppServicesScope
 ├── features/                 # 各畫面：home、gallery、pose_detail、capture、favorites、me、shell
 ├── shared/
@@ -25,8 +26,12 @@ lib/
 └── l10n/                     # app_zh.arb（範本，zh-TW）、app_en.arb
 assets/
 ├── fonts/                    # Noto Sans TC 子集、Archivo 窄體（SIL OFL 1.1），見 assets/fonts/README.md
+├── licenses/                 # MediaPipe NOTICE（gzip）、OpenCV carotene notices、姿勢模型授權
+├── mediapipe/                # Pose Landmarker lite 模型（tool/fetch_pose_model.sh 下載，不進版控）
 └── poses/                    # AI 合成示範照，見 assets/poses/README.md
 tool/fonts/build_fonts.py     # 重建字型子集
+tool/fetch_pose_model.sh      # 下載並驗證姿勢模型（建置前執行一次）
+tool/update_third_party_notices.sh  # 升級 mediapipe_vision 後更新 assets/licenses/
 ```
 
 視覺規則（色票、字型、貼紙元件、狀態色）見 repo 根目錄 [DESIGN.md](../DESIGN.md)。
@@ -46,6 +51,19 @@ tool/fonts/build_fonts.py     # 重建字型子集
 
 底部分頁列五個項目：首頁、圖鑑、拍攝（中央凸起的紅色相機鈕）、收藏、我的。相機鈕在走完 onboarding 前開啟 `/capture/onboarding`，走完後直接開啟 `/capture/session`（目前只記在記憶體）。onboarding 最後一步：相機已允許就進 `/capture/session`，否則進 `/capture/permission`。
 
+## 即時姿勢教練（MediaPipe）
+
+拍攝畫面以裝置上的 MediaPipe Pose Landmarker 畫即時骨架（issue #31）。建置前先下載模型：
+
+```bash
+cd mobile
+tool/fetch_pose_model.sh   # 約 5.8 MB，依官方釘選的 SHA-256 驗證後寫入 assets/mediapipe/
+```
+
+沒有模型也能建置與拍照，只是拍攝畫面會顯示「即時教練暫停」。Android 最低 API 28、iOS 模擬器只支援 arm64；
+支援與降級規則見 [docs/BUILD_MATRIX.md](../docs/BUILD_MATRIX.md)，MediaPipe 使用量 metrics 的告知與關閉方式見
+[docs/DATA_PRIVACY_SECURITY.md](../docs/DATA_PRIVACY_SECURITY.md)。
+
 ## CI
 
 workflow：`.github/workflows/mobile-ci.yml`，在 `mobile/` 或該 workflow 變更的 pull request 與 push to main 觸發，不使用 secrets。
@@ -53,8 +71,8 @@ workflow：`.github/workflows/mobile-ci.yml`，在 `mobile/` 或該 workflow 變
 | Job | Runner | 內容 |
 |---|---|---|
 | `analyze-test` | ubuntu | `dart format --output=none --set-exit-if-changed .`、`flutter analyze --fatal-infos --fatal-warnings`、`flutter test`，任一失敗即紅燈 |
-| `build-android` | ubuntu（Temurin 17） | `flutter build apk --debug`，debug APK 以 artifact 保留 7 天 |
-| `build-ios` | macos-15 | `flutter build ios --no-codesign --debug` |
+| `build-android` | ubuntu（Temurin 17） | `tool/fetch_pose_model.sh` 後 `flutter build apk --debug`，debug APK 以 artifact 保留 7 天 |
+| `build-ios` | macos-15 | `tool/fetch_pose_model.sh` 後 `flutter build ios --no-codesign --debug` |
 
 - Flutter 版本由 workflow 的 `FLUTTER_VERSION` 指定，每個 job 先檢查它與 `mobile/.fvmrc` 相同；升級時兩處一起改。
 - pub cache 由 `subosito/flutter-action` 的 `cache` 處理，key 含 `pubspec.lock`。

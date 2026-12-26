@@ -1,0 +1,10 @@
+{
+ "pose": "地鐵月台候車",
+ "scene": "city",
+ "gender": "M",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "站在地鐵月台黃線後方，一手拿咖啡一手插口袋，側臉望向列車駛來的方向，穿長版大衣",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}
