@@ -8,11 +8,13 @@ import '../../app/routes.dart';
 import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
+import '../../core/capture/group_chant.dart';
 import '../../core/di/app_services.dart';
 import '../../core/membership/membership_policy.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/widgets/sticker_card.dart';
 import 'auto_countdown_controller.dart';
+import 'chant_widgets.dart';
 import 'shutter_controller.dart';
 
 /// 拍攝控制元件的 key，測試用。
@@ -439,9 +441,13 @@ class CountdownOverlay extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onCancel,
+    this.chant,
   });
 
   final ShutterController controller;
+
+  /// 團體口號（#102）：有的話在倒數大字下方顯示問句與「大家一起喊」。
+  final GroupChant? chant;
 
   /// 按下「取消倒數」。
   final VoidCallback onCancel;
@@ -494,6 +500,10 @@ class CountdownOverlay extends StatelessWidget {
               ),
             ),
           ),
+          if (chant != null) ...[
+            const SizedBox(height: PoseGoSpace.md),
+            ChantCountdownCaption(chant: chant!),
+          ],
           const SizedBox(height: PoseGoSpace.xl),
           FilledButton.icon(
             key: CaptureControlKeys.cancelCountdown,

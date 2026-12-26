@@ -155,6 +155,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.byKey(MeScreenKeys.liveCoach));
+    await tester.pumpAndSettle();
     await tapKey(tester, MeScreenKeys.liveCoach);
     expect(consent.isGranted(ConsentPurpose.onDeviceLiveCoach), isFalse);
 

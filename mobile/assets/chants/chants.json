@@ -1,0 +1,16 @@
+{
+  "chants": [
+    {"id": "watermelon", "prompt": "西瓜甜不甜？", "answer": "甜！", "tags": ["classic"]},
+    {"id": "melon", "prompt": "哈密瓜！", "answer": "瓜～", "tags": ["classic"]},
+    {"id": "eggplant", "prompt": "一二三，茄子！", "answer": "茄子～", "tags": ["classic"]},
+    {"id": "money", "prompt": "錢多不多？", "answer": "多！", "tags": ["friends"]},
+    {"id": "happy", "prompt": "幸福嗎？", "answer": "幸福！", "tags": ["couple", "family"]},
+    {"id": "handsome", "prompt": "我們是不是最帥／最美？", "answer": "是！", "tags": ["friends"]},
+    {"id": "yeah", "prompt": "一二三，耶！", "answer": "耶！", "tags": ["classic", "gesture"]},
+    {"id": "cheese", "prompt": "Say cheese！", "answer": "Cheese！", "tags": ["classic"]},
+    {"id": "heart", "prompt": "一二三，比心！", "answer": "（比心）", "tags": ["gesture", "couple"], "gestureId": "heart"},
+    {"id": "year2026", "prompt": "一二三，2026！", "answer": "2026！", "tags": ["gesture", "seasonal"], "gestureId": "number-2026"},
+    {"id": "graduation", "prompt": "畢業快樂！", "answer": "快樂！", "tags": ["seasonal"]},
+    {"id": "newyear", "prompt": "新年快樂！", "answer": "快樂！", "tags": ["seasonal"]}
+  ]
+}

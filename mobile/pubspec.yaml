@@ -63,6 +63,8 @@ flutter:
     - assets/guide/
     # 即時教練的參考姿勢（角度目標與人工審核紀錄），格式見 docs/COACH_REFERENCE_POSES.md。
     - assets/poses/references/
+    # 多人團體口號清單（#102）。
+    - assets/chants/
 
   # 內建字型（SIL OFL 1.1），來源與子集化方式見 assets/fonts/README.md。
   fonts:
