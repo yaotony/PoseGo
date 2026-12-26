@@ -11,6 +11,8 @@ import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose.dart';
 import '../../shared/poses/pose_copy.dart';
 import '../../shared/poses/pose_filter.dart';
+import '../../shared/poses/pose_landmark_overlay.dart';
+import '../../shared/poses/pose_landmarks.dart';
 import '../../shared/poses/pose_photo.dart';
 import '../../shared/poses/pose_source.dart';
 import '../../shared/poses/pose_source_banner.dart';
@@ -25,6 +27,9 @@ abstract final class PoseDetailKeys {
   static const photo = Key('poseDetail.photo');
   static const name = Key('poseDetail.name');
   static const skeleton = Key('poseDetail.skeleton');
+  static const landmarkOverlay = Key('poseDetail.landmarkOverlay');
+  static Key zoom(BodyPart part) => Key('poseDetail.zoom.${part.name}');
+  static const framingOverlay = Key('poseDetail.framingOverlay');
   static const body = Key('poseDetail.section.body');
   static const camera = Key('poseDetail.section.camera');
   static const framing = Key('poseDetail.section.framing');
@@ -43,6 +48,9 @@ abstract final class PoseDetailKeys {
 /// 載入中，取到詳情才顯示內容，取不到時退回本機內容並在頂部提示。
 class PoseDetailScreen extends StatefulWidget {
   const PoseDetailScreen({super.key, required this.poseId});
+
+  /// 示範照關鍵點（#81）。測試可換成讀不到資產的 store 驗證退回路徑。
+  static PoseLandmarksStore landmarksStore = PoseLandmarksStore();
 
   final String poseId;
 
@@ -241,7 +249,7 @@ class _PoseDetailBody extends StatelessWidget {
           key: PoseDetailKeys.body,
           icon: Icons.accessibility_new_rounded,
           title: l10n.poseDetailSectionBody,
-          child: _BodyInstructions(body: copy.body),
+          child: _BodyInstructions(pose: pose, body: copy.body),
         ),
         const SizedBox(height: PoseGoSpace.lg),
         _Section(
@@ -358,6 +366,7 @@ class _FramingNotes extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _FramingOverlay(pose: pose),
         _Paragraph(copy.framing),
         const SizedBox(height: PoseGoSpace.md),
         Container(
@@ -398,23 +407,125 @@ class _Paragraph extends StatelessWidget {
       Text(text, style: Theme.of(context).textTheme.bodyMedium);
 }
 
-/// 身體部位指示：左邊骨架示意（沿用拍攝畫面的 [PoseSkeletonPainter]），右邊頭／肩／手／腰／腿。
+/// 身體部位指示（#81）：有關鍵點時用示範照疊骨架，五個部位各附局部放大；
+/// 沒有關鍵點（偵測失敗或缺圖）時退回通用火柴人（沿用拍攝畫面的 [PoseSkeletonPainter]）。
 class _BodyInstructions extends StatelessWidget {
-  const _BodyInstructions({required this.body});
+  const _BodyInstructions({required this.pose, required this.body});
 
+  final Pose pose;
   final PoseBodyCopy body;
+
+  static const _parts = [
+    BodyPart.head,
+    BodyPart.shoulders,
+    BodyPart.hands,
+    BodyPart.waist,
+    BodyPart.legs,
+  ];
+
+  String _label(AppLocalizations l10n, BodyPart part) => switch (part) {
+    BodyPart.head => l10n.bodyPartHead,
+    BodyPart.shoulders => l10n.bodyPartShoulders,
+    BodyPart.hands => l10n.bodyPartHands,
+    BodyPart.waist => l10n.bodyPartWaist,
+    BodyPart.legs => l10n.bodyPartLegs,
+  };
+
+  String _text(BodyPart part) => switch (part) {
+    BodyPart.head => body.head,
+    BodyPart.shoulders => body.shoulders,
+    BodyPart.hands => body.hands,
+    BodyPart.waist => body.waist,
+    BodyPart.legs => body.legs,
+  };
 
   @override
   Widget build(BuildContext context) {
+    return FutureBuilder<PoseLandmarks?>(
+      future: PoseDetailScreen.landmarksStore.of(pose.slug),
+      initialData: PoseDetailScreen.landmarksStore.cachedOf(pose.slug),
+      builder: (context, snapshot) {
+        final landmarks = snapshot.data;
+        if (landmarks == null) return _fallback(context);
+        return _withLandmarks(context, landmarks);
+      },
+    );
+  }
+
+  Widget _withLandmarks(BuildContext context, PoseLandmarks landmarks) {
     final l10n = AppLocalizations.of(context);
     final p = context.palette;
-    final parts = [
-      (l10n.bodyPartHead, body.head),
-      (l10n.bodyPartShoulders, body.shoulders),
-      (l10n.bodyPartHands, body.hands),
-      (l10n.bodyPartWaist, body.waist),
-      (l10n.bodyPartLegs, body.legs),
-    ];
+    final photo = Image.asset(pose.imageAsset, fit: BoxFit.fill);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 320),
+            child: Semantics(
+              image: true,
+              label: l10n.poseDetailSkeletonSemantics,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(PoseGoRadius.photo),
+                child: AspectRatio(
+                  aspectRatio: PosePhoto.aspectRatio,
+                  child: CustomPaint(
+                    key: PoseDetailKeys.landmarkOverlay,
+                    foregroundPainter: PoseLandmarkPainter(
+                      landmarks: landmarks,
+                      color: p.stickerYellow,
+                    ),
+                    child: PosePhoto(pose: pose, fit: BoxFit.fill),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: PoseGoSpace.md),
+        for (var i = 0; i < _parts.length; i++) ...[
+          if (i > 0) const SizedBox(height: PoseGoSpace.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(PoseGoRadius.photo),
+                child: Builder(
+                  builder: (context) {
+                    final region = landmarks.regionOf(_parts[i]);
+                    if (region == null) {
+                      return Container(
+                        width: 76,
+                        height: 76,
+                        color: p.mutedSurface,
+                      );
+                    }
+                    return PoseRegionZoom(
+                      key: PoseDetailKeys.zoom(_parts[i]),
+                      image: photo,
+                      region: region,
+                      imageAspect: PosePhoto.aspectRatio,
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: PoseGoSpace.md),
+              Expanded(
+                child: _BodyPartLine(
+                  label: _label(l10n, _parts[i]),
+                  text: _text(_parts[i]),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _fallback(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final p = context.palette;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -447,14 +558,97 @@ class _BodyInstructions extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (var i = 0; i < parts.length; i++) ...[
+              for (var i = 0; i < _parts.length; i++) ...[
                 if (i > 0) const SizedBox(height: PoseGoSpace.sm),
-                _BodyPartLine(label: parts[i].$1, text: parts[i].$2),
+                _BodyPartLine(
+                  label: _label(l10n, _parts[i]),
+                  text: _text(_parts[i]),
+                ),
               ],
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 構圖輔助（#81）：示範照疊九宮格、建議的畫面下緣（虛線）與水平線位置（實線），
+/// 下面一行圖例與相機高度。沒有關鍵點時不顯示。
+class _FramingOverlay extends StatelessWidget {
+  const _FramingOverlay({required this.pose});
+
+  final Pose pose;
+
+  static const _horizonScenes = {
+    PoseScene.beach,
+    PoseScene.mountain,
+    PoseScene.landmark,
+    PoseScene.other,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = context.palette;
+    return FutureBuilder<PoseLandmarks?>(
+      future: PoseDetailScreen.landmarksStore.of(pose.slug),
+      initialData: PoseDetailScreen.landmarksStore.cachedOf(pose.slug),
+      builder: (context, snapshot) {
+        final lm = snapshot.data;
+        if (lm == null) return const SizedBox.shrink();
+        double? cutY;
+        if (pose.framing == PoseFraming.full) {
+          final feet = lm.feetBottom;
+          if (feet != null) cutY = (feet + 0.04).clamp(0.0, 0.995);
+        } else {
+          final hip = lm.hipY, knee = lm.kneeY;
+          if (hip != null) {
+            cutY = knee != null ? hip + (knee - hip) * 0.5 : hip + 0.08;
+          }
+        }
+        final showHorizon = _horizonScenes.contains(pose.scene);
+        final legend = [
+          if (cutY != null) l10n.poseDetailFramingLegendCut,
+          if (showHorizon) l10n.poseDetailFramingLegendHorizon,
+          l10n.poseDetailFramingAngle(pose.cameraAngle.label(l10n)),
+        ].join('　');
+        return Padding(
+          padding: const EdgeInsets.only(bottom: PoseGoSpace.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(PoseGoRadius.photo),
+                    child: AspectRatio(
+                      aspectRatio: PosePhoto.aspectRatio,
+                      child: CustomPaint(
+                        key: PoseDetailKeys.framingOverlay,
+                        foregroundPainter: FramingGuidePainter(
+                          gridColor: Colors.white.withValues(alpha: 0.7),
+                          lineColor: p.stickerMint,
+                          cutY: cutY,
+                          showHorizon: showHorizon,
+                        ),
+                        child: PosePhoto(pose: pose, fit: BoxFit.fill),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: PoseGoSpace.xs),
+              Text(
+                legend,
+                style: theme.textTheme.bodySmall!.copyWith(color: p.ink),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

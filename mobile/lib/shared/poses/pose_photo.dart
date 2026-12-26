@@ -15,6 +15,9 @@ import 'pose_copy.dart';
 class PosePhoto extends StatelessWidget {
   const PosePhoto({super.key, required this.pose, this.fit = BoxFit.cover});
 
+  /// 示範照一律直式 2:3（832×1248），疊圖與局部放大依此比例計算。
+  static const aspectRatio = 2 / 3;
+
   final Pose pose;
   final BoxFit fit;
 
