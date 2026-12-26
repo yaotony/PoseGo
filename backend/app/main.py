@@ -15,6 +15,7 @@ from app.routers import (
     poses,
     recommendations,
     sessions,
+    subscriptions,
 )
 from app.settings import get_settings
 
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     application.include_router(recommendations.router, prefix=settings.api_v1_prefix)
     application.include_router(consents.router, prefix=settings.api_v1_prefix)
     application.include_router(account.router, prefix=settings.api_v1_prefix)
+    application.include_router(subscriptions.router, prefix=settings.api_v1_prefix)
     install_openapi_security(application)
     return application
 
