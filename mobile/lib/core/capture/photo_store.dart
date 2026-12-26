@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../camera/camera_service.dart';
@@ -24,16 +25,55 @@ abstract class PhotoStore {
   Future<int> clearAll();
 }
 
+/// 把目錄排除在系統備份（iCloud／iTunes、Android Auto Backup）之外的 adapter。
+///
+/// iOS 要對目錄設定 `NSURLIsExcludedFromBackupKey`，Flutter 沒有內建 API，
+/// 由 Runner 的 Swift 端透過 MethodChannel 完成（[MethodChannelBackupExclusion]）。
+/// Android 由 manifest 引用的 `data_extraction_rules.xml`／`backup_rules.xml` 處理，
+/// 這裡不需動作（[NoopBackupExclusion]）。
+abstract class BackupExclusion {
+  /// 把 [directory]（須已存在）排除在系統備份之外；目錄內的檔案一併排除。
+  Future<void> exclude(Directory directory);
+}
+
+/// 不做任何事：Android 與測試使用。
+class NoopBackupExclusion implements BackupExclusion {
+  const NoopBackupExclusion();
+
+  @override
+  Future<void> exclude(Directory directory) async {}
+}
+
+/// 呼叫 iOS Runner 的 `tw.posego/backup_exclusion` channel 設定 isExcludedFromBackup。
+/// 非 iOS 平台不動作。
+class MethodChannelBackupExclusion implements BackupExclusion {
+  const MethodChannelBackupExclusion();
+
+  static const channel = MethodChannel('tw.posego/backup_exclusion');
+
+  @override
+  Future<void> exclude(Directory directory) async {
+    if (!Platform.isIOS) return;
+    await channel.invokeMethod<void>('exclude', directory.path);
+  }
+}
+
 /// 把照片存在 App 私有的 Application Support 目錄（`<support>/photos`）。
 ///
 /// Android 是 App 內部儲存、iOS 是 App 沙盒的 Library/Application Support，
 /// 其他 App 與「檔案」App 都讀不到；不是暫存目錄，系統不會因空間不足而清除。
+/// 目錄建立（或第一次使用）時就排除系統備份，照片不會進 iCloud 或 Android 雲端備份。
+/// 使用者主動「存進相簿」的副本在系統相簿，不受影響。
 class LocalPhotoStore implements PhotoStore {
   /// [root] 預設為 `getApplicationSupportDirectory()/photos`；測試傳入暫存目錄。
-  LocalPhotoStore({Future<Directory> Function()? root})
-    : _root = root ?? _defaultRoot;
+  LocalPhotoStore({
+    Future<Directory> Function()? root,
+    this._backupExclusion = const MethodChannelBackupExclusion(),
+  }) : _root = root ?? _defaultRoot;
 
   final Future<Directory> Function() _root;
+  final BackupExclusion _backupExclusion;
+  bool _excluded = false;
 
   static Future<Directory> _defaultRoot() async {
     final support = await getApplicationSupportDirectory();
@@ -43,6 +83,16 @@ class LocalPhotoStore implements PhotoStore {
   Future<Directory> _ensureRoot() async {
     final dir = await _root();
     if (!await dir.exists()) await dir.create(recursive: true);
+    if (!_excluded) {
+      // 每次啟動第一次使用時都設定，已安裝舊版（尚未排除）的目錄也會補上。
+      // 設定失敗不應讓拍照失敗，下次使用再試。
+      try {
+        await _backupExclusion.exclude(dir);
+        _excluded = true;
+      } on PlatformException {
+        // 保留 _excluded = false，下次再試。
+      }
+    }
     return dir;
   }
 

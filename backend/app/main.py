@@ -6,7 +6,7 @@ from app.logging_config import configure_logging
 from app.middleware import RequestContextMiddleware
 from app.openapi_security import install_openapi_security
 from app.rate_limit import limit_by_ip, limit_by_user
-from app.routers import meta, operations, poses, recommendations
+from app.routers import favorites, meta, operations, poses, recommendations, sessions
 from app.settings import get_settings
 
 
@@ -29,6 +29,8 @@ def create_app() -> FastAPI:
     application.add_middleware(RequestContextMiddleware)
     application.include_router(operations.router)
     application.include_router(meta.router, prefix=settings.api_v1_prefix)
+    application.include_router(favorites.router, prefix=settings.api_v1_prefix)
+    application.include_router(sessions.router, prefix=settings.api_v1_prefix)
     application.include_router(poses.router, prefix=settings.api_v1_prefix)
     application.include_router(recommendations.router, prefix=settings.api_v1_prefix)
     install_openapi_security(application)

@@ -7,6 +7,7 @@ abstract final class ScreenKeys {
   static const poseDetail = Key('screen.poseDetail');
   static const captureOnboarding = Key('screen.captureOnboarding');
   static const cameraPermission = Key('screen.cameraPermission');
+  static const captureConsent = Key('screen.captureConsent');
   static const captureSession = Key('screen.captureSession');
   static const captureReview = Key('screen.captureReview');
   static const favorites = Key('screen.favorites');

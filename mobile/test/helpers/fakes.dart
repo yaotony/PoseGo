@@ -1,13 +1,17 @@
 import 'package:posego/core/accessibility/accessibility_settings.dart';
 import 'package:posego/core/api/pose_api_client.dart';
+import 'package:posego/core/auth/auth_session.dart';
 import 'package:posego/core/camera/camera_lens.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/camera/camera_service.dart';
+import 'package:posego/core/about/about_info.dart';
 import 'package:posego/core/collection/pose_collection_store.dart';
 import 'package:posego/core/capture/gallery_access.dart';
 import 'package:posego/core/capture/photo_store.dart';
+import 'package:posego/core/consent/consent_store.dart';
 import 'package:posego/core/di/app_services.dart';
 import 'package:posego/core/pose/pose_estimator.dart';
+import 'package:posego/core/sync/capture_session_recorder.dart';
 
 /// 記錄呼叫次數的假權限 gateway。
 class FakeCameraPermissionGateway implements CameraPermissionGateway {
@@ -50,7 +54,11 @@ AppServices fakeServices({
   GalleryAccess? galleryAccess,
   PoseCollectionStore? poseCollection,
   AccessibilitySettings? accessibility,
+  AuthSession? auth,
+  CaptureSessionRecorder? captureSessions,
   PoseApiClient? poseApi,
+  ConsentStore? consent,
+  UrlOpener? openUrl,
 }) => AppServices(
   camera: camera ?? StubCameraService(),
   poseEstimator: StubPoseEstimator(),
@@ -59,8 +67,21 @@ AppServices fakeServices({
   galleryAccess: galleryAccess,
   poseCollection: poseCollection ?? InMemoryPoseCollectionStore(),
   accessibility: accessibility,
+  auth: auth,
+  captureSessions: captureSessions,
   poseApi: poseApi,
+  // 預設已同意裝置端辨識，拍攝畫面測試不會被同意畫面擋住。
+  consent: consent ?? grantedConsentStore(),
+  openUrl: openUrl,
 );
+
+/// 已在同意畫面同意裝置端姿勢辨識的記憶體儲存。
+InMemoryConsentStore grantedConsentStore() => InMemoryConsentStore()
+  ..setGranted(
+    ConsentPurpose.onDeviceLiveCoach,
+    true,
+    source: ConsentSource.prompt,
+  );
 
 /// 每次拍照回傳不同路徑的假相機，記錄 [capture] 被呼叫幾次、倒數有沒有被取消。
 ///
