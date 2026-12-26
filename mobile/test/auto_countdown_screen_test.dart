@@ -88,19 +88,56 @@ void main() {
     await tester.pump(const Duration(seconds: 12));
   }
 
+  // #85：倒數、連拍與自動倒數在齒輪打開的設定面板裡。用固定時間 pump 而不是
+  // pumpAndSettle，倒數中開面板才不會把倒數整個跑完。
+  Future<void> openSettings(WidgetTester tester) async {
+    await tester.tap(find.byKey(CaptureControlKeys.settings));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+  }
+
+  Future<void> closeSettings(WidgetTester tester) async {
+    await tester.tap(find.byKey(CaptureControlKeys.settingsDone));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+  }
+
+  Future<void> pickInSettings(WidgetTester tester, String label) async {
+    await openSettings(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(CaptureControlKeys.settingsSheet),
+        matching: find.text(label),
+      ),
+    );
+    await tester.pump();
+    await closeSettings(tester);
+  }
+
   Future<void> enableAuto(WidgetTester tester) async {
+    await openSettings(tester);
     await tester.tap(find.byKey(CaptureSessionKeys.autoCountdown));
     await tester.pump();
+    await closeSettings(tester);
   }
 
   Finder bigCountdown() => find.byKey(CaptureControlKeys.countdownBig);
 
-  Switch toggle(WidgetTester tester) =>
-      tester.widget(find.byKey(CaptureSessionKeys.autoCountdown));
+  /// 讀開關狀態：開面板看一眼再關上。
+  Future<Switch> toggle(WidgetTester tester) async {
+    await openSettings(tester);
+    final widget = tester.widget<Switch>(
+      find.byKey(CaptureSessionKeys.autoCountdown),
+    );
+    await closeSettings(tester);
+    return widget;
+  }
 
   testWidgets('預設關閉：姿勢到位再久也不會自動倒數', (tester) async {
     await pumpSession(tester);
-    expect(toggle(tester).value, isFalse);
+    expect((await toggle(tester)).value, isFalse);
     await hold(tester, _wallArms());
     expect(find.byKey(CaptureSessionKeys.coachAchieved), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
@@ -111,7 +148,7 @@ void main() {
   testWidgets('開啟後姿勢到位並穩定 2 秒：自動開始倒數，倒數完拍照進檢視頁', (tester) async {
     await pumpSession(tester);
     await enableAuto(tester);
-    expect(toggle(tester).value, isTrue);
+    expect((await toggle(tester)).value, isTrue);
 
     await hold(tester, _wallArms());
     await tester.pump(const Duration(milliseconds: 1500));
@@ -136,7 +173,12 @@ void main() {
     await hold(tester, _wallArms());
     await tester.pump(const Duration(milliseconds: 1200));
     await hold(tester, _wallArms(leftShoulder: 90));
-    expect(find.byKey(CaptureSessionKeys.coachAdjust), findsOneWidget);
+    expect(
+      find.byKey(CaptureSessionKeys.coachAdjust),
+      findsOneWidget,
+      reason:
+          'DBG ${find.byType(Text).evaluate().map((e) => (e.widget as Text).data).toList()} keys=${find.byType(StickerCard).evaluate().map((e) => e.widget.key).toList()}',
+    );
     await hold(tester, _wallArms());
     await tester.pump(const Duration(milliseconds: 1200));
     expect(bigCountdown(), findsNothing);
@@ -166,8 +208,11 @@ void main() {
     // 沒有拍照。
     expect(find.byKey(ScreenKeys.captureReview), findsNothing);
 
-    // 原因停留一陣子後消失，回到一般提示。
-    await tester.pump(const Duration(seconds: 5));
+    // 原因停留一陣子後消失，回到一般提示。期間持續送影格，即時教練才不會因為沒畫面而暫停。
+    for (var i = 0; i < 5; i++) {
+      await hold(tester, _wallArms(leftShoulder: 90));
+      await tester.pump(const Duration(seconds: 1));
+    }
     expect(notice, findsNothing);
     expect(find.byKey(CaptureSessionKeys.coachAdjust), findsOneWidget);
     await leave(tester);
@@ -198,7 +243,7 @@ void main() {
     // 倒數大圖不蓋住控制列，開關仍可點。
     await enableAuto(tester);
     await tester.pump();
-    expect(toggle(tester).value, isFalse);
+    expect((await toggle(tester)).value, isFalse);
     expect(bigCountdown(), findsNothing);
     expect(find.byKey(CoachPromptKeys.autoCancelled), findsNothing);
 
@@ -210,6 +255,7 @@ void main() {
   testWidgets('手動快門不受影響：開著自動倒數也能立刻拍', (tester) async {
     await pumpSession(tester);
     await enableAuto(tester);
+    await pickInSettings(tester, '關');
     await tester.tap(find.byKey(CaptureSessionKeys.shutter));
     await tester.pumpAndSettle();
     expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);
@@ -219,7 +265,7 @@ void main() {
   testWidgets('手動倒數不受自動倒數影響：偏離姿勢不會取消手動倒數', (tester) async {
     await pumpSession(tester);
     await enableAuto(tester);
-    await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+    await tester.tap(find.byKey(CaptureControlKeys.shutter));
     await tester.pump();
     expect(bigCountdown(), findsOneWidget);
     await hold(tester, _wallArms(leftShoulder: 90));
@@ -239,10 +285,12 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(bigCountdown(), findsNothing);
-    expect(toggle(tester).onChanged, isNull);
-    expect(toggle(tester).value, isFalse);
+    expect((await toggle(tester)).onChanged, isNull);
+    expect((await toggle(tester)).value, isFalse);
+    await openSettings(tester);
     expect(find.byKey(CaptureControlKeys.autoCountdownReason), findsOneWidget);
     expect(find.textContaining('即時教練暫停中，無法自動倒數'), findsOneWidget);
+    await closeSettings(tester);
     expect(find.byKey(CoachPromptKeys.autoCancelled), findsOneWidget);
     expect(find.textContaining('即時教練暫停了，倒數已取消'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
@@ -252,9 +300,11 @@ void main() {
   testWidgets('姿勢未經審核（沒有提示）：開關停用並說明原因', (tester) async {
     await pumpSession(tester, pose: 'garden-bench-relax');
     await hold(tester, _wallArms());
-    expect(toggle(tester).onChanged, isNull);
+    expect((await toggle(tester)).onChanged, isNull);
+    await openSettings(tester);
     expect(find.textContaining('還沒有可比對的標準'), findsOneWidget);
     await tester.tap(find.byKey(CaptureSessionKeys.autoCountdown));
+    await closeSettings(tester);
     await tester.pump(const Duration(seconds: 5));
     expect(bigCountdown(), findsNothing);
     await leave(tester);
@@ -263,8 +313,10 @@ void main() {
   testWidgets('即時教練被關閉：開關停用並說明原因', (tester) async {
     await pumpSession(tester, liveCoachEnabled: false);
     await tester.pump();
-    expect(toggle(tester).onChanged, isNull);
+    expect((await toggle(tester)).onChanged, isNull);
+    await openSettings(tester);
     expect(find.textContaining('即時教練已關閉，無法自動倒數'), findsOneWidget);
+    await closeSettings(tester);
     await leave(tester);
   });
 }

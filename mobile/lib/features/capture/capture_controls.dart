@@ -16,7 +16,9 @@ abstract final class CaptureControlKeys {
   static const burst = Key('capture.burst');
   static const flip = Key('capture.flip');
   static const shutter = Key('capture.shutter');
-  static const startCountdown = Key('capture.startCountdown');
+  static const settings = Key('capture.settings');
+  static const settingsSheet = Key('capture.settingsSheet');
+  static const settingsDone = Key('capture.settingsDone');
   static const autoCountdown = Key('capture.autoCountdown');
   static const autoCountdownReason = Key('capture.autoCountdownReason');
   static const countdownBig = Key('capture.countdownBig');
@@ -24,26 +26,21 @@ abstract final class CaptureControlKeys {
   static const shooting = Key('capture.shooting');
 }
 
-/// 底部白色控制列：倒數秒數、連拍張數、翻轉鏡頭、快門、開始倒數、穩定後自動倒數。
-///
-/// 狀態都來自 [controller]；倒數中秒數與張數鎖定，快門永遠可按。
+/// 底部白色控制列（#85）：只有拍攝設定（齒輪）、快門、換鏡頭一列。
+/// 倒數秒數、連拍張數與穩定後自動倒數移到 [CaptureSettingsSheet]。
 class CaptureControlBar extends StatelessWidget {
   const CaptureControlBar({
     super.key,
     required this.controller,
     required this.onShutter,
-    required this.onStartCountdown,
     required this.onFlip,
-    required this.autoCountdown,
+    required this.onOpenSettings,
   });
 
   final ShutterController controller;
   final VoidCallback onShutter;
-  final VoidCallback onStartCountdown;
   final VoidCallback onFlip;
-
-  /// 穩定後自動倒數；開關與停用原因都來自它。
-  final AutoCountdownController autoCountdown;
+  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -69,90 +66,47 @@ class CaptureControlBar extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             PoseGoSpace.lg,
-            PoseGoSpace.md,
+            PoseGoSpace.sm,
             PoseGoSpace.lg,
-            PoseGoSpace.md,
+            PoseGoSpace.sm,
           ),
           child: ListenableBuilder(
             listenable: controller,
             builder: (context, _) {
               final locked = controller.phase != ShutterPhase.idle;
-              return Column(
-                mainAxisSize: MainAxisSize.min,
+              return Row(
                 children: [
-                  _SegmentRow(
-                    label: l10n.captureCountdownLabel,
-                    semanticLabel: l10n.captureTimerLabel,
-                    child: SegmentedButton<int>(
-                      key: CaptureControlKeys.timer,
-                      showSelectedIcon: false,
-                      segments: [
-                        for (final s in ShutterController.secondsOptions)
-                          ButtonSegment(
-                            value: s,
-                            label: Text(l10n.captureTimerSeconds(s)),
-                          ),
-                      ],
-                      selected: {controller.seconds},
-                      onSelectionChanged: locked
-                          ? null
-                          : (selection) =>
-                                controller.seconds = selection.single,
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        key: CaptureControlKeys.settings,
+                        tooltip: l10n.captureSettings,
+                        onPressed: onOpenSettings,
+                        style: IconButton.styleFrom(
+                          backgroundColor: p.mutedSurface,
+                          minimumSize: const Size.square(52),
+                        ),
+                        icon: const Icon(Icons.tune_rounded),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: PoseGoSpace.sm),
-                  _SegmentRow(
-                    label: l10n.captureBurstLabel,
-                    semanticLabel: l10n.captureBurstSemantics,
-                    child: SegmentedButton<int>(
-                      key: CaptureControlKeys.burst,
-                      showSelectedIcon: false,
-                      segments: [
-                        for (final n in ShutterController.burstOptions)
-                          ButtonSegment(
-                            value: n,
-                            label: Text(l10n.captureBurstCount(n)),
-                          ),
-                      ],
-                      selected: {controller.burst},
-                      onSelectionChanged: locked
-                          ? null
-                          : (selection) => controller.burst = selection.single,
+                  _ShutterButton(onPressed: onShutter),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: IconButton(
+                        key: CaptureControlKeys.flip,
+                        tooltip: l10n.captureFlipCamera,
+                        onPressed: locked ? null : onFlip,
+                        style: IconButton.styleFrom(
+                          backgroundColor: p.mutedSurface,
+                          minimumSize: const Size.square(52),
+                        ),
+                        icon: const Icon(Icons.cameraswitch_outlined),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: PoseGoSpace.sm),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: IconButton(
-                            key: CaptureControlKeys.flip,
-                            tooltip: l10n.captureFlipCamera,
-                            onPressed: locked ? null : onFlip,
-                            style: IconButton.styleFrom(
-                              backgroundColor: p.mutedSurface,
-                              minimumSize: const Size.square(52),
-                            ),
-                            icon: const Icon(Icons.cameraswitch_outlined),
-                          ),
-                        ),
-                      ),
-                      _ShutterButton(onPressed: onShutter),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: FilledButton.icon(
-                            key: CaptureControlKeys.startCountdown,
-                            onPressed: locked ? null : onStartCountdown,
-                            icon: const Icon(Icons.timer_outlined),
-                            label: Text(l10n.captureStartCountdown),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  _AutoCountdownToggle(controller: autoCountdown),
                 ],
               );
             },
@@ -162,6 +116,122 @@ class CaptureControlBar extends StatelessWidget {
     );
   }
 }
+
+/// 拍攝設定面板（#85）：倒數秒數（關／3／5／10）、連拍張數、穩定後自動倒數。
+/// 倒數中秒數與張數鎖定；用 [showCaptureSettings] 以底部面板開啟。
+class CaptureSettingsSheet extends StatelessWidget {
+  const CaptureSettingsSheet({
+    super.key,
+    required this.controller,
+    required this.autoCountdown,
+  });
+
+  final ShutterController controller;
+  final AutoCountdownController autoCountdown;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          PoseGoSpace.lg,
+          PoseGoSpace.md,
+          PoseGoSpace.lg,
+          PoseGoSpace.md,
+        ),
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) {
+            final locked = controller.phase != ShutterPhase.idle;
+            return Column(
+              key: CaptureControlKeys.settingsSheet,
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.captureSettings,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    TextButton(
+                      key: CaptureControlKeys.settingsDone,
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(l10n.captureSettingsDone),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: PoseGoSpace.sm),
+                _SegmentRow(
+                  label: l10n.captureCountdownLabel,
+                  semanticLabel: l10n.captureTimerLabel,
+                  child: SegmentedButton<int>(
+                    key: CaptureControlKeys.timer,
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final s in ShutterController.secondsOptions)
+                        ButtonSegment(
+                          value: s,
+                          label: Text(
+                            s == 0
+                                ? l10n.captureTimerOff
+                                : l10n.captureTimerSeconds(s),
+                          ),
+                        ),
+                    ],
+                    selected: {controller.seconds},
+                    onSelectionChanged: locked
+                        ? null
+                        : (selection) => controller.seconds = selection.single,
+                  ),
+                ),
+                const SizedBox(height: PoseGoSpace.sm),
+                _SegmentRow(
+                  label: l10n.captureBurstLabel,
+                  semanticLabel: l10n.captureBurstSemantics,
+                  child: SegmentedButton<int>(
+                    key: CaptureControlKeys.burst,
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final n in ShutterController.burstOptions)
+                        ButtonSegment(
+                          value: n,
+                          label: Text(l10n.captureBurstCount(n)),
+                        ),
+                    ],
+                    selected: {controller.burst},
+                    onSelectionChanged: locked
+                        ? null
+                        : (selection) => controller.burst = selection.single,
+                  ),
+                ),
+                const SizedBox(height: PoseGoSpace.sm),
+                _AutoCountdownToggle(controller: autoCountdown),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// 從底部開啟拍攝設定面板。
+Future<void> showCaptureSettings(
+  BuildContext context, {
+  required ShutterController controller,
+  required AutoCountdownController autoCountdown,
+}) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  builder: (context) => CaptureSettingsSheet(
+    controller: controller,
+    autoCountdown: autoCountdown,
+  ),
+);
 
 /// 列首文字加分段按鈕。
 class _SegmentRow extends StatelessWidget {

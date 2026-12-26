@@ -47,6 +47,34 @@ void main() {
   });
   tearDown(() => router.dispose());
 
+  // #85：倒數、連拍與自動倒數在齒輪打開的設定面板裡。用固定時間 pump 而不是
+  // pumpAndSettle，倒數中開面板才不會把倒數整個跑完。
+  Future<void> openSettings(WidgetTester tester) async {
+    await tester.tap(find.byKey(CaptureControlKeys.settings));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+  }
+
+  Future<void> closeSettings(WidgetTester tester) async {
+    await tester.tap(find.byKey(CaptureControlKeys.settingsDone));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+  }
+
+  Future<void> pickInSettings(WidgetTester tester, String label) async {
+    await openSettings(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(CaptureControlKeys.settingsSheet),
+        matching: find.text(label),
+      ),
+    );
+    await tester.pump();
+    await closeSettings(tester);
+  }
+
   Future<void> pumpSession(
     WidgetTester tester,
     CaptureSessionRecorder recorder, {
@@ -67,6 +95,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // 手動快門測試要直接拍：倒數設「關」（#85）。
+    await pickInSettings(tester, '關');
   }
 
   /// 手動快門拍一張，進檢視頁後回到拍攝畫面。
@@ -112,9 +142,8 @@ void main() {
     final recorder = _RecordingRecorder();
     await pumpSession(tester, recorder);
 
-    await tester.tap(find.text('3 秒'));
-    await tester.pump();
-    await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+    await pickInSettings(tester, '3 秒');
+    await tester.tap(find.byKey(CaptureControlKeys.shutter));
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();

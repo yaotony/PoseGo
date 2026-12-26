@@ -6,6 +6,7 @@ import 'package:posego/app/posego_app.dart';
 import 'package:posego/app/routes.dart';
 import 'package:posego/app/screen_keys.dart';
 import 'package:posego/core/camera/camera_permission.dart';
+import 'package:posego/features/capture/capture_controls.dart';
 import 'package:posego/features/capture/capture_session_screen.dart';
 
 import 'helpers/fakes.dart';
@@ -34,6 +35,39 @@ void main() {
   SegmentedButton<int> timer(WidgetTester tester) =>
       tester.widget(find.byKey(CaptureSessionKeys.timer));
 
+  // #85：倒數、連拍與自動倒數在齒輪打開的設定面板裡。用固定時間 pump 而不是
+  // pumpAndSettle，倒數中開面板才不會把倒數整個跑完。
+  Future<void> openSettings(WidgetTester tester) async {
+    await tester.tap(find.byKey(CaptureControlKeys.settings));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+  }
+
+  Future<void> closeSettings(WidgetTester tester) async {
+    await tester.tap(find.byKey(CaptureControlKeys.settingsDone));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+  }
+
+  Finder inSheet(String label) => find.descendant(
+    of: find.byKey(CaptureControlKeys.settingsSheet),
+    matching: find.text(label),
+  );
+
+  Future<void> pickInSettings(WidgetTester tester, String label) async {
+    await openSettings(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(CaptureControlKeys.settingsSheet),
+        matching: find.text(label),
+      ),
+    );
+    await tester.pump();
+    await closeSettings(tester);
+  }
+
   Finder countdownText(String value) => find.descendant(
     of: find.byKey(CaptureSessionKeys.countdown),
     matching: find.text(value),
@@ -50,40 +84,56 @@ void main() {
     expect(find.byKey(CaptureSessionKeys.coachAdjust), findsNothing);
     expect(find.byKey(CaptureSessionKeys.coachAchieved), findsNothing);
 
-    for (final label in ['3 秒', '5 秒', '10 秒']) {
-      expect(find.text(label), findsOneWidget);
-    }
     expect(find.byKey(CaptureSessionKeys.close), findsOneWidget);
     expect(find.byKey(CaptureSessionKeys.flip), findsOneWidget);
     expect(find.byKey(CaptureSessionKeys.shutter), findsOneWidget);
     expect(find.text('拍'), findsOneWidget);
+    // 底部只有構圖列與一列控制（#85）：倒數、連拍、自動倒數在設定面板。
+    expect(find.byKey(CaptureControlKeys.settings), findsOneWidget);
+    expect(find.byKey(CaptureSessionKeys.autoCountdown), findsNothing);
+    await openSettings(tester);
+    for (final label in ['關', '3 秒', '5 秒', '10 秒', '1 張', '3 張', '5 張']) {
+      expect(inSheet(label), findsOneWidget);
+    }
     expect(find.byKey(CaptureSessionKeys.autoCountdown), findsOneWidget);
     expect(find.text('穩定後自動倒數'), findsOneWidget);
+    await closeSettings(tester);
   });
 
   testWidgets('計時器分段切換會改變選取狀態與倒數顯示', (tester) async {
     await pumpSession(tester);
+    await openSettings(tester);
     expect(timer(tester).selected, {5});
 
-    await tester.tap(find.text('10 秒'));
+    await tester.tap(inSheet('10 秒'));
     await tester.pumpAndSettle();
     expect(timer(tester).selected, {10});
     expect(countdownText('10'), findsOneWidget);
 
-    await tester.tap(find.text('3 秒'));
+    await tester.tap(inSheet('3 秒'));
     await tester.pumpAndSettle();
     expect(timer(tester).selected, {3});
     expect(countdownText('3'), findsOneWidget);
     expect(countdownText('10'), findsNothing);
+
+    // 「關」：右上角不再顯示倒數秒數。
+    await tester.tap(inSheet('關'));
+    await tester.pumpAndSettle();
+    expect(timer(tester).selected, {0});
+    expect(countdownText('3'), findsNothing);
+    await closeSettings(tester);
   });
 
   testWidgets('自動倒數預設關閉，快門在未接相機時顯示示意提示', (tester) async {
     await pumpSession(tester);
 
+    await openSettings(tester);
     final toggle = tester.widget<Switch>(
       find.byKey(CaptureSessionKeys.autoCountdown),
     );
     expect(toggle.value, isFalse);
+    await closeSettings(tester);
+    await pickInSettings(tester, '關');
 
     await tester.tap(find.byKey(CaptureSessionKeys.shutter));
     await tester.pump();

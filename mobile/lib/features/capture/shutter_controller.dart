@@ -65,8 +65,8 @@ class ShutterController extends ChangeNotifier {
     this._burst = 1,
   }) : _haptic = haptic ?? HapticFeedback.heavyImpact;
 
-  /// 可選的倒數秒數（產品規格：3／5／10 秒）。
-  static const secondsOptions = [3, 5, 10];
+  /// 可選的倒數秒數：0 = 關（按快門直接拍），其餘 3／5／10 秒（#85）。
+  static const secondsOptions = [0, 3, 5, 10];
 
   /// 可選的連拍張數。
   static const burstOptions = [1, 3, 5];
