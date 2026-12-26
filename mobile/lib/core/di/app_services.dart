@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../../shared/demo/demo_poses.dart';
+import '../../shared/poses/pose_catalog.dart';
 import '../camera/camera_permission.dart';
 import '../camera/camera_service.dart';
 import '../capture/capture_onboarding_store.dart';
@@ -24,7 +24,7 @@ class AppServices {
   factory AppServices.shell() => AppServices(
     camera: StubCameraService(
       previewBuilder: (context) => Image.asset(
-        DemoPoses.beachLookBack.imageAsset,
+        PoseCatalog.defaultPose.imageAsset,
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,

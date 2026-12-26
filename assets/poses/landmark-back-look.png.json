@@ -1,0 +1,10 @@
+{
+ "pose": "地標回望",
+ "scene": "landmark",
+ "gender": "F",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "背對地標建築，回頭看鏡頭，一手比向地標",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}

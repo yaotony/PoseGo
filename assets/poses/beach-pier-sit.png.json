@@ -1,0 +1,10 @@
+{
+ "pose": "碼頭坐姿",
+ "scene": "beach",
+ "gender": "F",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "坐在低矮木棧道邊緣，雙腿自然垂下輕晃，雙手撐在身側木板上，轉頭看鏡頭，穿吊帶褲",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}
