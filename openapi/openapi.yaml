@@ -31,13 +31,13 @@ tags:
   - name: Meta
     description: API metadata
   - name: Poses
-    description: Pose library (planned)
+    description: Pose library (public)
   - name: Recommendations
-    description: Pose recommendations (planned)
+    description: Rule-based pose recommendations (requires sign-in)
   - name: Favorites
-    description: User favorites (planned)
+    description: User favorites
   - name: Capture
-    description: Tripod capture sessions (planned)
+    description: Tripod capture sessions (metadata only)
 paths:
   /health:
     servers:
@@ -104,25 +104,38 @@ paths:
     get:
       operationId: listPoses
       security: []
-      x-status: planned
+      x-status: implemented
       tags: [Poses]
       summary: List published poses
+      description: |
+        Public pose library. Filters combine with AND; results are ordered by `slug` and paged
+        with `limit` / `offset`. `total` is the number of poses matching the filters.
       parameters:
         - in: query
           name: people_count
+          description: Poses that fit this group size (`people_min <= n <= people_max`).
           schema: { type: integer, minimum: 1, maximum: 50 }
         - in: query
+          name: gender
+          description: Demonstrator gender; `any` is for group or gender-neutral poses.
+          schema: { type: string, enum: [female, male, any] }
+        - in: query
           name: scene
-          schema: { type: string }
+          description: Scene slug, e.g. `beach`.
+          schema: { type: string, minLength: 1, maxLength: 80 }
         - in: query
           name: style
-          schema: { type: string }
+          description: Style slug, e.g. `natural`.
+          schema: { type: string, minLength: 1, maxLength: 80 }
         - in: query
           name: difficulty
           schema: { type: string, enum: [beginner, intermediate, advanced] }
         - in: query
           name: limit
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - in: query
+          name: offset
+          schema: { type: integer, minimum: 0, default: 0 }
       responses:
         "429":
           $ref: "#/components/responses/TooManyRequests"
@@ -132,19 +145,12 @@ paths:
           description: Pose list
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  items:
-                    type: array
-                    items: { $ref: "#/components/schemas/PoseSummary" }
-                  total: { type: integer }
-                required: [items, total]
+              schema: { $ref: "#/components/schemas/PoseListResponse" }
   /poses/{poseId}:
     get:
       operationId: getPose
       security: []
-      x-status: planned
+      x-status: implemented
       tags: [Poses]
       summary: Get pose details
       parameters:
@@ -167,7 +173,7 @@ paths:
   /recommendations:
     post:
       operationId: createRecommendations
-      x-status: planned
+      x-status: implemented
       tags: [Recommendations]
       summary: Recommend poses for a scene and group size
       security: [{ bearerAuth: [] }]
@@ -190,7 +196,7 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/PoseSummary" }
                   explanation: { type: string }
-                required: [items]
+                required: [items, explanation]
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -202,10 +208,11 @@ paths:
   /favorites:
     get:
       operationId: listFavorites
-      x-status: planned
+      x-status: implemented
       tags: [Favorites]
       security: [{ bearerAuth: [] }]
       summary: List current user's favorites
+      description: Newest first. Favorites are identified by the app's pose slug.
       responses:
         "429":
           $ref: "#/components/responses/TooManyRequests"
@@ -213,9 +220,7 @@ paths:
           description: Favorite poses
           content:
             application/json:
-              schema:
-                type: array
-                items: { $ref: "#/components/schemas/PoseSummary" }
+              schema: { $ref: "#/components/schemas/FavoriteListResponse" }
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -224,63 +229,127 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
     post:
       operationId: addFavorite
-      x-status: planned
+      x-status: implemented
       tags: [Favorites]
       security: [{ bearerAuth: [] }]
       summary: Add a favorite pose
+      description: |
+        409 when the pose is already a favorite (clients treat it as "already synced");
+        422 when the request is invalid or the user has reached 500 favorites.
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              properties:
-                pose_id: { type: string, format: uuid }
-              required: [pose_id]
+            schema: { $ref: "#/components/schemas/FavoriteCreate" }
       responses:
         "429":
           $ref: "#/components/responses/TooManyRequests"
-        "201": { description: Favorite created }
+        "201":
+          description: Favorite created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Favorite" }
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "422":
-          $ref: "#/components/responses/ValidationError"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /favorites/{pose_slug}:
+    delete:
+      operationId: removeFavorite
+      x-status: implemented
+      tags: [Favorites]
+      security: [{ bearerAuth: [] }]
+      summary: Remove a favorite pose
+      description: 404 when the pose is not among the current user's favorites (including another user's).
+      parameters:
+        - in: path
+          name: pose_slug
+          required: true
+          schema: { $ref: "#/components/schemas/PoseSlug" }
+      responses:
+        "204": { description: Favorite removed }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /sessions:
     post:
       operationId: createSession
-      x-status: planned
+      x-status: implemented
       tags: [Capture]
       security: [{ bearerAuth: [] }]
-      summary: Create a tripod capture session
+      summary: Upload a capture session's metadata
+      description: |
+        Metadata only. Photos, keypoints and any other field are rejected with 422.
+        Idempotent per `client_session_id`: a replay returns 200 with the existing session.
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              properties:
-                scene: { type: string }
-                people_count: { type: integer, minimum: 1 }
-                style: { type: string }
-                pose_id: { type: string, format: uuid }
-                capture_mode: { type: string, enum: [tripod], default: tripod }
-              required: [people_count, capture_mode]
+            schema: { $ref: "#/components/schemas/SessionCreate" }
       responses:
         "429":
           $ref: "#/components/responses/TooManyRequests"
-        "201": { description: Session created }
+        "200":
+          description: Session was already uploaded (replay)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    get:
+      operationId: listSessions
+      x-status: implemented
+      tags: [Capture]
+      security: [{ bearerAuth: [] }]
+      summary: List current user's capture sessions
+      description: Newest first, cursor pagination.
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - in: query
+          name: cursor
+          schema: { type: string }
+      responses:
+        "200":
+          description: Capture sessions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionListResponse" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 components:
@@ -333,26 +402,139 @@ components:
         description: { type: string }
         people_min: { type: integer }
         people_max: { type: integer }
-        difficulty: { type: string }
-        thumbnail_url: { type: string, format: uri }
-      required: [id, slug, name, people_min, people_max, difficulty]
+        difficulty: { type: string, enum: [beginner, intermediate, advanced] }
+        gender: { type: string, enum: [female, male, any] }
+        framing: { type: [string, "null"], enum: [full, half, null] }
+        scene:
+          type: [string, "null"]
+          description: Primary scene slug (the scene with the highest relevance).
+        styles:
+          type: array
+          items: { type: string }
+        thumbnail_url:
+          type: [string, "null"]
+          description: |
+            Demo image URL. Until real assets are licensed this is a `placeholder://` URI
+            (synthetic demo images); clients resolve images by `slug`.
+      required:
+        - id
+        - slug
+        - name
+        - description
+        - people_min
+        - people_max
+        - difficulty
+        - gender
+        - framing
+        - scene
+        - styles
+        - thumbnail_url
+    PoseListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/PoseSummary" }
+        total: { type: integer, description: Number of poses matching the filters. }
+        limit: { type: integer }
+        offset: { type: integer }
+      required: [items, total, limit, offset]
     PoseDetail:
       allOf:
         - $ref: "#/components/schemas/PoseSummary"
         - type: object
           properties:
-            body_instructions: { type: object, additionalProperties: true }
-            camera_angle: { type: string }
+            body_instructions:
+              type: object
+              additionalProperties: true
+              description: |
+                Keys `head`, `shoulders`, `hands`, `waist`, `legs`, `camera`, `framing`
+                (Traditional Chinese text).
+            camera_angle: { type: [string, "null"] }
             tripod_friendly: { type: boolean }
-            safety_notes: { type: string }
+            safety_notes: { type: [string, "null"] }
             assets:
               type: array
               items:
                 type: object
                 properties:
                   asset_type: { type: string }
-                  url: { type: string, format: uri }
+                  url: { type: string }
                 required: [asset_type, url]
+          required: [body_instructions, camera_angle, tripod_friendly, safety_notes, assets]
+    PoseSlug:
+      type: string
+      pattern: "^[a-z0-9][a-z0-9-]*$"
+      maxLength: 120
+      description: Pose identifier from the app's pose catalog.
+    FavoriteCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        pose_slug: { $ref: "#/components/schemas/PoseSlug" }
+      required: [pose_slug]
+    Favorite:
+      type: object
+      properties:
+        pose_slug: { type: string }
+        created_at: { type: string, format: date-time }
+      required: [pose_slug, created_at]
+    FavoriteListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Favorite" }
+      required: [items]
+    SessionCreate:
+      type: object
+      additionalProperties: false
+      description: |
+        Capture session metadata. No photo, keypoint or other image-derived field exists;
+        unknown fields are rejected.
+      properties:
+        client_session_id: { type: string, format: uuid }
+        pose_slug: { $ref: "#/components/schemas/PoseSlug" }
+        scene_slug: { type: string, pattern: "^[a-z0-9][a-z0-9-]*$", maxLength: 80 }
+        people_count: { type: integer, minimum: 1, maximum: 50, default: 1 }
+        capture_mode: { type: string, enum: [tripod], default: tripod }
+        started_at: { type: string, format: date-time, description: Must include a time zone. }
+        ended_at: { type: [string, "null"], format: date-time }
+        photo_count: { type: integer, minimum: 0, maximum: 1000 }
+        used_countdown: { type: boolean }
+      required: [client_session_id, pose_slug, scene_slug, started_at, photo_count, used_countdown]
+    Session:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        client_session_id: { type: [string, "null"], format: uuid }
+        pose_slug: { type: [string, "null"] }
+        scene_slug: { type: [string, "null"] }
+        people_count: { type: integer }
+        capture_mode: { type: string }
+        started_at: { type: string, format: date-time }
+        ended_at: { type: [string, "null"], format: date-time }
+        photo_count: { type: integer }
+        used_countdown: { type: boolean }
+      required:
+        - id
+        - client_session_id
+        - pose_slug
+        - scene_slug
+        - people_count
+        - capture_mode
+        - started_at
+        - ended_at
+        - photo_count
+        - used_countdown
+    SessionListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Session" }
+        next_cursor: { type: [string, "null"] }
+      required: [items, next_cursor]
     RecommendationRequest:
       type: object
       properties:
@@ -362,7 +544,7 @@ components:
         difficulty: { type: string, enum: [beginner, intermediate, advanced] }
         tripod_friendly: { type: boolean, default: true }
         limit: { type: integer, minimum: 1, maximum: 20, default: 5 }
-      required: [people_count, tripod_friendly]
+      required: [people_count]
   headers:
     XRequestId:
       description: Request ID echoed (or generated) by the server; also appears in error envelopes.

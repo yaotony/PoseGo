@@ -3,8 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// 使用者的姿勢收藏與最近開啟紀錄（以姿勢 slug 識別）。
 ///
-/// 畫面只依賴這個介面；資料存在本機、不需登入。之後接 API 同步（#39）時，
-/// 本機實作當快取，另寫一個同步用的實作或包裝即可，畫面不用改。
+/// 畫面只依賴這個介面；資料存在本機、不需登入。登入後由
+/// `SyncedPoseCollectionStore`（#39）包住本機實作做雙向同步，畫面不用改。
 abstract class PoseCollectionStore implements Listenable {
   /// 最近開啟最多保留的筆數。
   static const maxRecents = 10;
@@ -22,6 +22,14 @@ abstract class PoseCollectionStore implements Listenable {
 
   /// 記錄開啟了某個姿勢：移到最近使用最前面，超過 [maxRecents] 筆就捨棄最舊的。
   void recordOpened(String slug);
+
+  /// 同步用：套用伺服器端的變更，不算使用者操作。
+  ///
+  /// [addToFront] 依序放到收藏最前面（已收藏的略過），[remove] 從收藏移除。
+  void applyRemoteFavorites({
+    List<String> addToFront = const [],
+    Set<String> remove = const {},
+  });
 }
 
 /// 純記憶體實作：測試用，也是 [AppServices] 沒指定時的預設值（重開 App 會清空）。
@@ -65,6 +73,23 @@ class InMemoryPoseCollectionStore extends ChangeNotifier
     if (_recents.length > PoseCollectionStore.maxRecents) {
       _recents.removeRange(PoseCollectionStore.maxRecents, _recents.length);
     }
+    persist(_favorites, _recents);
+    notifyListeners();
+  }
+
+  @override
+  void applyRemoteFavorites({
+    List<String> addToFront = const [],
+    Set<String> remove = const {},
+  }) {
+    final before = List.of(_favorites);
+    _favorites.removeWhere(remove.contains);
+    final fresh = addToFront
+        .where((slug) => !_favorites.contains(slug))
+        .toSet()
+        .toList();
+    _favorites.insertAll(0, fresh);
+    if (listEquals(before, _favorites)) return;
     persist(_favorites, _recents);
     notifyListeners();
   }

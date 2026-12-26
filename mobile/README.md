@@ -14,7 +14,11 @@ lib/
 │   ├── screen_keys.dart      # 各畫面根節點 key（測試用）
 │   └── theme/                # AppTheme、PoseGoPalette、PoseGoType（ThemeExtension）與間距／圓角／陰影 token
 ├── core/
+│   ├── api/                  # PoseGoApiClient（收藏、session）、PoseApiClient（姿勢圖鑑 API，http）與 API JSON ↔ Pose 映射
+│   ├── auth/                 # AuthSession：登入狀態與 token 來源（目前只有記憶體實作）
 │   ├── camera/               # CameraService、camera 套件 adapter、權限 gateway 與 stub
+│   ├── collection/           # PoseCollectionStore（本機）與 SyncedPoseCollectionStore（登入後同步）
+│   ├── sync/                 # 拍攝 session 記錄與補送 queue
 │   ├── capture/              # CaptureOnboardingStore、PhotoStore（App 私有目錄的照片）、GalleryAccess（存進系統相簿，gal 套件）
 │   ├── pose/                 # PoseEstimator、stub 與 MediaPipe adapter（相機畫面來源、模型接縫、BlazePose 拓撲）
 │   ├── licenses/             # 授權頁補充條目（MediaPipe NOTICE、模型授權）
@@ -22,7 +26,7 @@ lib/
 ├── features/                 # 各畫面：home、gallery、pose_detail、capture、favorites、me、shell
 ├── shared/
 │   ├── widgets/              # StickerCard（貼紙材質）、PoseGoLogo 等共用元件
-│   └── demo/                 # demo_poses.dart：合成示範姿勢假資料
+│   └── poses/                # Pose 模型、本機 catalog、PoseSourceController（本機／API 來源與離線退回）、篩選與貼紙元件
 └── l10n/                     # app_zh.arb（範本，zh-TW）、app_en.arb
 assets/
 ├── fonts/                    # Noto Sans TC 子集、Archivo 窄體（SIL OFL 1.1），見 assets/fonts/README.md
@@ -33,6 +37,22 @@ tool/fonts/build_fonts.py     # 重建字型子集
 tool/fetch_pose_model.sh      # 下載並驗證姿勢模型（建置前執行一次）
 tool/update_third_party_notices.sh  # 升級 mediapipe_vision 後更新 assets/licenses/
 ```
+
+## 帳號同步（#39）
+
+- 未登入：收藏只存本機，不碰網路。
+- 登入後：收藏雙向同步（衝突以伺服器時間較新者為準，規則見 `synced_pose_collection_store.dart`）；拍攝結束上傳 session metadata（姿勢、場景、時間、張數、是否用自動倒數，不含照片與關鍵點），失敗時留在本機 queue，下次啟動補送。
+- 目前沒有登入畫面。開發時用 `--dart-define` 指定 API 位址與假 token（release build 會忽略 token）：
+
+```bash
+cd mobile
+fvm flutter run \
+  --dart-define=POSEGO_API_BASE_URL=http://10.0.2.2:8000/api/v1 \
+  --dart-define=POSEGO_DEV_TOKEN="$(cd ../backend && uv run python -m scripts.dev_auth token --sub alice)"
+```
+
+  token 的簽發方式見 `backend/scripts/dev_auth.py`。沒有 `POSEGO_API_BASE_URL` 就完全不同步。
+- 之後接 OIDC 登入畫面時，實作 `AuthSession`（token 放 Keychain／Keystore、處理 refresh）注入 `AppServices` 即可，同步與上傳程式不用改。
 
 視覺規則（色票、字型、貼紙元件、狀態色）見 repo 根目錄 [DESIGN.md](../DESIGN.md)。
 
@@ -50,6 +70,16 @@ tool/update_third_party_notices.sh  # 升級 mediapipe_vision 後更新 assets/l
 | `/capture/session?pose=<id>` | 腳架拍攝畫面（靜態 UI，不接相機；全螢幕） |
 
 底部分頁列五個項目：首頁、圖鑑、拍攝（中央凸起的紅色相機鈕）、收藏、我的。相機鈕在走完 onboarding 前開啟 `/capture/onboarding`，走完後直接開啟 `/capture/session`（目前只記在記憶體）。onboarding 最後一步：相機已允許就進 `/capture/session`，否則進 `/capture/permission`。
+
+## 姿勢資料來源（本機 catalog／API）
+
+圖鑑、首頁、詳情與拍攝畫面共用 `PoseSourceController`（`PoseSourceScope`）。
+
+- 預設讀本機 catalog（`PoseCatalog`，320 式，與 `assets/poses/catalog.json` 一致），離線也能用。後端 seed 目前只有其中 32 式（`backend/app/data/poses.json`），API 模式下圖鑑只會有這 32 式。
+- 「我的」頁的「雲端姿勢資料」開關打開後改讀後端 `GET /poses`、`GET /poses/{poseId}`（公開端點，不需登入）。載入中顯示進度；連不上時退回本機 catalog，並在圖鑑／首頁／詳情頂部提示，可「重試」或「關閉」。
+- 兩個來源都映射成同一個 `Pose`：API 的 `intermediate` 對應 `mid`、未知場景歸到「其他」、`styles` 取第一個認得的風格；列表沒有相機角度與貼紙填色，本機 catalog 有的姿勢（slug 相同）沿用本機的值；API 的文案放在 `Pose.copy`（只有繁體中文，英文語系優先用本機英文文案）。示範照一律依 `slug` 取 App 內建的圖。
+- API 根網址：`flutter run --dart-define=POSEGO_API_BASE_URL=http://10.0.2.2:8000/api/v1`（預設 `http://localhost:8000/api/v1`；Android 模擬器用 10.0.2.2 指到主機）。Android release 與 iOS 對明碼 HTTP 有限制，正式環境用 HTTPS。
+- 測試：`test/pose_api_client_test.dart`（http 以 MockClient）、`test/pose_source_test.dart`（來源狀態）、`test/pose_source_screens_test.dart`（假 client 的 widget test）。
 
 ## 即時姿勢教練（MediaPipe）
 

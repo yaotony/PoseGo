@@ -6,9 +6,10 @@ import '../../app/screen_keys.dart';
 import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../l10n/app_localizations.dart';
-import '../../shared/poses/pose_catalog.dart';
 import '../../shared/poses/pose_filter.dart';
 import '../../shared/poses/pose_filter_bar.dart';
+import '../../shared/poses/pose_source.dart';
+import '../../shared/poses/pose_source_banner.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/posego_logo.dart';
 import 'pose_sticker_pile.dart';
@@ -41,8 +42,9 @@ class HomeScreen extends StatelessWidget {
     final p = context.palette;
     final controller = PoseFilterScope.of(context);
     final filter = controller.value;
-    final pile = filter.homePile(PoseCatalog.all);
-    final total = filter.homeMatches(PoseCatalog.all).length;
+    final source = PoseSourceScope.of(context);
+    final pile = filter.homePile(source.poses);
+    final total = filter.homeMatches(source.poses).length;
     final caption = _pileCaption(l10n, filter, total);
     // 分頁列是浮動的（Scaffold.extendBody），內容要讓出它的高度。
     final bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -104,8 +106,11 @@ class HomeScreen extends StatelessWidget {
                 showDifficulty: false,
               ),
             ),
+            const PoseSourceBanner(),
             const SizedBox(height: PoseGoSpace.md),
-            if (pile.isEmpty)
+            if (pile.isEmpty && source.isLoading)
+              const SizedBox.shrink()
+            else if (pile.isEmpty)
               EmptyState(
                 key: HomeKeys.empty,
                 icon: Icons.groups_outlined,

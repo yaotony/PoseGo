@@ -8,6 +8,7 @@ import '../../core/di/app_services.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose.dart';
 import '../../shared/poses/pose_catalog.dart';
+import '../../shared/poses/pose_source.dart';
 import '../../shared/poses/pose_copy.dart';
 import '../../shared/poses/pose_photo.dart';
 import '../../shared/widgets/sticker_card.dart';
@@ -27,11 +28,13 @@ class RecentPosesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final store = AppServicesScope.of(context).poseCollection;
+    final source = PoseSourceScope.of(context);
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) {
         final poses = [
-          for (final slug in store.recents) ?PoseCatalog.byId(slug),
+          for (final slug in store.recents)
+            ?(source.byId(slug) ?? PoseCatalog.byId(slug)),
         ];
         if (poses.isEmpty) return const SizedBox.shrink();
         return Column(
@@ -84,7 +87,7 @@ class _RecentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final p = context.palette;
-    final name = PoseCopy.of(l10n, pose.slug).name;
+    final name = PoseCopy.forPose(l10n, pose).name;
     return SizedBox(
       width: 84,
       child: StickerCard.tone(

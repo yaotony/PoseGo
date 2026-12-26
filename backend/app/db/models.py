@@ -143,6 +143,10 @@ class Pose(Base):
             name="poses_difficulty_check",
         ),
         CheckConstraint("status IN ('draft', 'published', 'archived')", name="poses_status_check"),
+        CheckConstraint("gender IN ('female', 'male', 'any')", name="poses_gender_check"),
+        CheckConstraint(
+            "framing IS NULL OR framing IN ('full', 'half')", name="poses_framing_check"
+        ),
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
@@ -153,6 +157,10 @@ class Pose(Base):
     people_min: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"))
     people_max: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"))
     difficulty: Mapped[str] = mapped_column(String(20), nullable=False, server_default="beginner")
+    # 示範者性別（0002）：female／male／any（多人或不分性別）。
+    gender: Mapped[str] = mapped_column(String(10), nullable=False, server_default="any")
+    # 構圖（0002）：full／half。
+    framing: Mapped[str | None] = mapped_column(String(10))
     camera_angle: Mapped[str | None] = mapped_column(String(40))
     tripod_friendly: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=_TRUE)
     body_instructions: Mapped[dict[str, Any]] = mapped_column(
@@ -241,6 +249,10 @@ class CaptureSession(Base):
         CheckConstraint(
             "capture_mode IN ('tripod', 'assisted')", name="sessions_capture_mode_check"
         ),
+        CheckConstraint(
+            "photo_count >= 0 AND photo_count <= 1000", name="sessions_photo_count_check"
+        ),
+        UniqueConstraint("user_id", "client_session_id"),
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
@@ -254,6 +266,16 @@ class CaptureSession(Base):
     capture_mode: Mapped[str] = mapped_column(String(20), nullable=False, server_default="tripod")
     started_at: Mapped[datetime] = _now_column()
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # App 上傳的 session metadata（#39）。只有這些欄位，不放照片、關鍵點或任何影像衍生資料。
+    # 姿勢與場景用 App 內容庫的 slug 記錄（App 的 32 式不一定在伺服器姿勢庫），所以不是外鍵。
+    pose_slug: Mapped[str | None] = mapped_column(String(120))
+    scene_slug: Mapped[str | None] = mapped_column(String(80))
+    photo_count: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"))
+    used_countdown: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    # App 產生的 UUID，讓重送（補送 queue）不會重複建立。
+    client_session_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
 
 
 class SessionParticipant(Base):
@@ -308,8 +330,11 @@ class Favorite(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
-    pose_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("poses.id", ondelete="CASCADE"), primary_key=True
+    # 以姿勢 slug 識別（App 內容庫的 slug，不要求存在於伺服器姿勢庫）。
+    pose_slug: Mapped[str] = mapped_column(String(120), primary_key=True)
+    # 該 slug 對得上伺服器姿勢庫時才填。
+    pose_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("poses.id", ondelete="CASCADE")
     )
     created_at: Mapped[datetime] = _now_column()
 
@@ -387,6 +412,9 @@ class ConsentRecord(Base):
 
 Index("idx_poses_status_people", Pose.status, Pose.people_min, Pose.people_max)
 Index("idx_poses_category", Pose.category_id)
+Index("idx_poses_status_gender", Pose.status, Pose.gender)
+Index("idx_pose_scene_mapping_scene", PoseSceneMapping.scene_id)
+Index("idx_pose_style_mapping_style", PoseStyleMapping.style_id)
 Index("idx_pose_assets_pose", PoseAsset.pose_id, PoseAsset.sort_order)
 Index("idx_sessions_user_started", CaptureSession.user_id, CaptureSession.started_at.desc())
 Index("idx_photo_records_session", PhotoRecord.session_id)
