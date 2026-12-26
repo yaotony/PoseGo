@@ -26,13 +26,21 @@ abstract final class LivePoseOverlayKeys {
 /// 自己管理 [PoseEstimator] 的啟停（相機開好且 App 在前景才辨識），不攔截觸控，
 /// 預覽與快門不依賴這一層。
 class LivePoseOverlay extends StatefulWidget {
-  const LivePoseOverlay({super.key, required this.cameraReady, this.coach});
+  const LivePoseOverlay({
+    super.key,
+    required this.cameraReady,
+    this.coach,
+    this.onFrame,
+  });
 
   /// 相機是否已開啟並在預覽。
   final bool cameraReady;
 
   /// 提示區；收到每個畫面與即時教練狀態。
   final CoachPromptController? coach;
+
+  /// 每次有新影格（或影格消失）時回呼，附影格長寬比；構圖輔助用鼻子位置判斷是否在交點上（#83）。
+  final void Function(PoseFrame? frame, double? aspectRatio)? onFrame;
 
   @override
   State<LivePoseOverlay> createState() => _LivePoseOverlayState();
@@ -78,10 +86,17 @@ class _LivePoseOverlayState extends State<LivePoseOverlay>
 
   /// 把最新的畫面與狀態交給提示區比對。
   void _forwardToCoach() {
-    final coach = widget.coach;
     final controller = _controller;
-    if (coach == null || controller == null) return;
+    if (controller == null) return;
     final estimator = controller.estimator;
+    widget.onFrame?.call(
+      controller.frame,
+      estimator is PoseFrameGeometry
+          ? (estimator as PoseFrameGeometry).frameAspectRatio
+          : null,
+    );
+    final coach = widget.coach;
+    if (coach == null) return;
     coach.onLiveCoach(
       status: controller.status,
       frame: controller.frame,

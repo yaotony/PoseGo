@@ -13,6 +13,9 @@ import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
 import '../../core/accessibility/capture_feedback.dart';
+import '../../core/capture/composition_guide_settings.dart';
+import '../../core/pose/blazepose_topology.dart';
+import '../../core/pose/pose_estimator.dart';
 import '../../core/camera/camera_lens.dart';
 import '../../core/camera/camera_permission.dart';
 import '../../core/camera/camera_service.dart';
@@ -40,6 +43,11 @@ abstract final class CaptureSessionKeys {
   static const close = Key('capture.close');
   static const poseLabel = Key('capture.poseLabel');
   static const countdown = Key('capture.countdown');
+  static const compositionOverlay = Key('capture.compositionOverlay');
+  static const compositionBar = Key('capture.compositionBar');
+  static const compositionHint = Key('capture.compositionHint');
+  static Key compositionChip(CompositionMode? mode) =>
+      Key('capture.composition.${mode?.slug ?? 'auto'}');
   static const coachAdjust = CoachPromptKeys.adjust;
   static const coachAchieved = CoachPromptKeys.achieved;
   static const timer = CaptureControlKeys.timer;
@@ -99,6 +107,13 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   final _startedAt = DateTime.now();
   int _photoCount = 0;
   bool _usedCountdown = false;
+
+  // 構圖輔助（#83）：最近一次偵測到的鼻子位置（影格座標）與影格長寬比。
+  Offset? _face;
+  double? _faceAspect;
+  bool _faceOnTarget = false;
+  bool _spiralFlipped = false;
+  late CompositionGuideSettings _composition;
   CaptureSessionRecorder? _recorder;
   Pose? _pose; // 最近一次畫出來的姿勢（dispose 時不能再讀 context）
 
@@ -124,6 +139,8 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     final services = AppServicesScope.of(context);
     _camera = services.camera;
     _permission = services.cameraPermission;
+    _composition = services.compositionGuide;
+    _composition.chosen.addListener(_onCompositionChanged);
     _recorder = services.captureSessions;
     _shutterController ??= ShutterController(
       camera: _camera,
@@ -168,6 +185,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _coach.removeListener(_syncAutoCountdown);
+    _composition.chosen.removeListener(_onCompositionChanged);
     _auto.dispose();
     _shutter
       ..removeListener(_onShutterChanged)
@@ -383,6 +401,39 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     }
   }
 
+  void _onCompositionChanged() {
+    if (mounted) setState(() => _faceOnTarget = false);
+  }
+
+  /// 收到新影格：記下鼻子位置，三分法模式下判斷臉是否在交點上，剛對上時震一下。
+  void _onFrame(PoseFrame? frame, double? aspect) {
+    Offset? face;
+    if (frame != null) {
+      for (final l in frame.landmarks) {
+        if (l.index == BlazePose.nose && l.confidence >= 0.5) {
+          face = Offset(l.x, l.y);
+          break;
+        }
+      }
+    }
+    final size = MediaQuery.sizeOf(context);
+    final mode = _composition.modeFor(_pose);
+    final onTarget =
+        mode == CompositionMode.thirds &&
+        CompositionGuidePainter.faceOnThirds(face, aspect, size);
+    if (onTarget && !_faceOnTarget) {
+      unawaited(AppServicesScope.of(context).feedback.haptic(HapticKind.tick));
+    }
+    if (face == _face && aspect == _faceAspect && onTarget == _faceOnTarget) {
+      return;
+    }
+    setState(() {
+      _face = face;
+      _faceAspect = aspect;
+      _faceOnTarget = onTarget;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -403,10 +454,20 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
               fit: StackFit.expand,
               children: [
                 _camera.buildPreview(context),
-                IgnorePointer(
-                  child: CustomPaint(
-                    painter: RuleOfThirdsPainter(
-                      color: p.stickerEdge.withValues(alpha: 0.3),
+                ValueListenableBuilder<CompositionMode?>(
+                  valueListenable: _composition.chosen,
+                  builder: (context, _, _) => IgnorePointer(
+                    child: CustomPaint(
+                      key: CaptureSessionKeys.compositionOverlay,
+                      painter: CompositionGuidePainter(
+                        mode: _composition.modeFor(pose),
+                        color: p.stickerEdge.withValues(alpha: 0.55),
+                        accent: p.stickerYellow,
+                        face: _face,
+                        frameAspectRatio: _faceAspect,
+                        onTarget: _faceOnTarget,
+                        spiralFlipped: _spiralFlipped,
+                      ),
                     ),
                   ),
                 ),
@@ -432,6 +493,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                 LivePoseOverlay(
                   cameraReady: _phase == _CameraPhase.ready,
                   coach: _coach,
+                  onFrame: _onFrame,
                 ),
                 if (_phase == _CameraPhase.error) _CameraError(onRetry: _start),
                 SafeArea(
@@ -448,7 +510,15 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                             ? null
                             : _recordReference,
                       ),
-                      const SizedBox(height: PoseGoSpace.md),
+                      const SizedBox(height: PoseGoSpace.sm),
+                      ValueListenableBuilder<CompositionMode?>(
+                        valueListenable: _composition.chosen,
+                        builder: (context, _, _) => _CompositionHint(
+                          mode: _composition.modeFor(pose),
+                          onTarget: _faceOnTarget,
+                        ),
+                      ),
+                      const SizedBox(height: PoseGoSpace.sm),
                       Align(
                         alignment: Alignment.centerRight,
                         child: Padding(
@@ -471,7 +541,19 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                           autoCountdown: _auto,
                         ),
                       ),
-                      const SizedBox(height: PoseGoSpace.md),
+                      const SizedBox(height: PoseGoSpace.sm),
+                      ValueListenableBuilder<CompositionMode?>(
+                        valueListenable: _composition.chosen,
+                        builder: (context, chosen, _) => _CompositionBar(
+                          chosen: chosen,
+                          auto: CompositionGuideSettings.defaultFor(pose),
+                          onChanged: _composition.choose,
+                          spiralFlipped: _spiralFlipped,
+                          onFlipSpiral: () =>
+                              setState(() => _spiralFlipped = !_spiralFlipped),
+                        ),
+                      ),
+                      const SizedBox(height: PoseGoSpace.sm),
                       CaptureControlBar(
                         controller: _shutter,
                         autoCountdown: _auto,
@@ -625,6 +707,109 @@ class _CountdownSticker extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 構圖輔助的一句提示（姿勢名牌下方）；三分法模式臉在交點上時換成確認文字。
+class _CompositionHint extends StatelessWidget {
+  const _CompositionHint({required this.mode, required this.onTarget});
+
+  final CompositionMode mode;
+  final bool onTarget;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final p = context.palette;
+    final text = onTarget && mode == CompositionMode.thirds
+        ? l10n.compositionFaceOnTarget
+        : mode.hint(l10n);
+    if (text.isEmpty) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(left: PoseGoSpace.gutter),
+        child: StickerCard(
+          key: CaptureSessionKeys.compositionHint,
+          fill: onTarget ? p.stickerYellow : null,
+          showEdge: false,
+          elevation: StickerElevation.low,
+          borderRadius: PoseGoRadius.chip,
+          padding: const EdgeInsets.symmetric(
+            horizontal: PoseGoSpace.md,
+            vertical: PoseGoSpace.xs + 2,
+          ),
+          child: Text(text, style: Theme.of(context).textTheme.labelLarge),
+        ),
+      ),
+    );
+  }
+}
+
+/// 構圖模式切換列：自動（依姿勢）、關、三分法、黃金螺旋、對角線、引導線、框中框、中心對稱。
+class _CompositionBar extends StatelessWidget {
+  const _CompositionBar({
+    required this.chosen,
+    required this.auto,
+    required this.onChanged,
+    required this.spiralFlipped,
+    required this.onFlipSpiral,
+  });
+
+  final CompositionMode? chosen;
+  final CompositionMode auto;
+  final ValueChanged<CompositionMode?> onChanged;
+  final bool spiralFlipped;
+  final VoidCallback onFlipSpiral;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final effective = chosen ?? auto;
+    final options = <(CompositionMode?, String)>[
+      (null, l10n.compositionModeAuto(auto.label(l10n))),
+      for (final m in CompositionMode.values) (m, m.label(l10n)),
+    ];
+    return SizedBox(
+      key: CaptureSessionKeys.compositionBar,
+      height: 40,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: PoseGoSpace.gutter),
+        children: [
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: PoseGoSpace.sm),
+              child: Text(
+                l10n.compositionLabel,
+                style: Theme.of(context).textTheme.labelLarge!
+                    .copyWith(color: Colors.white),
+              ),
+            ),
+          ),
+          for (final (mode, label) in options)
+            Padding(
+              padding: const EdgeInsets.only(right: PoseGoSpace.xs),
+              child: ChoiceChip(
+                key: CaptureSessionKeys.compositionChip(mode),
+                label: Text(label),
+                selected: chosen == mode,
+                onSelected: (_) => onChanged(mode),
+              ),
+            ),
+          if (effective == CompositionMode.goldenSpiral)
+            Padding(
+              padding: const EdgeInsets.only(right: PoseGoSpace.xs),
+              child: ActionChip(
+                key: const Key('capture.composition.flip'),
+                avatar: const Icon(Icons.flip, size: 18),
+                label: Text(l10n.compositionFlipSpiral),
+                onPressed: onFlipSpiral,
+              ),
+            ),
+        ],
       ),
     );
   }

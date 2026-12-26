@@ -17,6 +17,7 @@ import '../capture/gal_gallery_access.dart';
 import '../capture/gallery_access.dart';
 import '../capture/photo_store.dart';
 import '../pose/live_coach_settings.dart';
+import '../capture/composition_guide_settings.dart';
 import '../pose/mediapipe_pose_estimator.dart';
 import '../pose/pose_estimator.dart';
 import '../sync/capture_session_recorder.dart';
@@ -31,6 +32,7 @@ class AppServices {
     required this.cameraPermission,
     this.poseApi,
     CaptureOnboardingStore? captureOnboarding,
+    CompositionGuideSettings? compositionGuide,
     ConsentStore? consent,
     LiveCoachSettings? liveCoach,
     AccessibilitySettings? accessibility,
@@ -44,6 +46,7 @@ class AppServices {
     PoseGoApiClient? apiClient,
   }) : captureOnboarding =
            captureOnboarding ?? InMemoryCaptureOnboardingStore(),
+       compositionGuide = compositionGuide ?? CompositionGuideSettings(),
        consent = consent ?? liveCoach?.consent ?? InMemoryConsentStore(),
        accessibility = accessibility ?? AccessibilitySettings(),
        openUrl = openUrl ?? openExternalUrl,
@@ -79,6 +82,7 @@ class AppServices {
   factory AppServices.shell({
     ConsentStore? consent,
     AccessibilitySettings? accessibility,
+    CompositionGuideSettings? compositionGuide,
     PoseCollectionStore? poseCollection,
     AuthSession? auth,
     CaptureSessionRecorder? captureSessions,
@@ -93,6 +97,7 @@ class AppServices {
       cameraPermission: permission,
       consent: consent,
       accessibility: accessibility,
+      compositionGuide: compositionGuide,
       photoStore: LocalPhotoStore(),
       galleryAccess: const GalGalleryAccess(),
       poseCollection: poseCollection,
@@ -112,6 +117,9 @@ class AppServices {
 
   /// 是否走完過腳架拍攝 onboarding。
   final CaptureOnboardingStore captureOnboarding;
+
+  /// 拍攝畫面的構圖輔助模式（#83）。
+  final CompositionGuideSettings compositionGuide;
 
   /// 同意狀態（裝置端姿勢辨識、雲端照片分析）。設定了 API 位址時是 `SyncedConsentStore`
   /// （登入後把雲端用途的同意與撤回寫到伺服器）。
