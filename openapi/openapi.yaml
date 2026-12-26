@@ -6,9 +6,17 @@ info:
     Initial API contract for PoseGo.
     Operations marked `x-status: implemented` are verified against the FastAPI app by
     `backend/scripts/check_openapi.py`; `x-status: planned` operations are skipped.
+
+    Authentication: every operation requires an OIDC-issued JWT bearer token by default
+    (root-level `security`). Public operations override it with `security: []`.
+    Authenticated operations may return 401 (missing, expired or invalid token),
+    403 (inactive account) and 503 (identity provider keys unavailable).
+    Resources owned by another user are reported as 404.
 servers:
   - url: http://localhost:8000/api/v1
     description: Local development (versioned API; /health and /ready override this at the path level)
+security:
+  - bearerAuth: []
 tags:
   - name: Operations
     description: Liveness and readiness probes (outside /api/v1)
@@ -165,8 +173,12 @@ paths:
                 required: [items]
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /favorites:
     get:
       operationId: listFavorites
@@ -182,6 +194,12 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/PoseSummary" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     post:
       operationId: addFavorite
       x-status: planned
@@ -201,10 +219,14 @@ paths:
         "201": { description: Favorite created }
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/ValidationError"
         "409":
           $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /sessions:
     post:
       operationId: createSession
@@ -229,14 +251,22 @@ paths:
         "201": { description: Session created }
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+      description: |
+        JWT issued by the configured OIDC provider (`OIDC_ISSUER`), verified against its JWKS
+        (`OIDC_JWKS_URL`). Checked: signature (asymmetric algorithms only), `iss`, `aud`,
+        `exp`, `iat` and `sub`.
   schemas:
     ErrorEnvelope:
       type: object
@@ -320,7 +350,19 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorEnvelope" }
     Unauthorized:
-      description: Authentication required
+      description: |
+        Missing, expired or invalid token (`error.code`: `unauthorized`, `token_expired`
+        or `invalid_token`).
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/XRequestId" }
+        WWW-Authenticate:
+          description: '`Bearer`, or `Bearer error="invalid_token"` when a token was presented.'
+          schema: { type: string }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    Forbidden:
+      description: Authenticated but not allowed, e.g. inactive account (`account_inactive`).
       headers:
         X-Request-ID: { $ref: "#/components/headers/XRequestId" }
       content:
