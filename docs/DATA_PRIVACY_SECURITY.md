@@ -175,6 +175,22 @@ Handling rules:
 - 位置只存在照片檔裡（私有目錄與使用者自己存進相簿的副本），不寫進拍攝 session 紀錄，不上傳；`CaptureSessionRecord` 不含任何位置欄位。
 - 取位置最多等 2 秒，取不到或沒有權限就不寫 GPS，其餘資訊照寫；EXIF 寫入失敗不影響拍照。
 
+## 登入（issue #64、#95）
+
+- 後端接受 Google 與 Apple 的 ID token（OIDC）。依 token 的 `iss` 選提供者，只用該提供者在設定中的 JWKS 驗簽章；
+  `iss` 不在設定裡的 token 在發出任何網路請求前就回 401。
+- 使用者以 (正規 issuer, `sub`) 識別（`users.auth_issuer`＋`users.auth_subject`），同一個人用 Google 與 Apple 登入是兩個帳號。
+- 後端**不存** token 裡的 email 與姓名：`users.email`、`users.display_name` 維持空白。名稱與 email 只存在 App 本機的帳號資料。
+- 同意紀錄的 `subject_ref` 仍是 `HMAC-SHA256(CONSENT_SUBJECT_KEY, sub)`，不含 issuer（理由見 THREAT_MODEL §6.2）。
+- owner 要做的設定：
+  - **Google Cloud Console**：設定 OAuth 同意畫面；建立 iOS（bundle id）、Android（package name＋簽章 SHA-1）、
+    Web 三個 client。App 的 `serverClientId` 設成 Web client，ID token 的 `aud` 就是 Web client ID，
+    後端 `OIDC_AUDIENCE` 填 Web client ID（需要時用逗號再加 iOS client ID）。
+  - **Apple Developer**：在 App ID 開啟 Sign in with Apple capability。只做驗證不需要任何 secret，
+    `OIDC_APPLE_AUDIENCE` 填 bundle id。
+- 尚未處理（THREAT_MODEL §9 Q10～Q13）：Apple token 只有約 10 分鐘效期、刪除帳號時撤銷 Apple 授權（上架前必須）、
+  登入 nonce 防重放、本機同時接受開發金鑰與 Google。
+
 ## Required controls
 - TLS in transit; encryption at rest.
 - Secrets stored in deployment secret manager, never committed.

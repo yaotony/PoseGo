@@ -23,7 +23,7 @@
 | # | 控制 | 對應威脅 | 負責角色 |
 |---|---|---|---|
 | 1 | 恢復 GitHub Actions 帳務並確認 `main` 綠燈；`main` 開分支保護（必須 PR、必要 status check、禁止 force push） | SUP-02、SUP-03 | Owner |
-| 2 | OIDC／JWT 身分驗證，預設拒絕；所有使用者資源以目前使用者過濾（防 IDOR）。**已實作（#27）**；剩選定正式 OIDC 提供者（§2.1）與每個新的使用者資源端點都要用 `get_owned_or_404`／`scope_to_user`（`/favorites`、`/sessions` 已依此實作並有 IDOR 測試，#39） | API-01、API-02 | 後端工程 |
+| 2 | OIDC／JWT 身分驗證，預設拒絕；所有使用者資源以目前使用者過濾（防 IDOR）。**已實作（#27）**；提供者定為 Google＋Apple，後端多 issuer 驗證已實作（#64）；剩 Apple token 效期與撤銷（§9 Q10、Q11）與每個新的使用者資源端點都要用 `get_owned_or_404`／`scope_to_user`（`/favorites`、`/sessions` 已依此實作並有 IDOR 測試，#39） | API-01、API-02 | 後端工程 |
 | 3 | 速率限制、上傳與雲端 AI 每日配額；Redis 故障時上傳與 AI fail-closed。**速率限制與 fail-closed 機制已實作（#35）**；剩上傳意圖與雲端 AI 的每日配額（端點實作時加），以及這些端點都要加 `@sensitive` | API-06、RDS-03、OBJ-05 | 後端工程 |
 | 4 | 外部測試環境的 TLS（含 HSTS、禁止 cleartext）與 secret manager | API-09、SEC-01、AI-04 | 平台／DevOps |
 | 5 | 同意資料模型修正（§6）與伺服器端同意檢查（簽發上傳 URL 前、送供應商前各查一次）。**部分（#40）**：§6 資料模型、只新增 trigger、同意與撤回 API 已實作；伺服器端檢查點等雲端功能實作時做（CON-01、CON-05） | CON-01～CON-05 | 後端工程、法務 |
@@ -70,11 +70,11 @@
 |---|---|---|
 | 姿拍 App（Flutter） | 畫面只依賴 `CameraService`、`PoseEstimator`、`CameraPermissionGateway` 三個介面；相機走 camera 套件（`PluginCameraService`），姿勢辨識是 stub，權限走 permission_handler。Android main manifest 宣告 `CAMERA`、限定 Android 9 以下的 `WRITE_EXTERNAL_STORAGE`（`maxSdkVersion=28`，供存進相簿；移除 camera 套件合併進來的 `RECORD_AUDIO`）與 `INTERNET`（#39 加入，用於登入後同步收藏與上傳拍攝 session metadata；啟動參數沒有 `POSEGO_API_BASE_URL` 時不會連線）。登入狀態由可注入的 `AuthSession` 提供，目前沒有登入畫面，只有開發用的假 token。iOS 有 `NSCameraUsageDescription` 與 `NSPhotoLibraryAddUsageDescription`（只新增），沒有 ATS 例外 | `mobile/lib/core/`、`mobile/android/app/src/main/AndroidManifest.xml`、`mobile/ios/Runner/Info.plist` |
 | PoseGo API（FastAPI） | 已實作 `/health`、`/ready`、`/api/v1/meta`，三者以 `@public` 標記為公開；其他路由由 app 層級依賴預設要求 OIDC JWT（`app/auth.py`，#27）。OpenAPI 根層級 `security` 預設 `bearerAuth`，公開端點以 `security: []` 覆寫。`/favorites`、`/sessions` 已實作（#39），`/consents`、`DELETE /me` 已實作（#40，皆為 `@sensitive`），皆以目前使用者過濾；`x-status: planned` 的 `/poses`、`/recommendations` 尚未實作 | `backend/app/`、`openapi/openapi.yaml` |
-| PostgreSQL 17 | schema 由 Alembic 0001 建立（0002 為 #34：`poses` 加 `gender`、`framing`；0003 為 #39：`favorites` 改以 pose slug 識別，`sessions` 加 metadata 欄位；0004 為 #40：`consent_records` 依 §6 修正），含 `users`、`consent_records`、`photo_records`、`photo_evaluations`、`ai_usage_logs` 等；目前只有 seed 寫入公開參考資料 | `backend/migrations/`、`backend/app/db/models.py` |
+| PostgreSQL 17 | schema 由 Alembic 0001 建立（0002 為 #34：`poses` 加 `gender`、`framing`；0003 為 #39：`favorites` 改以 pose slug 識別，`sessions` 加 metadata 欄位；0004 為 #40：`consent_records` 依 §6 修正；0005 為 #64：`users` 加 `auth_issuer`，唯一鍵改成 (auth_issuer, auth_subject)），含 `users`、`consent_records`、`photo_records`、`photo_evaluations`、`ai_usage_logs` 等；目前只有 seed 寫入公開參考資料 | `backend/migrations/`、`backend/app/db/models.py` |
 | Redis 7.4 | `/ready` ping；速率限制計數（#35）：key 為 `posego:rl:{ip|user}:{SHA-256 前 32 字元}:{時間窗}`，隨時間窗過期，不存原始 IP、token 或 `sub` | `backend/app/checks.py`、`backend/app/rate_limit.py` |
 | 物件儲存 | 未建置。TECHNICAL_DECISIONS 決定正式環境用 S3 相容私有儲存 | — |
 | 雲端 AI 供應商 | 未選定。TECHNICAL_DECISIONS 決定以 provider-neutral adapter 串接 | — |
-| 身分提供者（OIDC） | 未選定。API 端已能驗任何標準 OIDC 提供者簽發的 JWT（設定 `OIDC_ISSUER`、`OIDC_AUDIENCE`、`OIDC_JWKS_URL`）；token 的 `sub` 對應 `users.auth_subject`。本機與 CI 用 `scripts/dev_auth.py`／測試內動態產生的 RSA 金鑰 | `backend/app/auth.py`、`.env.example` |
+| 身分提供者（OIDC） | Google（主要提供者）＋ Apple（選用，#64）。API 依 token 的 `iss` 選提供者，以該提供者在設定中的 JWKS 驗簽章（`OIDC_ISSUER`、`OIDC_AUDIENCE`、`OIDC_JWKS_URL`，Apple 為 `OIDC_APPLE_*`）；使用者以 (正規 issuer, `sub`) 對應 `users.auth_issuer`＋`users.auth_subject`（migration 0005）。本機與 CI 用 `scripts/dev_auth.py`／測試內動態產生的 RSA 金鑰 | `backend/app/auth.py`、`.env.example` |
 | Admin console | 未建置（PRODUCT_SPEC 把內容管理 CRUD 列為 P0） | — |
 | CI 與 repo | `.github/workflows/` 有 backend-ci、mobile-ci、security 三個 workflow，但目前都因帳務問題沒有執行；`main` 沒有分支保護 | `.github/` |
 
@@ -290,7 +290,7 @@ flowchart TB
 
 | 編號 | STRIDE | 威脅 | 影響 | 現狀 | 對應控制 | 負責 | 時程 |
 |---|---|---|---|---|---|---|---|
-| API-01 | S | 沒有身分驗證，任何人都能冒用使用者 | 高 | **已實作（#27）**：`require_authentication` 掛在 app 層級，除 `@public` 端點外一律要求 Bearer JWT（新端點不加註就需要登入，`test_unannotated_endpoint_requires_token`、`test_included_router_endpoint_requires_token`）。以 JWKS 驗簽章，演算法白名單只收 RS*／PS*／ES*（HS*、none 在設定與驗證兩處都拒絕），必驗 iss、aud、exp、iat、sub；PyJWKClient 快取 JWKS，遇未知 kid 重抓（輪替）；JWKS 抓不到回 503 fail closed。缺 token、過期、簽章錯、iss／aud 不符皆回統一錯誤封包 401＋`WWW-Authenticate`；帳號非 active 回 403（`tests/test_auth.py`、`tests/test_auth_users.py`）。非 `APP_ENV=local` 時 JWKS 必須 https。剩：正式提供者未選定 | 選定提供者後設定 `OIDC_*`；token 撤銷與 refresh 策略依提供者決定 | 後端工程、Owner | 已完成（提供者待選） |
+| API-01 | S | 沒有身分驗證，任何人都能冒用使用者 | 高 | **已實作（#27）**：`require_authentication` 掛在 app 層級，除 `@public` 端點外一律要求 Bearer JWT（新端點不加註就需要登入，`test_unannotated_endpoint_requires_token`、`test_included_router_endpoint_requires_token`）。以 JWKS 驗簽章，演算法白名單只收 RS*／PS*／ES*（HS*、none 在設定與驗證兩處都拒絕），必驗 iss、aud、exp、iat、sub；PyJWKClient 快取 JWKS，遇未知 kid 強制重抓一次（輪替），兩次強制重抓之間有冷卻時間（`OIDC_JWKS_REFRESH_COOLDOWN_SECONDS`，預設 60 秒），亂編 kid 不能讓 API 不斷去打提供者；JWKS 抓不到回 503 fail closed。**多 issuer（#64）**：Google＋Apple，`MultiIssuerVerifier` 先讀 token 的 `iss`（未驗簽，只用來選提供者），不在設定清單就在發出任何網路請求前回 401；JWKS 網址只來自設定、絕不從 token 推導（防 SSRF）；每個提供者只用自己的 JWKS，金鑰不能互通；設定啟動時檢查各提供者 issuer 不重疊。使用者身分是 (正規 issuer, sub)，Google 的兩種 iss 寫法對應同一個使用者（`tests/test_auth_providers.py`）。缺 token、過期、簽章錯、iss／aud 不符皆回統一錯誤封包 401＋`WWW-Authenticate`；帳號非 active 回 403（`tests/test_auth.py`、`tests/test_auth_users.py`）。非 `APP_ENV=local` 時每個提供者的 JWKS 都必須 https。剩：Apple token 效期、撤銷與 nonce（§9 Q10～Q12） | 正式環境依 README「登入」設定 `OIDC_*`、`OIDC_APPLE_AUDIENCE`；token 撤銷與 refresh 策略見 §9 Q10、Q11 | 後端工程、Owner | 已完成（Apple 效期與撤銷待決定） |
 | API-02 | E | IDOR：以外洩或猜到的 UUID 存取他人的 session、照片、評論 | 高 | **已實作（#27，機制）**：`get_current_user` 以 token `sub` 取得目前使用者；`scope_to_user` 在查詢加 `user_id = 目前使用者`，`get_owned_or_404` 對他人或不存在的資源回同樣的 404；以測試用 sessions 端點驗證（`test_other_users_session_is_404`、`test_list_only_returns_own_sessions`，含 `user_id` 為 NULL 的列不外露）。正式的 `/favorites`、`/sessions` 端點已實作（#39）並各自有 IDOR 測試（`tests/test_favorites_sessions_api.py`：列表只含自己的、刪他人的收藏回 404 且資料還在、同一個 `client_session_id` 不會撞到他人的紀錄、他人的分頁 cursor 取不到資料）。`photo_records` 仍只透過 `sessions.user_id` 連到使用者 | 新的使用者資源端點一律經過這兩個 helper 並各自補 IDOR 測試（code review 檢查）；評估在 `photo_records` 直接加 `user_id` | 後端工程 | 已完成（機制），各端點實作時維持 |
 | API-03 | I | 錯誤回應洩漏例外訊息、trace 或連線字串 | 中 | **已實作（#4）**：統一錯誤封包；未預期例外回固定訊息（`test_unexpected_exception_envelope_hides_details`）；`/ready` 失敗只回固定訊息，測試驗證不含密碼與主機（`test_ready_database_failure`） | 新端點沿用 `errors.py` | 後端工程 | 已完成 |
 | API-04 | I | log 寫入請求本文、Authorization、token、trace 或個資 | 中 | **已實作（#4）**：`logging_config.py` 只輸出白名單欄位（timestamp、level、logger、message、request_id、method、path、status、duration_ms、error_type）；middleware 不讀本文，例外只記類型；`test_log_excludes_body_token_and_trace` 驗證。注意 `path` 會被記錄（不含 query string） | 路徑不得放 email 等個資，必要時改記 route template；加使用者識別時只記內部 UUID | 後端工程 | 已完成（持續維持） |
@@ -459,6 +459,7 @@ PRODUCT_SPEC 把內容管理 CRUD 列為 P0，所以 Admin console 的控制要�
 
 - `purpose` 維持 VARCHAR(80)（不截斷舊資料）；CHECK 的用途清單只有伺服器端用途，App 的 `on_device_live_coach` 只存本機。
 - `subject_ref` 是 `HMAC-SHA256(CONSENT_SUBJECT_KEY, users.auth_subject)`（OIDC sub），帳號刪除後拿同一個 sub 重算即可對應；金鑰在非 local 環境必填。
+- #64 改成以 (issuer, sub) 識別使用者後，`subject_ref` 的公式**刻意維持只含 sub**、不加 issuer：`consent_records` 的 trigger 禁止改寫 `subject_ref`，舊紀錄無法依新公式重算，改公式會讓同一個人的新舊紀錄對不起來；而目前提供者的 sub 格式不會相撞（Google 是純數字，Apple 是 `000123.xxx.0123` 格式）。日後若加入 sub 格式可能與既有提供者相撞的提供者，要重新評估（見 `docs/adr/0001-oidc-multi-issuer.md`）。
 - `source` 多一個 `legacy`，只標記 0004 之前的舊紀錄（缺語系與雜湊）；新的 CHECK 不套用在 legacy 紀錄上。
 - 只新增以 trigger 強制（`consent_records_append_only`）。
 - 「最低政策版本」尚未實作：目前沒有各用途最低版本的設定，有效同意不看版本。
@@ -588,6 +589,10 @@ PRODUCT_SPEC 把內容管理 CRUD 列為 P0，所以 Admin console 的控制要�
 | Q7 | 部署平台與 secret manager | R-1、R-2、DB-01、SEC-01 |
 | Q8 | 事件負責人與隱私負責人由誰擔任 | §0.2、§8 |
 | Q9 | 何時恢復 GitHub Actions 帳務；是否在恢復前暫停合併 | SUP-02：目前所有 CI 控制都沒有執行 |
+| Q10 | **Apple identity token 只有約 10 分鐘效期，App 無法在背景靜默更新**（Google 的 ID token 約 1 小時，可以靜默更新）。App 直接把 identity token 當 API 的 Bearer token，Apple 使用者約每 10 分鐘會收到一次 401。#64 只做到驗證通過，要另開票二選一：(a) 後端新增 token 交換端點，自己簽發 access／refresh token（新架構）；(b) 後端用 authorization code 向 Apple 換 refresh token（需要保管 Apple 的 .p8 金鑰） | API-01、Apple 使用者體驗 |
+| Q11 | **刪除帳號時撤銷 Apple 授權**：App Store 審核規定（Guideline 5.1.1(v)）要求提供 Sign in with Apple 的 App 在使用者刪除帳號時呼叫 Apple 的 REST API 撤銷 token。需要 .p8 金鑰與 server 端保存的 refresh token，和 Q10 的 (b) 是同一套基礎；目前 `DELETE /api/v1/me` 沒有做。**上架前必須補** | 上架審核、API-01 |
+| Q12 | 登入 nonce 防重放：Apple 建議登入時帶 nonce，由後端驗證就要先由後端發 nonce，可併入 Q10 的交換端點一起做；#64 未實作 | API-01 |
+| Q13 | 本機開發一次只能有一個主要提供者：要在實機測 Google 登入，得把主要提供者換成 Google，開發用 token 暫時不能用。若需要兩者並存，可再加只在 `APP_ENV=local` 允許的 `OIDC_DEV_*` 設定 | 開發流程 |
 
 ## 10. 維護
 

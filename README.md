@@ -141,7 +141,7 @@ pull request 與 push 到 main；只在 `mobile/` 或此 workflow 有變動時�
 
    更新依賴後請重新匯出 Docker 用的 requirements：`uv export --no-dev --no-emit-project -o requirements.txt`（含 hash，Dockerfile 以 `pip install --require-hashes` 安裝）。
 
-   身分驗證（OIDC／JWT）：除 `/health`、`/ready`、`/api/v1/meta`、`/api/v1/poses`、`/api/v1/poses/{poseId}`（公開的圖鑑內容）外，所有端點（含 `/api/v1/recommendations`）都要帶 `Authorization: Bearer <jwt>`，新端點不加 `@public` 就需要登入（`backend/app/auth.py`）。設定是 `.env` 的 `OIDC_ISSUER`、`OIDC_AUDIENCE`、`OIDC_JWKS_URL`（必填）。正式 OIDC 提供者尚未選定；本機開發用測試金鑰，金鑰只存在 `backend/.dev-auth/`（不進版控）：
+   身分驗證（OIDC／JWT）：除 `/health`、`/ready`、`/api/v1/meta`、`/api/v1/poses`、`/api/v1/poses/{poseId}`（公開的圖鑑內容）外，所有端點（含 `/api/v1/recommendations`）都要帶 `Authorization: Bearer <jwt>`，新端點不加 `@public` 就需要登入（`backend/app/auth.py`）。設定是 `.env` 的 `OIDC_ISSUER`、`OIDC_AUDIENCE`、`OIDC_JWKS_URL`（必填），正式環境是 Google，Apple 為選用（見下方「登入」）。本機開發用測試金鑰，金鑰只存在 `backend/.dev-auth/`（不進版控）：
 
    ```bash
    cd backend
@@ -151,6 +151,23 @@ pull request 與 push 到 main；只在 `mobile/` 或此 workflow 有變動時�
    ```
 
    compose 會把 `backend/.dev-auth` 唯讀掛進 api 容器，`.env.example` 的 `OIDC_JWKS_URL=file:///app/.dev-auth/jwks.json` 指向它；不經 compose 直接跑時改成 `file://<repo 絕對路徑>/backend/.dev-auth/jwks.json`。`file://`、`http://` 只在 `APP_ENV=local` 允許。測試不需要任何外部帳號：每次執行都在測試內產生 RSA 金鑰，並在 127.0.0.1 隨機埠提供 JWKS。
+
+   **登入（issue #64、#95）**：API 同時接受 Google 與 Apple 的 ID token。`OIDC_ISSUER`／`OIDC_AUDIENCE`／`OIDC_JWKS_URL` 是主要提供者（正式環境填 Google；本機填開發金鑰），另外設定 `OIDC_APPLE_AUDIENCE`（bundle id）就同時接受 Apple。API 依 token 的 `iss` 選提供者，再用該提供者自己的 JWKS 驗簽章；使用者以 (issuer, sub) 識別，同一個人用 Google 與 Apple 登入是兩個帳號。後端不存 email 與姓名。各變數見 `.env.example`。owner 要做的設定：
+
+   - **Google Cloud Console**：
+     1. 設定 OAuth 同意畫面。
+     2. 建立三個 OAuth client：iOS（填 bundle id）、Android（填 package name 與簽章憑證的 SHA-1）、Web 應用程式。
+     3. App 的 `serverClientId` 設成 Web client，ID token 的 `aud` 就會是 Web client ID；後端 `OIDC_AUDIENCE` 填 Web client ID（需要時可用逗號再加 iOS client ID）。`OIDC_ISSUER=https://accounts.google.com,accounts.google.com`、`OIDC_JWKS_URL=https://www.googleapis.com/oauth2/v3/certs`。
+   - **Apple Developer**：在 App ID 開啟 Sign in with Apple capability。後端只驗證 identity token，不需要任何 secret；`OIDC_APPLE_AUDIENCE` 填 bundle id。
+
+   本機舊資料：migration 0005 把既有使用者的 `auth_issuer` 一律回填成 `https://accounts.google.com`。本機以開發金鑰建立的使用者因此對不上，下次用 dev token 呼叫會建出新帳號；要沿用舊帳號，在本機資料庫執行（issuer 換成 `.env` 的 `OIDC_ISSUER` 第一個值）：
+
+   ```sql
+   UPDATE users SET auth_issuer = 'https://dev-auth.posego.invalid/'
+   WHERE auth_issuer = 'https://accounts.google.com';
+   ```
+
+   已知限制（尚未處理，見 `docs/THREAT_MODEL.md` §9）：Apple 的 identity token 只有約 10 分鐘效期且 App 無法靜默更新；刪除帳號時還沒呼叫 Apple 的撤銷 API；登入沒有 nonce 防重放。
 
 3. API health：`http://localhost:8000/health`（應回 200）
    API ready（實際查詢 PostgreSQL 與 Redis，任一失敗回 503）：`http://localhost:8000/ready`
