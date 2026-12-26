@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import '../pose/camera_frame_source.dart';
 
+import 'camera_focus.dart';
 import 'camera_lens.dart';
 import 'camera_permission.dart';
 import 'camera_service.dart';
@@ -61,7 +62,11 @@ abstract interface class ImageStreamCameraDevice {
 /// 同時是姿勢辨識的 [CameraFrameSource]：[startFrameStream] 記住監聽者，
 /// 相機每次開啟（回前景、換鏡頭）都自動接回 image stream。
 class PluginCameraService
-    implements CameraService, LensSwitchable, CameraFrameSource {
+    implements
+        CameraService,
+        LensSwitchable,
+        CameraFrameSource,
+        FocusExposureCapable {
   PluginCameraService({
     required this._permission,
     Future<List<CameraDescription>> Function()? listCameras,
@@ -147,6 +152,36 @@ class PluginCameraService
   @override
   Stream<int> startCountdown(Duration duration) =>
       countdownTicks(duration, tick: tick);
+
+  // ---- 手點對焦與亮度（#86）：轉給目前開著的裝置；不支援或沒開就略過。
+
+  FocusExposureCameraDevice? get _focusDevice {
+    final device = _active.value;
+    if (device is! FocusExposureCameraDevice) return null;
+    final FocusExposureCameraDevice capable =
+        device as FocusExposureCameraDevice;
+    return capable;
+  }
+
+  @override
+  bool get canFocus => _focusDevice != null;
+
+  @override
+  double? get previewAspectRatio => _focusDevice?.previewAspectRatio;
+
+  @override
+  Future<void> focusAt(Offset point) async => _focusDevice?.focusAt(point);
+
+  @override
+  Future<ExposureRange> exposureRange() async =>
+      await _focusDevice?.exposureRange() ?? const ExposureRange(0, 0);
+
+  @override
+  Future<void> setExposureOffset(double ev) async =>
+      _focusDevice?.setExposureOffset(ev);
+
+  @override
+  Future<void> resetFocusExposure() async => _focusDevice?.resetFocusExposure();
 
   @override
   Future<List<CapturedPhoto>> capture({int burstCount = 1}) {
@@ -271,7 +306,11 @@ class PluginCameraService
 }
 
 /// 以 `CameraController` 實作的 [CameraDevice]。
-class PluginCameraDevice implements CameraDevice, ImageStreamCameraDevice {
+class PluginCameraDevice
+    implements
+        CameraDevice,
+        ImageStreamCameraDevice,
+        FocusExposureCameraDevice {
   PluginCameraDevice(CameraDescription description)
     : _description = description,
       _controller = CameraController(
@@ -333,6 +372,59 @@ class PluginCameraDevice implements CameraDevice, ImageStreamCameraDevice {
 
   @override
   Future<void> dispose() => _controller.dispose();
+
+  // ---- 手點對焦與亮度（#86）。camera 套件的點座標是 0～1，原點在預覽左上；
+  // 前鏡頭預覽是鏡像的，套件自己處理，這裡不翻轉（待實機驗證，見 #86）。
+
+  @override
+  double? get previewAspectRatio {
+    final size = _controller.value.previewSize;
+    if (size == null) return null;
+    // previewSize 是感光元件方向（橫式），直式畫面寬／高要對調。
+    return size.height / size.width;
+  }
+
+  @override
+  Future<void> focusAt(Offset point) async {
+    try {
+      await _controller.setFocusPoint(point);
+      await _controller.setExposurePoint(point);
+    } on CameraException {
+      // 裝置不支援手動對焦：維持自動，不中斷拍攝。
+    }
+  }
+
+  @override
+  Future<ExposureRange> exposureRange() async {
+    try {
+      return ExposureRange(
+        await _controller.getMinExposureOffset(),
+        await _controller.getMaxExposureOffset(),
+      );
+    } on CameraException {
+      return const ExposureRange(0, 0);
+    }
+  }
+
+  @override
+  Future<void> setExposureOffset(double ev) async {
+    try {
+      await _controller.setExposureOffset(ev);
+    } on CameraException {
+      // 不支援曝光補償：略過。
+    }
+  }
+
+  @override
+  Future<void> resetFocusExposure() async {
+    try {
+      await _controller.setFocusPoint(null);
+      await _controller.setExposurePoint(null);
+      await _controller.setExposureOffset(0);
+    } on CameraException {
+      // 略過。
+    }
+  }
 }
 
 /// 把相機預覽等比放大到填滿父層（直式構圖）。
