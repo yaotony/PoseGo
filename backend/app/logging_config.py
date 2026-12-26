@@ -14,7 +14,17 @@ from app.request_context import get_request_id
 ACCESS_LOGGER = "posego.access"
 APP_LOGGER = "posego"
 
-_EXTRA_FIELDS = ("method", "path", "status", "duration_ms", "error_type")
+_EXTRA_FIELDS = (
+    "method",
+    "path",
+    "status",
+    "duration_ms",
+    "error_type",
+    # 訂閱驗證（app/receipts/）：只記這三項，絕不記收據或購買 token。
+    "platform",
+    "product_id",
+    "original_transaction_id",
+)
 
 
 class JsonFormatter(logging.Formatter):

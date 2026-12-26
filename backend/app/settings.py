@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -78,6 +78,25 @@ class Settings(BaseSettings):
     consent_subject_key: SecretStr | None = None
     # 拍攝 session 的保存天數（暫定 365，待 owner 決定）；`python -m app.retention` 清除超過的。
     data_retention_days: int = 365
+
+    # --- 會員訂閱收據驗證（app/receipts/，#96）；全部選填，不擋啟動 ---
+    # 逗號分隔的商店 product id；Apple 與 Google 的 id 可以不同，兩邊都列進來。
+    iap_yearly_product_ids: str = ""
+    iap_monthly_product_ids: str = ""
+    # App Store Server API 金鑰（App Store Connect → 使用者與存取 → 整合 → App 內購買項目）。
+    apple_iap_issuer_id: str | None = None
+    apple_iap_key_id: str | None = None
+    # .p8 的 PEM 內容；放在單行環境變數時換行可寫成 \n。
+    apple_iap_private_key: SecretStr | None = None
+    apple_bundle_id: str | None = None
+    # App Store 上的 App Apple ID（數字）；正式環境的 SignedDataVerifier 必填。
+    apple_app_apple_id: int | None = None
+    # 接受 sandbox 收據（App 審核走 sandbox）；收據的環境會記錄在 subscriptions.environment。
+    apple_iap_allow_sandbox: bool = True
+    google_play_package_name: str | None = None
+    # Play Console 服務帳號 JSON 金鑰的檔案路徑（不放內容）。
+    google_play_service_account_file: str | None = None
+    iap_http_timeout_seconds: float = 10.0
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -181,6 +200,33 @@ class Settings(BaseSettings):
         key = self.consent_subject_key
         value = key.get_secret_value() if key is not None else LOCAL_DEV_CONSENT_SUBJECT_KEY
         return value.encode()
+
+    @staticmethod
+    def _id_set(value: str) -> frozenset[str]:
+        return frozenset(v.strip() for v in value.split(",") if v.strip())
+
+    def plan_for_product(self, product_id: str) -> Literal["yearly", "monthly"] | None:
+        """商店 product id 對應的方案；不認得時回 None。"""
+        if product_id in self._id_set(self.iap_yearly_product_ids):
+            return "yearly"
+        if product_id in self._id_set(self.iap_monthly_product_ids):
+            return "monthly"
+        return None
+
+    @property
+    def apple_iap_configured(self) -> bool:
+        return bool(
+            self.apple_iap_issuer_id
+            and self.apple_iap_key_id
+            and self.apple_iap_private_key is not None
+            and self.apple_iap_private_key.get_secret_value()
+            and self.apple_bundle_id
+            and self.apple_app_apple_id is not None
+        )
+
+    @property
+    def google_iap_configured(self) -> bool:
+        return bool(self.google_play_package_name and self.google_play_service_account_file)
 
     @property
     def oidc_providers(self) -> list[OidcProvider]:

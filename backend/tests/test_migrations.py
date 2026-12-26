@@ -120,7 +120,7 @@ def test_upgrade_and_downgrade_on_empty_database(empty_database_url: str, engine
     command.upgrade(cfg, "head")
     assert _public_tables(engine) == EXPECTED_TABLES
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0005"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0006"
         fk_rules: dict[str, str] = dict(
             conn.execute(
                 text(
@@ -511,3 +511,48 @@ def test_0005_backfills_auth_issuer(empty_database_url: str, engine: Engine) -> 
         )
         assert "users_auth_subject_key" in uniques
         assert "users_auth_issuer_auth_subject_key" not in uniques
+
+
+def test_0006_refuses_non_empty_subscriptions(empty_database_url: str, engine: Engine) -> None:
+    """0006 重建 subscriptions：舊表已有資料時中止，不默默丟資料。"""
+    cfg = _alembic_config(empty_database_url)
+    command.upgrade(cfg, "0005")
+    with engine.begin() as conn:
+        user_id = conn.execute(
+            text("INSERT INTO users (auth_issuer, auth_subject) VALUES ('https://accounts.google.com', 'oidc|sub') RETURNING id")
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO subscriptions (user_id, provider, plan_code, status) "
+                "VALUES (:u, 'stripe', 'pro', 'active')"
+            ),
+            {"u": user_id},
+        )
+
+    with pytest.raises(RuntimeError, match="subscriptions 已有資料"):
+        command.upgrade(cfg, "0006")
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0005"
+        assert conn.execute(text("SELECT count(*) FROM subscriptions")).scalar() == 1
+
+
+def test_0006_downgrade_refuses_non_empty_subscriptions(
+    empty_database_url: str, engine: Engine
+) -> None:
+    cfg = _alembic_config(empty_database_url)
+    command.upgrade(cfg, "0006")
+    with engine.begin() as conn:
+        user_id = conn.execute(
+            text("INSERT INTO users (auth_issuer, auth_subject) VALUES ('https://accounts.google.com', 'oidc|sub') RETURNING id")
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO subscriptions (user_id, platform, product_id, plan, "
+                "original_transaction_id, status, environment, expires_at) "
+                "VALUES (:u, 'apple', 'posego.yearly', 'yearly', '1000', 'active', "
+                "'sandbox', now() + interval '1 day')"
+            ),
+            {"u": user_id},
+        )
+    with pytest.raises(RuntimeError, match="subscriptions 已有資料"):
+        command.downgrade(cfg, "0005")
