@@ -316,17 +316,17 @@ const poseCopyEnCafe = <String, PoseCopy>{
     safety: 'Check the bench is dry and keep the tripod clear of the entrance.',
   ),
   'cafe-window-silhouette': PoseCopy(
-    name: 'Window silhouette',
+    name: 'Window side light',
     body: PoseBodyCopy(
       head: 'Turn your head to the window, showing only a profile edge.',
       shoulders: 'Keep both shoulders symmetrical and low.',
       hands: 'Hold the cup at chest height so the steam catches the light.',
-      waist: 'Face the lens straight on with a tall back.',
+      waist: 'Stand at three-quarters to the lens with the window at your side, back tall.',
       legs: 'Feet shoulder-width apart, weight even.',
     ),
-    camera: 'Tripod about 120 cm high, 2.5 m away; expose for the window then darken slightly.',
-    framing: 'Half body centered in front of the window with a clean edge on both sides.',
-    safety: 'Backlight hides the floor, so clear the area first and hold the hot cup steady.',
+    camera: 'Tripod about 120 cm high, 2.5 m away; focus and expose on the face, a bright window is fine.',
+    framing: 'Half body with you on one side and the window on the other; cut at the waist or mid-thigh and keep the frame lines straight.',
+    safety: 'Clear the area first and hold the hot cup steady. Keep out of the aisle so other guests can pass.',
   ),
   'cafe-bike-stop': PoseCopy(
     name: 'Bike stop for coffee',
