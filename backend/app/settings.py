@@ -1,5 +1,6 @@
 """應用程式設定：由環境變數（或 .env）讀取，啟動時驗證。"""
 
+from dataclasses import dataclass
 from functools import lru_cache
 from typing import Self
 
@@ -16,6 +17,24 @@ ALLOWED_JWT_ALGORITHMS = frozenset(
 LOCAL_DEV_CONSENT_SUBJECT_KEY = "posego-local-dev-only-consent-subject-key"
 _MIN_CONSENT_SUBJECT_KEY_LENGTH = 32
 
+APPLE_ISSUER = "https://appleid.apple.com"
+APPLE_JWKS_URL = "https://appleid.apple.com/auth/keys"
+
+
+def split_csv(value: str) -> tuple[str, ...]:
+    """逗號分隔字串轉成去空白、去空值的 tuple（保留順序）。"""
+    return tuple(part.strip() for part in value.split(",") if part.strip())
+
+
+@dataclass(frozen=True)
+class OidcProvider:
+    """一個 OIDC 身分提供者的驗證設定（見 app/auth.py 的 MultiIssuerVerifier）。"""
+
+    name: str  # "primary" | "apple"，只供 log／除錯
+    issuers: tuple[str, ...]  # issuers[0] 是正規 issuer，寫入 users.auth_issuer
+    audiences: tuple[str, ...]
+    jwks_url: str
+
 
 class Settings(BaseSettings):
     app_name: str = "PoseGo API"
@@ -27,9 +46,18 @@ class Settings(BaseSettings):
     dependency_timeout_seconds: float = 2.0
 
     # --- OIDC／JWT（見 app/auth.py）---
+    # 主要提供者（正式環境是 Google，本機是 scripts/dev_auth.py 的開發金鑰）。
+    # issuer 與 audience 都可用逗號分隔多個值；issuer 的第一個值是正規 issuer，
+    # 例如 Google 填 "https://accounts.google.com,accounts.google.com"。
     oidc_issuer: str
     oidc_audience: str
     oidc_jwks_url: str
+    # Apple（Sign in with Apple）：填 bundle id（可逗號分隔多個）才啟用；沒設或空字串表示不啟用。
+    oidc_apple_audience: str | None = None
+    oidc_apple_issuer: str = APPLE_ISSUER
+    oidc_apple_jwks_url: str = APPLE_JWKS_URL
+    # JWKS 遇到未知 kid 時，兩次強制重抓之間至少間隔的秒數（防止以亂編 kid 狂打提供者）。
+    oidc_jwks_refresh_cooldown_seconds: int = 60
     # 逗號分隔，例如 "RS256" 或 "RS256,ES256"。
     oidc_algorithms: str = "RS256"
     oidc_leeway_seconds: int = 30
@@ -71,6 +99,29 @@ class Settings(BaseSettings):
             raise ValueError(f"不允許的演算法 {unsupported}（只接受 RS*、PS*、ES*）")
         return ",".join(algorithms)
 
+    @field_validator("oidc_issuer", "oidc_audience", "oidc_apple_issuer")
+    @classmethod
+    def _check_csv_list(cls, value: str) -> str:
+        items = split_csv(value)
+        if not items:
+            raise ValueError("至少要指定一個值")
+        return ",".join(items)
+
+    @field_validator("oidc_apple_audience")
+    @classmethod
+    def _normalize_apple_audience(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        items = split_csv(value)
+        return ",".join(items) if items else None
+
+    @field_validator("oidc_jwks_refresh_cooldown_seconds")
+    @classmethod
+    def _check_refresh_cooldown(cls, value: int) -> int:
+        if not 0 <= value <= 3600:
+            raise ValueError("必須介於 0 到 3600 秒")
+        return value
+
     @field_validator("oidc_leeway_seconds")
     @classmethod
     def _check_leeway(cls, value: int) -> int:
@@ -97,8 +148,22 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _check_jwks_url(self) -> Self:
         # file:// 與 http:// 只供本機開發（scripts/dev_auth.py 產生的測試金鑰）。
-        if self.app_env != "local" and not self.oidc_jwks_url.startswith("https://"):
-            raise ValueError("APP_ENV 不是 local 時，OIDC_JWKS_URL 必須是 https://")
+        if self.app_env != "local":
+            for provider in self.oidc_providers:
+                if not provider.jwks_url.startswith("https://"):
+                    name = "OIDC_JWKS_URL" if provider.name == "primary" else "OIDC_APPLE_JWKS_URL"
+                    raise ValueError(f"APP_ENV 不是 local 時，{name} 必須是 https://")
+        return self
+
+    @model_validator(mode="after")
+    def _check_issuers_disjoint(self) -> Self:
+        # 驗證時依 token 的 iss 選提供者，同一個 iss 不能對到兩個提供者。
+        seen: set[str] = set()
+        for provider in self.oidc_providers:
+            overlap = seen.intersection(provider.issuers)
+            if overlap:
+                raise ValueError(f"OIDC 提供者的 issuer 重疊：{sorted(overlap)}")
+            seen.update(provider.issuers)
         return self
 
     @model_validator(mode="after")
@@ -116,6 +181,28 @@ class Settings(BaseSettings):
         key = self.consent_subject_key
         value = key.get_secret_value() if key is not None else LOCAL_DEV_CONSENT_SUBJECT_KEY
         return value.encode()
+
+    @property
+    def oidc_providers(self) -> list[OidcProvider]:
+        """要接受的 OIDC 提供者：主要提供者，加上有設定 OIDC_APPLE_AUDIENCE 時的 Apple。"""
+        providers = [
+            OidcProvider(
+                name="primary",
+                issuers=split_csv(self.oidc_issuer),
+                audiences=split_csv(self.oidc_audience),
+                jwks_url=self.oidc_jwks_url,
+            )
+        ]
+        if self.oidc_apple_audience:
+            providers.append(
+                OidcProvider(
+                    name="apple",
+                    issuers=split_csv(self.oidc_apple_issuer),
+                    audiences=split_csv(self.oidc_apple_audience),
+                    jwks_url=self.oidc_apple_jwks_url,
+                )
+            )
+        return providers
 
     @property
     def jwt_algorithms(self) -> list[str]:

@@ -100,7 +100,7 @@ def _add_session(db: Session, user_id: uuid.UUID | None, age_days: float) -> uui
 @pytest.fixture
 def seeded(db_engine: Engine) -> dict[str, uuid.UUID]:
     with Session(db_engine) as db:
-        user = User(auth_subject="oidc|alice")
+        user = User(auth_issuer="https://issuer.test.invalid/", auth_subject="oidc|alice")
         db.add(user)
         db.flush()
         ids = {

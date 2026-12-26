@@ -24,7 +24,14 @@ PURPOSES: tuple[ConsentPurpose, ...] = get_args(ConsentPurpose)
 
 
 def subject_ref_for(subject: str, key: bytes) -> str:
-    """帳號刪除後仍能對應同一個 OIDC sub 的假名化識別（HMAC-SHA256，十六進位）。"""
+    """帳號刪除後仍能對應同一個 OIDC sub 的假名化識別（HMAC-SHA256，十六進位）。
+
+    公式刻意只含 sub、不含 issuer（issue #64 加入多 issuer 後仍維持）：
+    - consent_records 有 trigger 禁止改寫 subject_ref，舊紀錄無法依新公式重算，
+      改公式會讓同一個人的新舊紀錄對不起來。
+    - 目前的提供者 sub 格式不會相撞：Google 是純數字，Apple 是 `000123.xxx.0123` 格式。
+    見 docs/THREAT_MODEL.md 與 docs/adr/0001-oidc-multi-issuer.md。
+    """
     return hmac.new(key, subject.encode(), hashlib.sha256).hexdigest()
 
 

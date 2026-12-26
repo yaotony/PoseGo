@@ -480,9 +480,12 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: |
-        JWT issued by the configured OIDC provider (`OIDC_ISSUER`), verified against its JWKS
-        (`OIDC_JWKS_URL`). Checked: signature (asymmetric algorithms only), `iss`, `aud`,
-        `exp`, `iat` and `sub`.
+        OIDC ID token (JWT) issued by one of the configured providers: the primary provider
+        (`OIDC_ISSUER`, Google in production) and, when `OIDC_APPLE_AUDIENCE` is set, Sign in
+        with Apple (`https://appleid.apple.com`). The provider is selected by the token's `iss`
+        and the token is verified only against that provider's configured JWKS; an unknown
+        `iss` is rejected with 401 `invalid_token`. Checked: signature (asymmetric algorithms
+        only), `iss`, `aud`, `exp`, `iat` and `sub`. Users are identified by (issuer, `sub`).
   schemas:
     ErrorEnvelope:
       type: object
