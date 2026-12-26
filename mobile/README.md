@@ -85,6 +85,24 @@ fvm flutter run \
 - API 根網址：`flutter run --dart-define=POSEGO_API_BASE_URL=http://10.0.2.2:8000/api/v1`（預設 `http://localhost:8000/api/v1`；Android 模擬器用 10.0.2.2 指到主機）。Android release 與 iOS 對明碼 HTTP 有限制，正式環境用 HTTPS。
 - 測試：`test/pose_api_client_test.dart`（http 以 MockClient）、`test/pose_source_test.dart`（來源狀態）、`test/pose_source_screens_test.dart`（假 client 的 widget test）。
 
+## 登入設定（Apple／Google，issue #95）
+
+登入畫面在 `lib/features/me/sign_in_screen.dart`（路由 `/me/sign-in`），向第三方取得 ID token 的邏輯在 `lib/core/auth/sign_in_provider.dart`。repo 內不放任何 client id 或 secret，都由建置參數與 Xcode 設定帶入。
+
+- **Google client id**：建置時帶 `--dart-define=POSEGO_GOOGLE_CLIENT_ID=<iOS OAuth client id>`；後端驗證 ID token 的 audience（web client id）用 `--dart-define=POSEGO_GOOGLE_SERVER_CLIENT_ID=<web client id>`。client id 由 owner 在 Google Cloud Console 建立（見 #64）。Android 另需 SHA-1 簽章指紋登錄在同一個 Cloud Console 專案。
+- **iOS URL scheme**：Google 登入要在 `ios/Runner/Info.plist` 加上 reversed client id 的 URL scheme（client id `123-abc.apps.googleusercontent.com` 的 reversed 為 `com.googleusercontent.apps.123-abc`）。拿到 client id 後再加，不要提交真實值到公開 repo：
+
+  ```xml
+  <key>CFBundleURLTypes</key>
+  <array><dict><key>CFBundleURLSchemes</key>
+    <array><string>com.googleusercontent.apps.&lt;你的 client id 前段&gt;</string></array>
+  </dict></array>
+  ```
+
+- **Apple capability**：`ios/Runner/Runner.entitlements` 已含 `com.apple.developer.applesignin`。`project.pbxproj` 還沒指向它，需在 Xcode 開 Runner target，到 Signing & Capabilities 加「Sign in with Apple」（Xcode 會把 `CODE_SIGN_ENTITLEMENTS` 接上這個檔案；不要手改 pbxproj）。Apple Developer 後台的 App ID 也要啟用同一個 capability。Apple 登入只在 iOS 顯示，Android 先隱藏。
+- **條款網址**：預設指向 repo 的 `docs/`，正式網址用 `--dart-define=POSEGO_TERMS_URL=<網址>`（隱私政策為 `POSEGO_PRIVACY_POLICY_URL`）。
+- 後端目前只驗證 Google issuer；Apple 的 issuer（`https://appleid.apple.com`）與 JWKS 屬於 #64 與後端另一張票。
+
 ## 即時姿勢教練（MediaPipe）
 
 拍攝畫面以裝置上的 MediaPipe Pose Landmarker 畫即時骨架（issue #31）。建置前先下載模型：

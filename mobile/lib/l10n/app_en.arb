@@ -315,5 +315,15 @@
   "captureAutoUnavailableCoachPaused": "Live coach is paused, so auto countdown can't run. You can still tap the shutter.",
   "captureAutoUnavailableNotCoachable": "This pose has no reference to compare with, so auto countdown can't run. You can still tap the shutter.",
   "captureAutoCancelledDeviated": "You moved out of the pose, so the countdown was cancelled. It will start again once you hold the pose.",
-  "captureAutoCancelledCoach": "Live coach paused, so the countdown was cancelled. You can still tap the shutter."
+  "captureAutoCancelledCoach": "Live coach paused, so the countdown was cancelled. You can still tap the shutter.",
+  "signInTitle": "Sign in to PoseGo",
+  "signInSubtitle": "Choose how to continue",
+  "signInWithApple": "Continue with Apple",
+  "signInWithGoogle": "Continue with Google",
+  "signInAgreePrefix": "I agree to the ",
+  "signInTerms": "Terms of Service",
+  "signInAgreeAnd": " and ",
+  "signInPrivacy": "Privacy Policy",
+  "signInSucceeded": "Signed in",
+  "signInFailed": "Sign-in failed. Please try again."
 }

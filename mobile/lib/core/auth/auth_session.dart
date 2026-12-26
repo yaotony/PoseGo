@@ -13,6 +13,9 @@ abstract class AuthSession implements Listenable {
   /// 目前可用的 access token；未登入、或暫時拿不到（例如 refresh 失敗）時回 null。
   Future<String?> accessToken();
 
+  /// 登入：改用 [token]（OIDC ID token）作為 API token 並通知 listener。
+  void signIn(String token);
+
   /// 登出（例如刪除帳號後）。已登出時不做事。
   void signOut();
 }
@@ -30,6 +33,7 @@ class InMemoryAuthSession extends ChangeNotifier implements AuthSession {
   @override
   Future<String?> accessToken() async => _token;
 
+  @override
   void signIn(String token) {
     _token = token;
     notifyListeners();
