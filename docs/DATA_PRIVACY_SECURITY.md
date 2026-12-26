@@ -168,6 +168,13 @@ Handling rules:
 **隱私政策連結**：「我的 → 關於 → 隱私政策」在瀏覽器開啟 `POSEGO_PRIVACY_POLICY_URL`（建置時以 `--dart-define` 設定；
 未設定時指向本 repo 的 `docs/DATA_PRIVACY_SECURITY.md`）。正式的隱私政策網址待 owner 決定。
 
+## 照片資訊與拍攝位置（issue #87）
+
+- 拍下的 JPEG 由相機套件寫入相機型號、方向、曝光等 EXIF；App 另補 `Software=PoseGo` 與拍攝時間（`NativeExifMetadataWriter`）。
+- GPS 經緯度、海拔與時間只在使用者同意「照片寫入拍攝位置」（`ConsentPurpose.photoLocation`，預設關閉）後寫入；第一次拍照前以對話框詢問一次，之後可在「我的」開關。開啟後才向系統要「使用 App 期間」的定位權限（`GeolocatorLocationProvider`）。
+- 位置只存在照片檔裡（私有目錄與使用者自己存進相簿的副本），不寫進拍攝 session 紀錄，不上傳；`CaptureSessionRecord` 不含任何位置欄位。
+- 取位置最多等 2 秒，取不到或沒有權限就不寫 GPS，其餘資訊照寫；EXIF 寫入失敗不影響拍照。
+
 ## Required controls
 - TLS in transit; encryption at rest.
 - Secrets stored in deployment secret manager, never committed.

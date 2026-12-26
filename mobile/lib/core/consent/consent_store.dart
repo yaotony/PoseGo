@@ -21,7 +21,10 @@ enum ConsentPurpose {
     'cloud_photo_critique',
     defaultGranted: false,
     syncsToServer: true,
-  );
+  ),
+
+  /// 照片寫入拍攝位置（GPS 進 EXIF，#87）。預設關閉；只存在照片檔裡，不上傳。
+  photoLocation('photo_location', defaultGranted: false, syncsToServer: false);
 
   const ConsentPurpose(
     this.code, {

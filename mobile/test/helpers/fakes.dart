@@ -8,6 +8,7 @@ import 'package:posego/core/camera/camera_service.dart';
 import 'package:posego/core/about/about_info.dart';
 import 'package:posego/core/collection/pose_collection_store.dart';
 import 'package:posego/core/capture/gallery_access.dart';
+import 'package:posego/core/capture/photo_metadata.dart';
 import 'package:posego/core/capture/photo_store.dart';
 import 'package:posego/core/consent/consent_store.dart';
 import 'package:posego/core/di/app_services.dart';
@@ -55,6 +56,8 @@ AppServices fakeServices({
   GalleryAccess? galleryAccess,
   PoseCollectionStore? poseCollection,
   AccessibilitySettings? accessibility,
+  PhotoMetadataWriter? photoMetadata,
+  LocationProvider? location,
   AuthSession? auth,
   CaptureSessionRecorder? captureSessions,
   PoseApiClient? poseApi,
@@ -69,6 +72,8 @@ AppServices fakeServices({
   galleryAccess: galleryAccess,
   poseCollection: poseCollection ?? InMemoryPoseCollectionStore(),
   accessibility: accessibility,
+  photoMetadata: photoMetadata,
+  location: location,
   auth: auth,
   captureSessions: captureSessions,
   poseApi: poseApi,
@@ -83,6 +88,12 @@ InMemoryConsentStore grantedConsentStore() => InMemoryConsentStore()
   ..setGranted(
     ConsentPurpose.onDeviceLiveCoach,
     true,
+    source: ConsentSource.prompt,
+  )
+  // 照片寫入位置已在第一次拍照時回答過「先不要」，拍攝畫面測試不會跳出詢問（#87）。
+  ..setGranted(
+    ConsentPurpose.photoLocation,
+    false,
     source: ConsentSource.prompt,
   );
 

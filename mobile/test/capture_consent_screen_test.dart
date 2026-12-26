@@ -128,6 +128,7 @@ void main() {
     // 手動快門可用。
     await timerOff(tester);
     await tapKey(tester, CaptureSessionKeys.shutter);
+    await declinePhotoLocation(tester);
     // 拍到照片後進入檢視連拍頁（#30）。
     expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);
 
