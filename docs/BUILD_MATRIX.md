@@ -2,7 +2,7 @@
 
 記錄 Phase 0 實際建置與測試過的工具版本。升級任何一項都要透過 PR，並更新本表。
 
-最後更新：2026-12-25（issue #11，補齊後端、服務、主要套件與 CI 版本；Flutter／iOS／Android 段落來自 issue #8）
+最後更新：2026-12-25（issue #31 導入 MediaPipe：Android minSdk 28、即時教練支援與降級規則；issue #11 補齊後端、服務、主要套件與 CI 版本；Flutter／iOS／Android 段落來自 issue #8）
 
 版本來源：後端讀 `backend/pyproject.toml` 與 `backend/uv.lock`；服務映像讀 `docker-compose.yml`、`.github/workflows/backend-ci.yml`、`backend/tests/conftest.py`，實際 patch 版本讀本機已拉取映像的環境變數；Flutter 套件讀 `mobile/pubspec.yaml` 與 `mobile/pubspec.lock`；CI 讀 `.github/workflows/`。
 
@@ -74,9 +74,11 @@
 | gal | `^3.0.2` | 3.0.2 | 把照片新增到系統相簿（pub.dev 160/160 分、近 30 天下載約 88 萬）；只請求新增權限；Android 10 以上走 MediaStore 不需權限，Android 9 以下才需 `WRITE_EXTERNAL_STORAGE`（`maxSdkVersion=28`）；iOS 用 `NSPhotoLibraryAddUsageDescription` |
 | go_router | `^18.2.1` | 18.2.1 | |
 | intl | `^0.20.3` | 0.20.3 | |
+| mediapipe_vision | `^0.7.0` | 0.7.0 | Google 官方（`google.dev`，Apache-2.0）；帶入 mediapipe_core 0.7.0，釘選 MediaPipe 原生庫 1.4.0。build hook 在建置時從 `storage.googleapis.com` 下載原生庫。要求 Android 9（API 28）、iOS 15、Flutter 3.44 以上 |
 | path_provider | `^2.1.7` | 2.1.7 | 子套件：path_provider_android 2.3.2、path_provider_foundation 2.6.1；取得 App 私有的 Application Support 目錄存放照片 |
 | permission_handler | `^13.1.1` | 13.1.1 | 子套件：permission_handler_android 14.2.1、permission_handler_apple 9.7.0、permission_handler_platform_interface 4.5.0 |
 | flutter_lints | `^6.0.0`（dev） | 6.0.0 | |
+| camera_platform_interface | `^2.15.1`（dev） | 2.15.1 | 測試建立假的 `CameraImage` 用 |
 | flutter_localizations、flutter_test | SDK | 隨 Flutter 3.47.6 | |
 
 `pubspec.lock` 的 SDK 限制：Dart `>=3.13.5 <4.0.0`、Flutter `>=3.47.0`。App 版本 `0.1.0+1`。
@@ -91,6 +93,7 @@
 | iOS 最低版本 | 15.0 | `IPHONEOS_DEPLOYMENT_TARGET` |
 | 外掛整合 | Swift Package Manager | Flutter 3.47 預設；專案沒有 Podfile |
 | CocoaPods | 1.16.2 | 本機有安裝，目前未使用 |
+| 模擬器架構 | 只有 arm64 | `mediapipe_vision` 沒有 Intel 模擬器（x86_64）的原生庫，`ios/Flutter/Debug.xcconfig`、`Release.xcconfig` 設 `EXCLUDED_ARCHS[sdk=iphonesimulator*] = i386 x86_64`；Intel Mac 無法在模擬器執行 |
 
 ## Android
 
@@ -98,7 +101,7 @@
 |---|---|---|
 | Android SDK | `/opt/homebrew/share/android-commandlinetools`（Homebrew command line tools） | platform android-37.0、build-tools 36.0.0 |
 | compileSdk | 37 | permission_handler_android 要求（`pubspec.lock` 解析為 14.2.1），見 `mobile/android/app/build.gradle.kts` |
-| targetSdk／minSdk | 36／24 | 沿用 Flutter 3.47.6 預設值 |
+| targetSdk／minSdk | 36／28 | targetSdk 沿用 Flutter 3.47.6 預設值；minSdk 自 issue #31 起由 24 提高到 28（`mediapipe_vision` 要求 Android 9），Android 7–8 裝置無法安裝 |
 | NDK | 28.2.13676358 | Flutter 預設值 |
 | Android Gradle Plugin | 9.1.0 | |
 | Kotlin | 2.4.0 | |
@@ -156,7 +159,7 @@ Actions 皆以完整 commit SHA pin，下表為 SHA 後註解的版本：
 |---|---|---|
 | `mediapipe_vision` | 0.7.0 | Google 官方套件，釘選 MediaPipe runtime 1.4.0 |
 | `camera` | 0.12.2 | |
-| Android minSdk | 28 | `mediapipe_vision` 要求；`mobile/` 仍為 24 |
+| Android minSdk | 28 | `mediapipe_vision` 要求；`mobile/` 自 issue #31 起同為 28 |
 | iOS 最低版本 | 15.0 | |
 
 實測結果（2026-12-25，本機，在 `spike/pose_landmarker/` 執行，模型先以 `tool/download_models.sh full heavy` 準備）：
@@ -169,3 +172,54 @@ Actions 皆以完整 commit SHA pin，下表為 SHA 後註解的版本：
 | `fvm flutter build apk --release` | 成功（151.7MB，含三種 ABI 與 lite／full／heavy 三個模型）；權限只有 `CAMERA` |
 | `fvm flutter build ios --no-codesign --debug` | 成功 |
 | `fvm flutter build ios --no-codesign --release` | 成功（86.8MB，含三個模型） |
+
+## 即時姿勢教練（MediaPipe，issue #31）
+
+正式 App 以 `MediaPipePoseEstimator`（`mobile/lib/core/pose/`）實作 `PoseEstimator`：
+相機 image stream → 裝置上的 MediaPipe Pose Landmarker（lite 模型、CPU、單人、live stream）→
+拍攝畫面上的即時骨架。`PoseEstimator` 介面沒有改變。
+
+### 模型檔
+
+| 項目 | 內容 |
+|---|---|
+| 模型 | Pose Landmarker lite（`mediapipe_vision` 的 `VisionModels.poseLandmarker`），約 5.8 MB |
+| 授權 | Apache-2.0（模型卡 https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite ）；App「我的 → AI 與授權說明 → 開放原始碼授權」收錄模型授權、MediaPipe `NOTICE` 與 OpenCV carotene notices |
+| 取得方式 | 不進版控。建置前在 `mobile/` 執行 `tool/fetch_pose_model.sh`（即 `dart run mediapipe_core:bundle_models`），依套件釘選的 HuggingFace revision 下載並以 SHA-256 驗證，寫入 `assets/mediapipe/`；`--check` 只檢查。CI 的 build-android、build-ios 在建置前執行 |
+| 沒有模型時 | 建置照常成功，App 照常可拍照；拍攝畫面顯示「即時教練暫停」 |
+| 授權檔更新 | 升級 `mediapipe_vision` 後執行 `tool/update_third_party_notices.sh` 並提交 `assets/licenses/` |
+
+### 支援與降級
+
+門檻沿用 [AI_SPIKE_REPORT.md](AI_SPIKE_REPORT.md) §4.3，**都是待實機驗證的假設**。App 依「每秒處理完的畫面數」自動判斷，
+不維護裝置清單：
+
+| 等級 | 條件 | App 目前的行為 |
+|---|---|---|
+| 無法安裝 | Android 8 以下（API < 28）、iOS 14 以下 | 商店不提供安裝 |
+| C：不支援即時 AI | 模型不存在或載入失敗、MediaPipe 在這台裝置建立失敗、相機不提供 image stream、執行中出錯；或暖機 3 秒後連續 5 秒平均低於 **8 FPS** | 停止辨識，拍攝畫面左上顯示「即時教練暫停」與原因；預覽、計時器、快門照常。該次進入拍攝畫面不再重試，下次進入再試 |
+| B：降級模式 | 8–15 FPS | 目前照常畫骨架（尚無自動快門與即時修正提示可放慢）；等相關 issue 實作時依此級距調整 |
+| A：完整即時教練 | ≥ 15 FPS | 即時骨架 |
+| 使用者關閉 | 「我的 → 即時姿勢教練」關閉 | 不載入 MediaPipe，拍攝畫面顯示「即時教練已關閉」 |
+
+其他限制：
+
+- Android 轉換：YUV→RGBA 在 Dart 主 isolate 執行，長邊超過 640 px 時以整數倍降取樣（`ResolutionPreset.veryHigh` 的 1920×1080 會取 1/3）。
+- 疊圖以 image stream 的長寬比做 cover 對齊；預覽與 image stream 長寬比不同的 Android 裝置，骨架可能略有偏移。
+- 只取第一個人，只用 2D 座標。前鏡頭在 Android 預覽是鏡像，座標跟著鏡像。
+- 一個相機同時提供預覽、拍照與 image stream；個別 Android 裝置能否同時綁定三種用途未實測。
+
+### 實測結果（2026-12-25，本機，`mobile/`，模型已用 `tool/fetch_pose_model.sh` 準備）
+
+| 指令 | 結果 |
+|---|---|
+| `fvm dart format --set-exit-if-changed .` | 0 changed |
+| `fvm flutter analyze --fatal-infos --fatal-warnings` | No issues found |
+| `fvm flutter test` | 108 個測試全部通過（adapter 以假模型輸出測試） |
+| `fvm flutter build apk --debug` | 成功 |
+| `fvm flutter build apk --release` | 成功（122.0MB，含三種 ABI 的 MediaPipe 原生庫與 lite 模型）；`aapt2` 確認 `minSdkVersion 28`，權限為 `CAMERA`、`ACCESS_NETWORK_STATE`（沒有 `INTERNET`） |
+| `fvm flutter build ios --simulator --debug` | 成功（只建 arm64） |
+| `fvm flutter build ios --no-codesign --debug` | 成功 |
+
+未驗證（待 owner 實機）：iOS 與 Android 實機上骨架是否跟著人移動、是否達 15 FPS、降級門檻是否合理、拍照與 image stream 同時進行是否穩定。
+

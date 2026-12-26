@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
+
+import '../pose/camera_frame_source.dart';
 
 import 'camera_lens.dart';
 import 'camera_permission.dart';
@@ -35,6 +38,18 @@ abstract class CameraDevice {
   Future<void> dispose();
 }
 
+/// 可提供 image stream 給姿勢辨識的 [CameraDevice]。
+///
+/// 獨立於 [CameraDevice] 之外：不支援的實作（例如測試用的假相機）不必實作，
+/// [PluginCameraService] 會略過串流，預覽與拍照照常。
+abstract interface class ImageStreamCameraDevice {
+  /// 開始把畫面送給 [onFrame]。
+  Future<void> startImageStream(void Function(CameraFrame frame) onFrame);
+
+  /// 停止送畫面。
+  Future<void> stopImageStream();
+}
+
 /// 以 pub.dev 官方 `camera` 套件實作的 [CameraService]。
 ///
 /// - 開相機前先向 [CameraPermissionGateway] 查詢（不跳系統對話框），未允許就丟
@@ -42,7 +57,11 @@ abstract class CameraDevice {
 /// - 不錄音（`enableAudio: false`），影格只在預覽與拍照時使用，不會送出裝置。
 /// - [initialize]、[dispose]、[capture]、[switchLens] 依呼叫順序排隊執行，
 ///   App 快速進出背景或切換頁面時不會同時開兩次相機或用到已釋放的相機。
-class PluginCameraService implements CameraService, LensSwitchable {
+///
+/// 同時是姿勢辨識的 [CameraFrameSource]：[startFrameStream] 記住監聽者，
+/// 相機每次開啟（回前景、換鏡頭）都自動接回 image stream。
+class PluginCameraService
+    implements CameraService, LensSwitchable, CameraFrameSource {
   PluginCameraService({
     required this._permission,
     Future<List<CameraDescription>> Function()? listCameras,
@@ -53,7 +72,9 @@ class PluginCameraService implements CameraService, LensSwitchable {
   }) : _listCameras = listCameras ?? availableCameras,
        _createDevice = createDevice ?? PluginCameraDevice.new,
        _now = now ?? DateTime.now,
-       _lens = initialLens;
+       _lens = initialLens {
+    _active.addListener(_attachFrameStream);
+  }
 
   final CameraPermissionGateway _permission;
   final Future<List<CameraDescription>> Function() _listCameras;
@@ -68,6 +89,8 @@ class PluginCameraService implements CameraService, LensSwitchable {
   CameraLens _lens;
   Future<void> _tail = Future<void>.value();
   int _counter = 0;
+  void Function(CameraFrame frame)? _frameListener;
+  void Function(Object error)? _frameError;
 
   /// 依序執行，前一個失敗不影響下一個。
   Future<T> _serial<T>(Future<T> Function() op) {
@@ -149,6 +172,55 @@ class PluginCameraService implements CameraService, LensSwitchable {
     });
   }
 
+  @override
+  Future<void> startFrameStream(
+    void Function(CameraFrame frame) onFrame, {
+    void Function(Object error)? onError,
+  }) => _serial(() async {
+    _frameListener = onFrame;
+    _frameError = onError;
+    _attachFrameStream();
+  });
+
+  @override
+  Future<void> stopFrameStream() => _serial(() async {
+    _frameListener = null;
+    _frameError = null;
+    final device = _active.value;
+    if (device is ImageStreamCameraDevice) {
+      try {
+        await (device as ImageStreamCameraDevice).stopImageStream();
+      } catch (_) {
+        // 串流已停或相機已釋放，不影響預覽與拍照。
+      }
+    }
+  });
+
+  /// 相機開著且有人要畫面時，把 image stream 接到目前的相機。
+  void _attachFrameStream() {
+    final device = _active.value;
+    final listener = _frameListener;
+    if (device == null || listener == null) return;
+    if (device is! ImageStreamCameraDevice) {
+      _frameError?.call(UnsupportedError('這個相機不提供 image stream'));
+      return;
+    }
+    final onError = _frameError;
+    unawaited(
+      (device as ImageStreamCameraDevice)
+          .startImageStream((frame) {
+            // 已停止或相機已換掉時不再送出。
+            if (identical(_frameListener, listener) &&
+                identical(_active.value, device)) {
+              listener(frame);
+            }
+          })
+          .catchError((Object error) {
+            if (identical(_frameListener, listener)) onError?.call(error);
+          }),
+    );
+  }
+
   Future<void> _open() async {
     if (_active.value != null) return;
     final status = await _permission.status();
@@ -199,15 +271,44 @@ class PluginCameraService implements CameraService, LensSwitchable {
 }
 
 /// 以 `CameraController` 實作的 [CameraDevice]。
-class PluginCameraDevice implements CameraDevice {
+class PluginCameraDevice implements CameraDevice, ImageStreamCameraDevice {
   PluginCameraDevice(CameraDescription description)
-    : _controller = CameraController(
+    : _description = description,
+      _controller = CameraController(
         description,
         ResolutionPreset.veryHigh,
         enableAudio: false,
+        // MediaPipe adapter 支援的格式：Android YUV_420_888、iOS BGRA8888。
+        imageFormatGroup: defaultTargetPlatform == TargetPlatform.android
+            ? ImageFormatGroup.yuv420
+            : ImageFormatGroup.bgra8888,
       );
 
+  final CameraDescription _description;
   final CameraController _controller;
+
+  @override
+  Future<void> startImageStream(void Function(CameraFrame frame) onFrame) {
+    if (_controller.value.isStreamingImages) return Future<void>.value();
+    final isFront = _description.lensDirection == CameraLensDirection.front;
+    return _controller.startImageStream(
+      (image) => onFrame(
+        CameraFrame(
+          image: image,
+          sensorOrientation: _description.sensorOrientation,
+          isFrontCamera: isFront,
+          deviceOrientation: _controller.value.deviceOrientation,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<void> stopImageStream() async {
+    if (_controller.value.isStreamingImages) {
+      await _controller.stopImageStream();
+    }
+  }
 
   @override
   Future<void> initialize() async {

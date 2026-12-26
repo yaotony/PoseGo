@@ -7,6 +7,8 @@ import '../capture/capture_onboarding_store.dart';
 import '../capture/gal_gallery_access.dart';
 import '../capture/gallery_access.dart';
 import '../capture/photo_store.dart';
+import '../pose/live_coach_settings.dart';
+import '../pose/mediapipe_pose_estimator.dart';
 import '../pose/pose_estimator.dart';
 
 /// App 依賴的服務集合。
@@ -18,20 +20,23 @@ class AppServices {
     required this.poseEstimator,
     required this.cameraPermission,
     CaptureOnboardingStore? captureOnboarding,
+    LiveCoachSettings? liveCoach,
     PhotoStore? photoStore,
     GalleryAccess? galleryAccess,
   }) : captureOnboarding =
            captureOnboarding ?? InMemoryCaptureOnboardingStore(),
+       liveCoach = liveCoach ?? LiveCoachSettings(),
        photoStore = photoStore ?? InMemoryPhotoStore(),
        galleryAccess = galleryAccess ?? StubGalleryAccess();
 
   /// App 使用的組合：相機走 camera 套件，權限走 permission_handler，
-  /// 姿勢辨識仍是 stub（MediaPipe 在後續 issue 接上）。
+  /// 姿勢辨識走裝置端 MediaPipe（畫面取自同一個相機的 image stream）。
   factory AppServices.shell() {
     const permission = PermissionHandlerCameraGateway();
+    final camera = PluginCameraService(permission: permission);
     return AppServices(
-      camera: PluginCameraService(permission: permission),
-      poseEstimator: StubPoseEstimator(),
+      camera: camera,
+      poseEstimator: MediaPipePoseEstimator(source: camera),
       cameraPermission: permission,
       photoStore: LocalPhotoStore(),
       galleryAccess: const GalGalleryAccess(),
@@ -44,6 +49,9 @@ class AppServices {
 
   /// 是否走完過腳架拍攝 onboarding。
   final CaptureOnboardingStore captureOnboarding;
+
+  /// 即時姿勢教練的開關（關閉時不建立 MediaPipe task）。
+  final LiveCoachSettings liveCoach;
 
   /// 拍下的照片：存在 App 私有目錄，不自動上傳。
   final PhotoStore photoStore;

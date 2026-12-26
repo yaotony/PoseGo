@@ -15,7 +15,14 @@ abstract final class MeKeys {
   static const clearCancel = Key('me.clearCancel');
 }
 
-/// 我的：語言、隱私、本機照片、版本等設定。
+/// 我的頁元件的 key，測試用（即時教練、AI 與授權說明）。
+abstract final class MeScreenKeys {
+  static const liveCoach = Key('me.liveCoach');
+  static const aiNotice = Key('me.aiNotice');
+  static const licenses = Key('me.licenses');
+}
+
+/// 我的：語言、隱私、本機照片、即時教練、AI 與授權說明、版本。
 class MeScreen extends StatefulWidget {
   const MeScreen({super.key});
 
@@ -91,6 +98,7 @@ class _MeScreenState extends State<MeScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final count = _photoCount;
+    final liveCoach = AppServicesScope.of(context).liveCoach.enabled;
     return Scaffold(
       key: ScreenKeys.me,
       appBar: AppBar(title: Text(l10n.meTitle)),
@@ -121,10 +129,58 @@ class _MeScreenState extends State<MeScreen> {
             enabled: count != null && count > 0,
             onTap: _clearPhotos,
           ),
+          ValueListenableBuilder<bool>(
+            valueListenable: liveCoach,
+            builder: (context, enabled, _) => SwitchListTile(
+              key: MeScreenKeys.liveCoach,
+              secondary: const Icon(Icons.accessibility_new),
+              title: Text(l10n.meLiveCoach),
+              subtitle: Text(l10n.meLiveCoachValue),
+              value: enabled,
+              onChanged: (value) => liveCoach.value = value,
+            ),
+          ),
+          ListTile(
+            key: MeScreenKeys.aiNotice,
+            leading: const Icon(Icons.gavel_outlined),
+            title: Text(l10n.meAiNotice),
+            subtitle: Text(l10n.meAiNoticeValue),
+            onTap: () => _showAiNotice(context),
+          ),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.meVersion),
             subtitle: const Text(appVersionLabel),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 即時教練的模型授權與 MediaPipe 使用量統計說明，可再開啟完整授權頁。
+  static Future<void> _showAiNotice(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.meAiNotice),
+        content: SingleChildScrollView(child: Text(l10n.meAiNoticeBody)),
+        actions: [
+          TextButton(
+            key: MeScreenKeys.licenses,
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              showLicensePage(
+                context: context,
+                applicationName: l10n.appTitle,
+                applicationVersion: appVersionLabel,
+              );
+            },
+            child: Text(l10n.meLicenses),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.meClose),
           ),
         ],
       ),

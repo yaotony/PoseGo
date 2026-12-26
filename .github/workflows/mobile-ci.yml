@@ -68,6 +68,8 @@ jobs:
           cache: true
           pub-cache-key: pub-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
       - run: flutter pub get
+      - name: 下載 Pose Landmarker 模型（SHA-256 驗證）
+        run: tool/fetch_pose_model.sh
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -91,4 +93,6 @@ jobs:
           cache: true
           pub-cache-key: pub-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
       - run: flutter pub get
+      - name: 下載 Pose Landmarker 模型（SHA-256 驗證）
+        run: tool/fetch_pose_model.sh
       - run: flutter build ios --no-codesign --debug
