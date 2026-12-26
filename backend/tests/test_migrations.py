@@ -64,6 +64,13 @@ def migrated_url(empty_database_url: str) -> str:
     return empty_database_url
 
 
+@pytest.fixture
+def initial_revision_url(empty_database_url: str) -> str:
+    """只升到 0001（database/001_initial_schema.sql 對應的初始 schema）。"""
+    command.upgrade(_alembic_config(empty_database_url), "0001")
+    return empty_database_url
+
+
 def _public_tables(engine: Engine) -> set[str]:
     with engine.connect() as conn:
         rows = conn.execute(
@@ -113,7 +120,7 @@ def test_upgrade_and_downgrade_on_empty_database(empty_database_url: str, engine
     command.upgrade(cfg, "head")
     assert _public_tables(engine) == EXPECTED_TABLES
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0001"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002"
         fk_rules: dict[str, str] = dict(
             conn.execute(
                 text(
@@ -132,7 +139,13 @@ def test_upgrade_and_downgrade_on_empty_database(empty_database_url: str, engine
         checks = set(
             conn.execute(text("SELECT conname FROM pg_constraint WHERE contype = 'c'")).scalars()
         )
-        assert {"poses_check", "users_status_check", "photo_evaluations_score_check"} <= checks
+        assert {
+            "poses_check",
+            "poses_gender_check",
+            "poses_framing_check",
+            "users_status_check",
+            "photo_evaluations_score_check",
+        } <= checks
         uniques = set(
             conn.execute(text("SELECT conname FROM pg_constraint WHERE contype = 'u'")).scalars()
         )
@@ -149,9 +162,9 @@ def test_upgrade_and_downgrade_on_empty_database(empty_database_url: str, engine
 
 
 def test_migration_schema_matches_reference_sql(
-    postgres_admin_url: str, migrated_url: str, empty_database_url: str
+    postgres_admin_url: str, initial_revision_url: str, empty_database_url: str
 ) -> None:
-    """migration 建出的 schema 與原 database/001_initial_schema.sql 逐欄、逐約束、逐索引相同。"""
+    """migration 0001 的 schema 與原 database/001_initial_schema.sql 逐欄、逐約束、逐索引相同。"""
     ref_name = f"{make_url(empty_database_url).database}_ref"
     admin = create_engine(postgres_admin_url, isolation_level="AUTOCOMMIT")
     try:
@@ -165,7 +178,7 @@ def test_migration_schema_matches_reference_sql(
         with psycopg.connect(_psycopg_dsn(ref_url), autocommit=True) as ref:
             ref.execute(REFERENCE_SQL.read_text(encoding="utf-8"))
             expected = _schema_snapshot(ref)
-        with psycopg.connect(_psycopg_dsn(migrated_url)) as mig:
+        with psycopg.connect(_psycopg_dsn(initial_revision_url)) as mig:
             actual = _schema_snapshot(mig)
     finally:
         with admin.connect() as conn:
@@ -228,12 +241,8 @@ def test_seed_is_idempotent(migrated_url: str) -> None:
         }
         with eng.connect() as conn:
             slugs = set(conn.execute(text("SELECT slug FROM poses")).scalars())
-            assert slugs == {
-                "beach-look-back",
-                "wall-arms-up",
-                "street-walk-turn",
-                "cafe-hair-tuck",
-            }
+            assert slugs == {p.slug for p in DEMO_POSES}
+            assert len(slugs) == 32
             keys = list(conn.execute(text("SELECT storage_key FROM pose_assets")).scalars())
             assert all(k.startswith(PLACEHOLDER_SCHEME) for k in keys)
             licenses = set(conn.execute(text("SELECT license_source FROM pose_assets")).scalars())
@@ -264,7 +273,7 @@ def test_seed_cli_runs_twice(migrated_url: str) -> None:
         assert result.returncode == 0, result.stderr
         outputs.append(result.stdout)
     assert outputs[0] == outputs[1]
-    assert "poses: 4" in outputs[0]
+    assert "poses: 32" in outputs[0]
 
 
 def test_seed_cli_refuses_production_without_flag(migrated_url: str) -> None:
@@ -286,5 +295,59 @@ def test_seed_cli_refuses_production_without_flag(migrated_url: str) -> None:
     eng = create_engine(migrated_url)
     try:
         assert _counts(eng)["poses"] == 0
+    finally:
+        eng.dispose()
+
+
+def test_0002_upgrades_existing_data_and_seed_converges(initial_revision_url: str) -> None:
+    """既有資料庫（0001、舊 seed 的 4 式、city-street、.png 佔位圖）升級後再 seed，收斂到 32 式。"""
+    eng = create_engine(initial_revision_url)
+    try:
+        with eng.begin() as conn:
+            conn.execute(
+                text("INSERT INTO pose_categories (slug, name) VALUES ('solo', '一人姿勢')")
+            )
+            conn.execute(text("INSERT INTO scenes (slug, name) VALUES ('city-street', '城市')"))
+            conn.execute(text("INSERT INTO styles (slug, name) VALUES ('playful', '俏皮')"))
+            conn.execute(
+                text(
+                    "INSERT INTO poses (slug, name, description, status, difficulty) "
+                    "VALUES ('wall-arms-up', '靠牆張手', '舊描述', 'published', 'beginner')"
+                )
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO pose_assets (pose_id, asset_type, storage_key, license_source) "
+                    "SELECT id, 'human_demo_image', 'placeholder://poses/wall-arms-up.png', 'x' "
+                    "FROM poses"
+                )
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO pose_scene_mapping (pose_id, scene_id, relevance) "
+                    "SELECT p.id, s.id, 4 FROM poses p, scenes s"
+                )
+            )
+
+        command.upgrade(_alembic_config(initial_revision_url), "head")
+        with eng.connect() as conn:
+            row = conn.execute(text("SELECT gender, framing FROM poses")).one()
+            assert tuple(row) == ("any", None)  # 既有列取預設值，不需補資料就能升級
+            assert conn.execute(text("SELECT slug FROM scenes")).scalars().all() == ["city"]
+            key = conn.execute(text("SELECT storage_key FROM pose_assets")).scalar_one()
+            assert key == "placeholder://poses/wall-arms-up.jpg"
+
+        run(eng)
+        run(eng)
+        with eng.connect() as conn:
+            assert conn.execute(text("SELECT count(*) FROM poses")).scalar() == 32
+            assert conn.execute(text("SELECT count(*) FROM scenes")).scalar() == len(SCENES)
+            # 舊資料列被更新而不是重複：每式一個主要場景、一張示範圖。
+            assert conn.execute(text("SELECT count(*) FROM pose_scene_mapping")).scalar() == 32
+            assert conn.execute(text("SELECT count(*) FROM pose_assets")).scalar() == 32
+            gender, framing, name = conn.execute(
+                text("SELECT gender, framing, name FROM poses WHERE slug = 'wall-arms-up'")
+            ).one()
+            assert (gender, framing, name) == ("male", "full", "靠牆張手")
     finally:
         eng.dispose()

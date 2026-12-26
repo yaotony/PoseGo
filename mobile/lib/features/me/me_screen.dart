@@ -8,6 +8,8 @@ import '../../core/capture/photo_store.dart';
 import '../../core/consent/consent_store.dart';
 import '../../core/di/app_services.dart';
 import '../../l10n/app_localizations.dart';
+import '../../shared/poses/pose_source.dart';
+import '../../shared/poses/pose_source_banner.dart';
 
 /// App 版本，讀不到 package_info 時的備用值，與 pubspec.yaml 的 version 同步更新。
 const appVersionLabel = '0.1.0';
@@ -33,7 +35,7 @@ abstract final class MeScreenKeys {
   static const version = Key('me.version');
 }
 
-/// 我的：隱私與同意（含清除本機照片）、無障礙設定、關於。
+/// 我的：姿勢資料來源、隱私與同意（含清除本機照片）、無障礙設定、關於。
 class MeScreen extends StatefulWidget {
   const MeScreen({super.key});
 
@@ -109,6 +111,8 @@ class _MeScreenState extends State<MeScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final services = AppServicesScope.of(context);
+    final source = PoseSourceScope.of(context);
+    final useApi = source.mode == PoseSourceMode.api;
     final count = _photoCount;
     return Scaffold(
       key: ScreenKeys.me,
@@ -119,6 +123,21 @@ class _MeScreenState extends State<MeScreen> {
           bottom: PoseGoSpace.xxl + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
+          // 姿勢資料來源：預設本機 catalog，開啟後改讀 API（連不上時退回本機並提示）。
+          SwitchListTile(
+            key: PoseSourceKeys.toggle,
+            secondary: const Icon(Icons.cloud_outlined),
+            title: Text(l10n.poseSourceTitle),
+            subtitle: Text(
+              useApi
+                  ? l10n.poseSourceApiSubtitle
+                  : l10n.poseSourceLocalSubtitle,
+            ),
+            value: useApi,
+            onChanged: (value) => source.setMode(
+              value ? PoseSourceMode.api : PoseSourceMode.local,
+            ),
+          ),
           _SectionHeader(l10n.meSectionConsent),
           ListTile(
             leading: const Icon(Icons.lock_outline),

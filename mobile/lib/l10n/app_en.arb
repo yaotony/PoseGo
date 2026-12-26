@@ -216,5 +216,14 @@
   "favoriteAdd": "Add to favorites",
   "favoriteRemove": "Remove from favorites",
   "favoritesEmptyAction": "Browse poses",
-  "homeRecentTitle": "Recently viewed"
+  "homeRecentTitle": "Recently viewed",
+"poseSourceTitle": "Cloud pose data",
+  "poseSourceLocalSubtitle": "Using the built-in pose library. Works offline.",
+  "poseSourceApiSubtitle": "Loads poses from the server and falls back to the built-in library when offline.",
+  "poseSourceLoading": "Loading poses…",
+  "poseSourceFallbackList": "Can't reach the server. Showing the built-in pose library.",
+  "poseSourceFallbackDetail": "Can't reach the server. Showing the built-in content for this pose.",
+  "poseSourceRetry": "Retry",
+  "poseSourceDismiss": "Dismiss",
+  "poseSourceDetailLoading": "Loading pose…"
 }

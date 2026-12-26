@@ -30,7 +30,7 @@ class PoseSticker extends StatelessWidget {
     final theme = Theme.of(context);
     final p = context.palette;
     final fg = pose.tone.foreground(p);
-    final title = PoseCopy.of(l10n, pose.slug).name;
+    final title = PoseCopy.forPose(l10n, pose).name;
     return StickerCard.tone(
       tone: pose.tone,
       palette: p,

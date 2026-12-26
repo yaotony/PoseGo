@@ -109,8 +109,12 @@ class PoseFilter {
   bool _matchesQuery(Pose pose) {
     final needle = query.trim().toLowerCase();
     if (needle.isEmpty) return true;
-    for (final table in [poseCopyZh, poseCopyEn]) {
-      final copy = table[pose.slug];
+    // 本機繁中、英文文案，加上 API 來源帶來的文案（只有繁中）。
+    final copies = [
+      for (final table in [poseCopyZh, poseCopyEn]) table[pose.slug],
+      pose.copy,
+    ];
+    for (final copy in copies) {
       if (copy == null) continue;
       final haystack = [
         copy.name,
