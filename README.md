@@ -194,7 +194,7 @@ App 原始碼在 `mobile/`（package `posego`，iOS bundle id 與 Android applic
 
 - 語系：繁體中文（zh-TW）為預設與範本語系，另附英文。字串在 `mobile/lib/l10n/app_zh.arb`（範本）與 `app_en.arb`，不要在畫面裡寫死文字。
 - 主題：集中在 `mobile/lib/app/theme/`，品牌色票用 `PoseGoPalette`（ThemeExtension），目前是中性灰階，視覺方向由 #2 套用。
-- 相機與姿勢辨識：畫面只依賴 `CameraService` 與 `PoseEstimator` 兩個抽象介面，app shell 只注入 stub，尚未接 camera 套件與 MediaPipe。
+- 相機與姿勢辨識：畫面只依賴 `CameraService` 與 `PoseEstimator` 兩個抽象介面。相機以 camera 套件實作（`PluginCameraService`，相機資料流見 `docs/DATA_PRIVACY_SECURITY.md`）；姿勢辨識仍是 stub，尚未接 MediaPipe。
 - iOS 外掛以 Swift Package Manager 整合（沒有 Podfile）。permission_handler 會依 `Info.plist` 的 `NSCameraUsageDescription` 自動啟用相機權限；若從 Xcode.app 直接建置，需設定環境變數 `PERMISSION_HANDLER_INFO_PLIST` 指向 `mobile/ios/Runner/Info.plist`（見 permission_handler_apple 的 Package.swift 說明）。
 - Android：本機以 Homebrew 的 Android command line tools 建置成功；CI 的 `build-android`（debug APK）與 `build-ios`（`--no-codesign`）見 `.github/workflows/mobile-ci.yml`。Release APK 目前仍用 debug 簽章，正式簽章屬部署工作。
 

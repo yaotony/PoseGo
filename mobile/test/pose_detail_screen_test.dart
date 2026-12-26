@@ -174,6 +174,9 @@ void main() {
 
   testWidgets('走完過 onboarding 時直接進拍攝畫面', (tester) async {
     services.captureOnboarding.markCompleted();
+    // 拍攝畫面會先查相機權限（#26），未允許時導向權限說明頁。
+    (services.cameraPermission as FakeCameraPermissionGateway).currentStatus =
+        CameraPermissionStatus.granted;
     await pumpDetail(tester, 'other-skateboard');
 
     await tester.tap(find.byKey(PoseDetailKeys.capture));

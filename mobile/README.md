@@ -14,7 +14,7 @@ lib/
 │   ├── screen_keys.dart      # 各畫面根節點 key（測試用）
 │   └── theme/                # AppTheme、PoseGoPalette、PoseGoType（ThemeExtension）與間距／圓角／陰影 token
 ├── core/
-│   ├── camera/               # CameraService、CameraPermissionGateway 與 stub
+│   ├── camera/               # CameraService、camera 套件 adapter、權限 gateway 與 stub
 │   ├── capture/              # CaptureOnboardingStore（是否走完過拍攝教學）
 │   ├── pose/                 # PoseEstimator 與 stub
 │   └── di/                   # AppServices 與 AppServicesScope

@@ -22,9 +22,14 @@ abstract final class Routes {
   static String captureOnboardingFor(String? poseId) =>
       _withPose(captureOnboarding, poseId);
 
-  /// 相機權限說明；允許後把 [poseId] 帶到拍攝畫面。
-  static String capturePermissionFor(String? poseId) =>
-      _withPose(capturePermission, poseId);
+  /// 相機權限說明頁。[blocked] 為 true 時直接顯示「只能到設定開啟」
+  /// （永久拒絕或受限制）；[poseId] 會帶到允許後的拍攝畫面。
+  static String capturePermissionFor({bool blocked = false, String? poseId}) {
+    final query = {'state': ?(blocked ? 'blocked' : null), poseQuery: ?poseId};
+    return query.isEmpty
+        ? capturePermission
+        : Uri(path: capturePermission, queryParameters: query).toString();
+  }
 
   static String _withPose(String path, String? poseId) => poseId == null
       ? path

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,9 @@ import '../../app/screen_keys.dart';
 import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
+import '../../core/camera/camera_lens.dart';
+import '../../core/camera/camera_permission.dart';
+import '../../core/camera/camera_service.dart';
 import '../../core/di/app_services.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose_catalog.dart';
@@ -28,14 +32,20 @@ abstract final class CaptureSessionKeys {
   static const shutter = Key('capture.shutter');
   static const autoCountdown = Key('capture.autoCountdown');
   static const skeleton = Key('capture.skeleton');
+  static const cameraError = Key('capture.cameraError');
+  static const cameraRetry = Key('capture.cameraRetry');
 }
 
-/// 腳架拍攝畫面（靜態 UI）。
+/// 腳架拍攝畫面。
 ///
-/// 全幅預覽（[AppServices.camera] 的 `buildPreview`，目前是 stub）、三分格線、
+/// 全幅預覽（[AppServices.camera] 的 `buildPreview`）、三分格線、
 /// 白色骨架導引、右上黃色倒數貼紙、左下紅／綠修正提示、底部白色控制列。
-/// 倒數與修正提示是假狀態：倒數顯示目前選的秒數，提示固定一紅一綠；
-/// 不接相機、不接姿勢辨識。手動快門永遠在控制列中央。
+/// 倒數與修正提示仍是假狀態：倒數顯示目前選的秒數，提示固定一紅一綠；
+/// 尚未接姿勢辨識。手動快門永遠在控制列中央，不依賴 AI。
+///
+/// 相機生命週期：進入畫面先查詢權限（不跳系統對話框），未允許就換成權限說明頁；
+/// 允許才開啟相機。App 進背景（inactive／hidden／paused）時釋放相機，回前景重新
+/// 開啟；離開畫面時釋放相機。
 class CaptureSessionScreen extends StatefulWidget {
   const CaptureSessionScreen({super.key, this.poseId});
 
@@ -49,15 +59,144 @@ class CaptureSessionScreen extends StatefulWidget {
   State<CaptureSessionScreen> createState() => _CaptureSessionScreenState();
 }
 
-class _CaptureSessionScreenState extends State<CaptureSessionScreen> {
+enum _CameraPhase { checking, ready, error }
+
+class _CaptureSessionScreenState extends State<CaptureSessionScreen>
+    with WidgetsBindingObserver {
   int _seconds = 5;
   bool _autoCountdown = true;
+  _CameraPhase _phase = _CameraPhase.checking;
+  bool _suspended = false;
+  bool _capturing = false;
+  late CameraService _camera;
+  late CameraPermissionGateway _permission;
 
-  void _showDemoNotice() {
-    final l10n = AppLocalizations.of(context);
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final services = AppServicesScope.of(context);
+    _camera = services.camera;
+    _permission = services.cameraPermission;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_camera.dispose());
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        if (!_suspended) {
+          _suspended = true;
+          unawaited(_camera.dispose());
+        }
+      case AppLifecycleState.resumed:
+        if (_suspended) {
+          _suspended = false;
+          unawaited(_start());
+        }
+      case AppLifecycleState.detached:
+        break;
+    }
+  }
+
+  /// 查詢權限，允許才開啟相機；未允許就換成權限說明頁。
+  Future<void> _start() async {
+    if (!mounted) return;
+    setState(() => _phase = _CameraPhase.checking);
+    final CameraPermissionStatus status;
+    try {
+      // 與 onboarding、權限說明頁看同一個 gateway，只查詢不跳對話框。
+      status = await _permission.status();
+    } catch (_) {
+      if (mounted) setState(() => _phase = _CameraPhase.error);
+      return;
+    }
+    if (!mounted || _suspended) return;
+    if (status != CameraPermissionStatus.granted) {
+      context.pushReplacement(
+        Routes.capturePermissionFor(
+          blocked:
+              status == CameraPermissionStatus.permanentlyDenied ||
+              status == CameraPermissionStatus.restricted,
+          poseId: widget.poseId,
+        ),
+      );
+      return;
+    }
+    try {
+      await _camera.initialize();
+      if (!mounted) return;
+      setState(() => _phase = _CameraPhase.ready);
+    } catch (_) {
+      if (!mounted || _suspended) return;
+      setState(() => _phase = _CameraPhase.error);
+    }
+  }
+
+  void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.captureDemoNotice)));
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// 手動快門：任何狀態都可以按，相機沒開時給提示而不是停用按鈕。
+  Future<void> _onShutter() async {
+    final l10n = AppLocalizations.of(context);
+    if (_capturing) return;
+    if (!_camera.isInitialized) {
+      _showMessage(l10n.captureCameraNotReady);
+      return;
+    }
+    _capturing = true;
+    try {
+      final photos = await _camera.capture();
+      if (!mounted) return;
+      // stub 沒有實際檔案：維持示意提示。
+      if (photos.every((photo) => photo.filePath == null)) {
+        _showMessage(l10n.captureDemoNotice);
+      } else {
+        _showMessage(l10n.capturePhotoSaved(photos.length));
+      }
+    } catch (_) {
+      if (mounted) _showMessage(l10n.captureFailed);
+    } finally {
+      _capturing = false;
+    }
+  }
+
+  Future<void> _onFlip() async {
+    final l10n = AppLocalizations.of(context);
+    // 換鏡頭是 LensSwitchable 的能力，不在 CameraService 介面裡；stub 不支援。
+    final camera = _camera;
+    if (camera is! LensSwitchable) {
+      _showMessage(l10n.captureDemoNotice);
+      return;
+    }
+    final LensSwitchable switchable = camera as LensSwitchable;
+    if (!switchable.canSwitchLens) {
+      _showMessage(l10n.captureSingleLens);
+      return;
+    }
+    try {
+      await switchable.switchLens();
+      if (mounted) setState(() => _phase = _CameraPhase.ready);
+    } catch (_) {
+      if (mounted) setState(() => _phase = _CameraPhase.error);
+    }
   }
 
   void _close() {
@@ -73,8 +212,6 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen> {
     final l10n = AppLocalizations.of(context);
     final p = context.palette;
     final pose = PoseCatalog.byIdOrDefault(widget.poseId);
-    final camera = AppServicesScope.of(context).camera;
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
@@ -88,7 +225,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen> {
             return Stack(
               fit: StackFit.expand,
               children: [
-                camera.buildPreview(context),
+                _camera.buildPreview(context),
                 IgnorePointer(
                   child: CustomPaint(
                     painter: RuleOfThirdsPainter(
@@ -115,6 +252,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen> {
                     ),
                   ),
                 ),
+                if (_phase == _CameraPhase.error) _CameraError(onRetry: _start),
                 SafeArea(
                   bottom: false,
                   child: Column(
@@ -146,8 +284,8 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen> {
                         autoCountdown: _autoCountdown,
                         onAutoCountdownChanged: (v) =>
                             setState(() => _autoCountdown = v),
-                        onShutter: _showDemoNotice,
-                        onFlip: _showDemoNotice,
+                        onShutter: _onShutter,
+                        onFlip: _onFlip,
                       ),
                     ],
                   ),
@@ -155,6 +293,46 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen> {
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// 相機打不開時蓋在預覽上的說明與重試鈕；控制列（含快門）仍可操作。
+class _CameraError extends StatelessWidget {
+  const _CameraError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final p = context.palette;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: PoseGoSpace.gutter),
+        child: StickerCard(
+          key: CaptureSessionKeys.cameraError,
+          padding: const EdgeInsets.all(PoseGoSpace.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.no_photography_outlined, size: 40, color: p.ink),
+              const SizedBox(height: PoseGoSpace.sm),
+              Text(
+                l10n.captureCameraUnavailable,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: PoseGoSpace.md),
+              FilledButton(
+                key: CaptureSessionKeys.cameraRetry,
+                onPressed: onRetry,
+                child: Text(l10n.captureCameraRetry),
+              ),
+            ],
+          ),
         ),
       ),
     );

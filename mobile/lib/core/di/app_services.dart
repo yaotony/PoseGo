@@ -1,15 +1,14 @@
 import 'package:flutter/widgets.dart';
 
-import '../../shared/poses/pose_catalog.dart';
 import '../camera/camera_permission.dart';
 import '../camera/camera_service.dart';
+import '../camera/plugin_camera_service.dart';
 import '../capture/capture_onboarding_store.dart';
 import '../pose/pose_estimator.dart';
 
 /// App 依賴的服務集合。
 ///
-/// 以 [AppServicesScope] 注入到 widget tree；正式實作（相機套件、MediaPipe）
-/// 在後續 issue 換掉這裡的 stub，畫面程式碼不用改。
+/// 以 [AppServicesScope] 注入到 widget tree；畫面只依賴介面，測試以 stub 替換。
 class AppServices {
   AppServices({
     required this.camera,
@@ -19,20 +18,16 @@ class AppServices {
   }) : captureOnboarding =
            captureOnboarding ?? InMemoryCaptureOnboardingStore();
 
-  /// App shell 使用的組合：相機與姿勢辨識都是 stub，權限走 permission_handler。
-  /// 相機預覽暫用合成的海邊示範照當 placeholder，接上相機套件後換掉。
-  factory AppServices.shell() => AppServices(
-    camera: StubCameraService(
-      previewBuilder: (context) => Image.asset(
-        PoseCatalog.defaultPose.imageAsset,
-        fit: BoxFit.cover,
-        width: double.infinity,
-        height: double.infinity,
-      ),
-    ),
-    poseEstimator: StubPoseEstimator(),
-    cameraPermission: const PermissionHandlerCameraGateway(),
-  );
+  /// App 使用的組合：相機走 camera 套件，權限走 permission_handler，
+  /// 姿勢辨識仍是 stub（MediaPipe 在後續 issue 接上）。
+  factory AppServices.shell() {
+    const permission = PermissionHandlerCameraGateway();
+    return AppServices(
+      camera: PluginCameraService(permission: permission),
+      poseEstimator: StubPoseEstimator(),
+      cameraPermission: permission,
+    );
+  }
 
   final CameraService camera;
   final PoseEstimator poseEstimator;
