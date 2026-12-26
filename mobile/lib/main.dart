@@ -16,6 +16,12 @@ import 'core/consent/consent_store.dart';
 import 'core/consent/synced_consent_store.dart';
 import 'core/di/app_services.dart';
 import 'core/licenses/third_party_licenses.dart';
+import 'core/membership/in_app_purchase_store_client.dart';
+import 'core/membership/membership_api.dart';
+import 'core/membership/membership_config.dart';
+import 'core/membership/membership_gate.dart';
+import 'core/membership/membership_purchases.dart';
+import 'core/membership/store_client.dart';
 import 'core/sync/capture_session_recorder.dart';
 
 /// API 位址，含版本前綴，例如 `http://10.0.2.2:8000/api/v1`。沒設定就不同步（只用本機）。
@@ -45,12 +51,14 @@ Future<void> main() async {
   ConsentStore consent = localConsent;
   CaptureSessionRecorder recorder = const NoopCaptureSessionRecorder();
   PoseGoApiClient? apiClient;
+  MembershipApi? membershipApi;
   if (_apiBaseUrl.isNotEmpty) {
     final client = HttpPoseGoApiClient(
       baseUrl: Uri.parse(_apiBaseUrl),
       auth: auth,
     );
     apiClient = client;
+    membershipApi = client;
     final synced = SyncedPoseCollectionStore(
       local: localCollection,
       client: client,
@@ -78,6 +86,25 @@ Future<void> main() async {
     recorder.flushPending();
   }
 
+  // 會員閘門（#96）：狀態快取在本機，登入後向伺服器更新。兩個商品 id 都設定了才接商店，
+  // 否則訂閱頁顯示「暫時無法取得方案」。
+  final membership = MembershipGate(
+    cache: SharedPrefsMembershipCache(prefs),
+    api: membershipApi,
+    auth: auth,
+  );
+  final StoreClient store = MembershipConfig.configured
+      ? InAppPurchaseStoreClient()
+      : const UnavailableStoreClient();
+  final purchases = MembershipPurchases(
+    store: store,
+    api: membershipApi,
+    gate: membership,
+    auth: auth,
+  );
+  membership.start();
+  purchases.start();
+
   runApp(
     PoseGoApp(
       services: AppServices.shell(
@@ -96,6 +123,9 @@ Future<void> main() async {
         auth: auth,
         captureSessions: recorder,
         apiClient: apiClient,
+        membership: membership,
+        store: store,
+        purchases: purchases,
       ),
     ),
   );

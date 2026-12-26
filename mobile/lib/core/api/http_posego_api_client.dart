@@ -3,15 +3,17 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../auth/auth_session.dart';
+import '../membership/membership_api.dart';
+import '../membership/membership_status.dart';
 import '../sync/capture_session_record.dart';
 import 'posego_api_client.dart';
 
-/// 以 `dart:io` 的 [HttpClient] 實作 [PoseGoApiClient]。
+/// 以 `dart:io` 的 [HttpClient] 實作 [PoseGoApiClient] 與 [MembershipApi]。
 ///
 /// [baseUrl] 含版本前綴，例如 `http://localhost:8000/api/v1`。每個請求都帶
 /// `Authorization: Bearer <token>`，token 向 [AuthSession] 要；拿不到就不送請求，
 /// 直接丟 401（不會把請求送出去讓伺服器拒絕）。
-class HttpPoseGoApiClient implements PoseGoApiClient {
+class HttpPoseGoApiClient implements PoseGoApiClient, MembershipApi {
   HttpPoseGoApiClient({
     required this.baseUrl,
     required this.auth,
@@ -81,6 +83,39 @@ class HttpPoseGoApiClient implements PoseGoApiClient {
   @override
   Future<void> deleteAccount() async {
     await _send('DELETE', '/me');
+  }
+
+  @override
+  Future<MembershipStatus> fetchMembership() async {
+    final body = await _send('GET', '/subscriptions/me');
+    return _parseMembership(body);
+  }
+
+  @override
+  Future<MembershipStatus> verifySubscription({
+    required String platform,
+    required String productId,
+    required String receipt,
+  }) async {
+    final body = await _send(
+      'POST',
+      '/subscriptions/verify',
+      body: {
+        'platform': platform,
+        'product_id': productId,
+        'receipt_or_token': receipt,
+      },
+    );
+    return _parseMembership(body);
+  }
+
+  static MembershipStatus _parseMembership(Object? body) {
+    try {
+      return MembershipStatus.fromJson(body! as Map<String, Object?>);
+    } on Object {
+      // 回應格式不對：當作暫時性錯誤，不要誤判成已開通或被拒絕。
+      throw const ApiException(null, 'bad membership response');
+    }
   }
 
   Future<Object?> _send(String method, String path, {Object? body}) async {

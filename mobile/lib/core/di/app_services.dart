@@ -14,6 +14,9 @@ import '../camera/camera_service.dart';
 import '../camera/plugin_camera_service.dart';
 import '../capture/capture_onboarding_store.dart';
 import '../consent/consent_store.dart';
+import '../membership/membership_gate.dart';
+import '../membership/membership_purchases.dart';
+import '../membership/store_client.dart';
 import '../collection/pose_collection_store.dart';
 import '../capture/gal_gallery_access.dart';
 import '../capture/gallery_access.dart';
@@ -53,6 +56,9 @@ class AppServices {
     AccountProfile? accountProfile,
     CaptureSessionRecorder? captureSessions,
     PoseGoApiClient? apiClient,
+    MembershipGate? membership,
+    StoreClient? store,
+    MembershipPurchases? purchases,
   }) : captureOnboarding =
            captureOnboarding ?? InMemoryCaptureOnboardingStore(),
        compositionGuide = compositionGuide ?? CompositionGuideSettings(),
@@ -68,7 +74,20 @@ class AppServices {
        auth = auth ?? InMemoryAuthSession(),
        signInProvider = signInProvider ?? StubSignInProvider(),
        accountProfile = accountProfile ?? AccountProfile(),
-       captureSessions = captureSessions ?? const NoopCaptureSessionRecorder() {
+       captureSessions = captureSessions ?? const NoopCaptureSessionRecorder(),
+       store = store ?? const UnavailableStoreClient() {
+    // 預設是免費、記憶體快取、商店不可用；main.dart 傳入正式的實作。
+    this.membership =
+        membership ??
+        MembershipGate(cache: InMemoryMembershipCache(), auth: this.auth);
+    this.purchases =
+        purchases ??
+        MembershipPurchases(
+          store: this.store,
+          api: null,
+          gate: this.membership,
+          auth: this.auth,
+        );
     this.liveCoach = liveCoach ?? LiveCoachSettings(consent: this.consent);
     feedback = CaptureFeedback(
       settings: this.accessibility,
@@ -105,6 +124,9 @@ class AppServices {
     CaptureSessionRecorder? captureSessions,
     PoseApiClient? poseApi,
     PoseGoApiClient? apiClient,
+    MembershipGate? membership,
+    StoreClient? store,
+    MembershipPurchases? purchases,
   }) {
     const permission = PermissionHandlerCameraGateway();
     final camera = PluginCameraService(permission: permission);
@@ -127,6 +149,9 @@ class AppServices {
       captureSessions: captureSessions,
       poseApi: poseApi ?? HttpPoseApiClient(),
       apiClient: apiClient,
+      membership: membership,
+      store: store,
+      purchases: purchases,
     );
   }
 
@@ -189,6 +214,15 @@ class AppServices {
 
   /// 刪除帳號（伺服器與本機資料）。
   late final AccountService account;
+
+  /// 會員閘門（#96）：判斷功能是否開放，狀態來自伺服器並快取在本機。
+  late final MembershipGate membership;
+
+  /// 商店（App Store／Google Play）。沒設定商品 id 時是 [UnavailableStoreClient]。
+  final StoreClient store;
+
+  /// 購買流程：商店交易 → 伺服器驗證 → 更新 [membership]。
+  late final MembershipPurchases purchases;
 }
 
 /// 把 [AppServices] 提供給子樹。

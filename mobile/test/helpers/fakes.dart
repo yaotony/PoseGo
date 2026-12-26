@@ -15,6 +15,9 @@ import 'package:posego/core/capture/photo_metadata.dart';
 import 'package:posego/core/capture/photo_store.dart';
 import 'package:posego/core/consent/consent_store.dart';
 import 'package:posego/core/di/app_services.dart';
+import 'package:posego/core/membership/membership_gate.dart';
+import 'package:posego/core/membership/membership_purchases.dart';
+import 'package:posego/core/membership/store_client.dart';
 import 'package:posego/core/pose/pose_estimator.dart';
 import 'package:posego/core/sync/capture_session_recorder.dart';
 
@@ -70,6 +73,9 @@ AppServices fakeServices({
   ConsentStore? consent,
   PoseGoApiClient? apiClient,
   UrlOpener? openUrl,
+  MembershipGate? membership,
+  StoreClient? store,
+  MembershipPurchases? purchases,
 }) => AppServices(
   camera: camera ?? StubCameraService(),
   poseEstimator: StubPoseEstimator(),
@@ -90,6 +96,11 @@ AppServices fakeServices({
   consent: consent ?? grantedConsentStore(),
   apiClient: apiClient,
   openUrl: openUrl,
+  // 預設是會員：圖鑑、構圖、連拍等既有測試不會被閘門擋住；
+  // 閘門相關測試要明確傳入免費的 gate（見 freeMembershipGate）。
+  membership: membership ?? MembershipGate.member(),
+  store: store,
+  purchases: purchases,
 );
 
 /// 已在同意畫面同意裝置端姿勢辨識的記憶體儲存。

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:posego/core/api/http_posego_api_client.dart';
 import 'package:posego/core/api/posego_api_client.dart';
 import 'package:posego/core/auth/auth_session.dart';
+import 'package:posego/core/membership/membership_status.dart';
 
 import 'helpers/fake_api_client.dart';
 
@@ -202,6 +203,114 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('fetchMembership：GET /subscriptions/me，解析會員狀態', () async {
+    responseBody = jsonEncode({
+      'active': true,
+      'plan': 'yearly',
+      'expires_at': '2027-12-25T10:00:00Z',
+      'platform': 'apple',
+      'status': 'active',
+    });
+    final result = await client.fetchMembership();
+
+    expect(result.active, isTrue);
+    expect(result.plan, MembershipPlan.yearly);
+    expect(result.expiresAt, DateTime.utc(2027, 12, 25, 10));
+    expect(result.platform, 'apple');
+    expect(result.source, MembershipSource.server);
+    expect(requests.single.method, 'GET');
+    expect(requests.single.path, '/api/v1/subscriptions/me');
+    expect(requests.single.auth, 'Bearer fake-token');
+  });
+
+  test('fetchMembership：沒有訂閱時其餘欄位為 null', () async {
+    responseBody = jsonEncode({
+      'active': false,
+      'plan': null,
+      'expires_at': null,
+      'platform': null,
+      'status': null,
+    });
+    final result = await client.fetchMembership();
+    expect(result.active, isFalse);
+    expect(result.plan, isNull);
+    expect(result.expiresAt, isNull);
+  });
+
+  test('fetchMembership：回應格式不對視為暫時性錯誤', () async {
+    responseBody = jsonEncode({'unexpected': 1});
+    await expectLater(
+      client.fetchMembership(),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.isNetworkError, 'net', isTrue)
+            .having((e) => e.isPermanentRejection, 'permanent', isFalse),
+      ),
+    );
+  });
+
+  test('verifySubscription：POST body 欄位正確，解析結果', () async {
+    responseBody = jsonEncode({
+      'active': true,
+      'plan': 'monthly',
+      'expires_at': '2027-01-25T10:00:00Z',
+      'platform': 'google',
+      'status': 'active',
+    });
+    final result = await client.verifySubscription(
+      platform: 'google',
+      productId: 'posego.monthly',
+      receipt: 'purchase-token',
+    );
+
+    expect(result.plan, MembershipPlan.monthly);
+    expect(requests.single.method, 'POST');
+    expect(requests.single.path, '/api/v1/subscriptions/verify');
+    expect(jsonDecode(requests.single.body), {
+      'platform': 'google',
+      'product_id': 'posego.monthly',
+      'receipt_or_token': 'purchase-token',
+    });
+  });
+
+  test('verifySubscription：422 與 409 是永久性錯誤，503 與 401 不是', () async {
+    Future<ApiException> call() async {
+      try {
+        await client.verifySubscription(
+          platform: 'apple',
+          productId: 'p',
+          receipt: 'r',
+        );
+      } on ApiException catch (e) {
+        return e;
+      }
+      throw StateError('應該丟出 ApiException');
+    }
+
+    status = 422;
+    responseBody = '{"error":{"code":"receipt_invalid"}}';
+    var e = await call();
+    expect(
+      (e.statusCode, e.message, e.isPermanentRejection),
+      (422, 'receipt_invalid', true),
+    );
+
+    status = 409;
+    responseBody = '{"error":{"code":"subscription_owned_by_other_account"}}';
+    e = await call();
+    expect((e.statusCode, e.isPermanentRejection), (409, true));
+
+    status = 503;
+    responseBody = '{"error":{"code":"store_unavailable"}}';
+    e = await call();
+    expect((e.statusCode, e.isPermanentRejection), (503, false));
+
+    status = 401;
+    responseBody = '{"error":{"code":"unauthorized"}}';
+    e = await call();
+    expect((e.statusCode, e.isPermanentRejection), (401, false));
   });
 
   test('沒有 token：不送出請求，直接 401', () async {
