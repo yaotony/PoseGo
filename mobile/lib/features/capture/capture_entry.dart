@@ -8,6 +8,8 @@ import '../../core/di/app_services.dart';
 void openCapture(BuildContext context, {String? poseId}) {
   final completed = AppServicesScope.of(context).captureOnboarding.isCompleted;
   context.push(
-    completed ? Routes.captureSessionFor(poseId) : Routes.captureOnboarding,
+    completed
+        ? Routes.captureSessionFor(poseId)
+        : Routes.captureOnboardingFor(poseId),
   );
 }

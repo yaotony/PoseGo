@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
+from app.auth import public
 from app.checks import DependencyChecks, get_dependency_checks
 from app.errors import ErrorEnvelope, ServiceUnavailableError
 from app.settings import Settings, get_settings
@@ -21,12 +22,14 @@ class ReadyResponse(BaseModel):
 
 
 @router.get("/health")
+@public
 def health() -> HealthResponse:
     """存活檢查：不碰任何外部依賴，永遠回 200。"""
     return HealthResponse(status="ok", service="posego-api")
 
 
 @router.get("/ready", responses={503: {"model": ErrorEnvelope}})
+@public
 def ready(
     settings: Annotated[Settings, Depends(get_settings)],
     checks: Annotated[DependencyChecks, Depends(get_dependency_checks)],

@@ -1,0 +1,10 @@
+{
+ "pose": "窗光側臉",
+ "scene": "indoor",
+ "gender": "F",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "站在室內窗邊，自然光照在側臉，一手扶窗框",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}

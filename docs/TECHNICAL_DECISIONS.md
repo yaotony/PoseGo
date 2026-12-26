@@ -77,7 +77,7 @@ The score is pose-match / framing / technical quality feedback. Do not rank attr
 - FastAPI / Pydantic: pin compatible versions in lockfile before implementation.
 - Flutter: use Flutter stable and pin the exact tested SDK with FVM in Phase 0; do not use an unpinned `latest` channel in CI.
 - GitHub Actions: pin actions to full commit SHA before production.
-- Container images: pin immutable digests before production.
+- Container images: pinned by immutable digest (backend base image, compose postgres/redis); Python dependencies are locked with hashes (`uv export` -> `requirements.txt`, installed with `--require-hashes`).
 
 The above are baseline major/minor decisions, not a claim that every patch release has been validated on every target device. Phase 0 must record exact tested patch versions in `docs/BUILD_MATRIX.md`.
 

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/di/app_services.dart';
 import '../l10n/app_localizations.dart';
+import '../shared/poses/pose_filter.dart';
 import 'app_router.dart';
 import 'theme/app_theme.dart';
 
@@ -29,9 +30,13 @@ class PoseGoApp extends StatefulWidget {
 class _PoseGoAppState extends State<PoseGoApp> {
   late final GoRouter _router = widget.router ?? createAppRouter();
 
+  /// 首頁與圖鑑共用的姿勢篩選。
+  final _poseFilter = PoseFilterController();
+
   @override
   void dispose() {
     if (widget.router == null) _router.dispose();
+    _poseFilter.dispose();
     super.dispose();
   }
 
@@ -39,18 +44,21 @@ class _PoseGoAppState extends State<PoseGoApp> {
   Widget build(BuildContext context) {
     return AppServicesScope(
       services: widget.services,
-      child: MaterialApp.router(
-        onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
-        routerConfig: _router,
-        supportedLocales: supportedAppLocales,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
+      child: PoseFilterScope(
+        controller: _poseFilter,
+        child: MaterialApp.router(
+          onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          routerConfig: _router,
+          supportedLocales: supportedAppLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+        ),
       ),
     );
   }
