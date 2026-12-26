@@ -11,7 +11,6 @@ import 'package:posego/app/theme/app_theme.dart';
 import 'package:posego/app/theme/posego_palette.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/di/app_services.dart';
-import 'package:posego/features/capture/capture_onboarding_screen.dart';
 import 'package:posego/features/capture/capture_session_screen.dart';
 import 'package:posego/features/pose_detail/pose_detail_screen.dart';
 import 'package:posego/l10n/app_localizations.dart';
@@ -152,35 +151,33 @@ void main() {
     expect(total, lessThan(60 * 1024 * 1024));
   });
 
-  testWidgets('「用這個姿勢拍」走完 onboarding 後進拍攝畫面並帶入姿勢名', (tester) async {
+  testWidgets('「用這個姿勢拍」不經教學，直接進拍攝畫面並帶入姿勢名（#79）', (tester) async {
+    (services.cameraPermission as FakeCameraPermissionGateway).currentStatus =
+        CameraPermissionStatus.granted;
     await pumpDetail(tester, 'garden-twirl');
 
     await tester.tap(find.byKey(PoseDetailKeys.capture));
     await tester.pumpAndSettle();
-    expect(find.byKey(ScreenKeys.captureOnboarding), findsOneWidget);
 
-    // 已允許相機：onboarding 最後一步直接進拍攝畫面。
-    (services.cameraPermission as FakeCameraPermissionGateway).currentStatus =
-        CameraPermissionStatus.granted;
-    for (var i = 0; i < 2; i++) {
-      await tester.tap(find.byKey(OnboardingKeys.next));
-      await tester.pumpAndSettle();
-    }
-    await tester.tap(find.byKey(OnboardingKeys.finish));
-    await tester.pumpAndSettle();
-
+    expect(find.byKey(ScreenKeys.captureOnboarding), findsNothing);
     expect(find.byKey(ScreenKeys.captureSession), findsOneWidget);
     expect(find.text('花園轉圈 · 腳架模式'), findsOneWidget);
     expect(find.byKey(CaptureSessionKeys.poseLabel), findsOneWidget);
   });
 
-  testWidgets('走完過 onboarding 時直接進拍攝畫面', (tester) async {
-    services.captureOnboarding.markCompleted();
-    // 拍攝畫面會先查相機權限（#26），未允許時導向權限說明頁。
-    (services.cameraPermission as FakeCameraPermissionGateway).currentStatus =
-        CameraPermissionStatus.granted;
+  testWidgets('未允許相機時，「用這個姿勢拍」先到權限說明頁，不經教學', (tester) async {
     await pumpDetail(tester, 'other-skateboard');
 
+    await tester.tap(find.byKey(PoseDetailKeys.capture));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.captureOnboarding), findsNothing);
+    expect(find.byKey(ScreenKeys.cameraPermission), findsOneWidget);
+
+    // 拍攝畫面會先查相機權限（#26），允許後再進來就是拍攝畫面。
+    (services.cameraPermission as FakeCameraPermissionGateway).currentStatus =
+        CameraPermissionStatus.granted;
+    router.go(Routes.poseDetail('other-skateboard'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(PoseDetailKeys.capture));
     await tester.pumpAndSettle();
     expect(find.byKey(ScreenKeys.captureSession), findsOneWidget);
