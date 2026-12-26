@@ -519,7 +519,10 @@ def test_0006_refuses_non_empty_subscriptions(empty_database_url: str, engine: E
     command.upgrade(cfg, "0005")
     with engine.begin() as conn:
         user_id = conn.execute(
-            text("INSERT INTO users (auth_issuer, auth_subject) VALUES ('https://accounts.google.com', 'oidc|sub') RETURNING id")
+            text(
+                "INSERT INTO users (auth_issuer, auth_subject) "
+                "VALUES ('https://accounts.google.com', 'oidc|sub') RETURNING id"
+            )
         ).scalar_one()
         conn.execute(
             text(
@@ -543,7 +546,10 @@ def test_0006_downgrade_refuses_non_empty_subscriptions(
     command.upgrade(cfg, "0006")
     with engine.begin() as conn:
         user_id = conn.execute(
-            text("INSERT INTO users (auth_issuer, auth_subject) VALUES ('https://accounts.google.com', 'oidc|sub') RETURNING id")
+            text(
+                "INSERT INTO users (auth_issuer, auth_subject) "
+                "VALUES ('https://accounts.google.com', 'oidc|sub') RETURNING id"
+            )
         ).scalar_one()
         conn.execute(
             text(
