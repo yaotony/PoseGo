@@ -11,7 +11,9 @@ import 'package:posego/core/about/about_info.dart';
 import 'package:posego/core/collection/pose_collection_store.dart';
 import 'package:posego/core/capture/composition_guide_settings.dart';
 import 'package:posego/core/capture/gallery_access.dart';
+import 'package:posego/core/accessibility/capture_feedback.dart';
 import 'package:posego/core/capture/capture_settings.dart';
+import 'package:posego/core/capture/group_chant.dart';
 import 'package:posego/core/capture/photo_metadata.dart';
 import 'package:posego/core/capture/photo_store.dart';
 import 'package:posego/core/consent/consent_store.dart';
@@ -66,6 +68,9 @@ AppServices fakeServices({
   PhotoMetadataWriter? photoMetadata,
   LocationProvider? location,
   CaptureSettings? captureSettings,
+  ChantSettings? chantSettings,
+  GroupChantStore? groupChants,
+  VoiceSpeaker? voiceSpeaker,
   AuthSession? auth,
   SignInProvider? signInProvider,
   AccountProfile? accountProfile,
@@ -89,6 +94,9 @@ AppServices fakeServices({
   photoMetadata: photoMetadata,
   location: location,
   captureSettings: captureSettings,
+  chantSettings: chantSettings,
+  groupChants: groupChants,
+  voiceSpeaker: voiceSpeaker,
   auth: auth,
   signInProvider: signInProvider,
   accountProfile: accountProfile,

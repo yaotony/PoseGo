@@ -21,6 +21,8 @@ abstract final class SettingsKeys {
   static const burst = Key('settings.burst');
   static const grid = Key('settings.grid');
   static const mirrorFront = Key('settings.mirrorFront');
+  static const chant = Key('settings.chant');
+  static const chantSolo = Key('settings.chantSolo');
 }
 
 /// 設定（#94）：拍攝、隱私同意、無障礙、資料、語言分組。
@@ -59,6 +61,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final useApi = source.mode == PoseSourceMode.api;
     final count = _photoCount;
     final capture = services.captureSettings;
+    final chant = services.chantSettings;
     final composition = services.compositionGuide;
     return Scaffold(
       key: ScreenKeys.settings,
@@ -123,6 +126,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: Text(l10n.settingsMirrorFrontValue),
                   value: capture.mirrorFront,
                   onChanged: capture.setMirrorFront,
+                ),
+                ListenableBuilder(
+                  listenable: chant,
+                  builder: (context, _) => Column(
+                    children: [
+                      SwitchListTile(
+                        key: SettingsKeys.chant,
+                        secondary: const Icon(Icons.campaign_outlined),
+                        title: Text(l10n.settingsChant),
+                        subtitle: Text(l10n.settingsChantValue),
+                        value: chant.enabled,
+                        onChanged: chant.setEnabled,
+                      ),
+                      SwitchListTile(
+                        key: SettingsKeys.chantSolo,
+                        secondary: const Icon(Icons.person_outline),
+                        title: Text(l10n.settingsChantSolo),
+                        subtitle: Text(l10n.settingsChantSoloValue),
+                        value: chant.showForSolo,
+                        onChanged: chant.enabled ? chant.setShowForSolo : null,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

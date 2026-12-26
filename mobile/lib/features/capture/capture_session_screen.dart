@@ -15,6 +15,7 @@ import '../../app/theme/posego_typography.dart';
 import '../../core/accessibility/capture_feedback.dart';
 import '../../core/capture/capture_settings.dart';
 import '../../core/capture/composition_guide_settings.dart';
+import '../../core/capture/group_chant.dart';
 import '../../core/pose/blazepose_topology.dart';
 import '../../core/pose/pose_estimator.dart';
 import '../../core/camera/camera_lens.dart';
@@ -36,6 +37,7 @@ import 'auto_countdown_controller.dart';
 import 'capture_controls.dart';
 import 'capture_focus_layer.dart';
 import 'capture_overlays.dart';
+import 'chant_widgets.dart';
 import 'coach_prompt_controller.dart';
 import 'coach_prompt_panel.dart';
 import 'live_pose_coach_controller.dart';
@@ -125,6 +127,16 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   late CompositionGuideSettings _composition;
   late MembershipGate _gate;
   late CaptureSettings _captureSettings;
+
+  // 團體口號（#102）：清單載入後才有；隨機模式在每次倒數開始時抽一則並固定到拍完。
+  late ChantSettings _chantSettings;
+  late GroupChantStore _chantStore;
+  late CaptureFeedback _feedback;
+  List<GroupChant> _chants = const [];
+  GroupChant? _randomPick;
+  bool _wasCounting = false;
+  bool _chantSpoken = false;
+  final _random = math.Random();
   CaptureSessionRecorder? _recorder;
   Pose? _pose; // 最近一次畫出來的姿勢（dispose 時不能再讀 context）
 
@@ -167,6 +179,15 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     )..addListener(_onShutterChanged);
     _captureSettings = services.captureSettings;
     _captureSettings.addListener(_onCaptureSettingsChanged);
+    _feedback = services.feedback;
+    _chantSettings = services.chantSettings;
+    _chantSettings
+      ..removeListener(_onChantSettingsChanged)
+      ..addListener(_onChantSettingsChanged);
+    if (_chants.isEmpty) {
+      _chantStore = services.groupChants;
+      unawaited(_loadChants());
+    }
     // 會員閘門（#96）：會員狀態變動時重新套用構圖、連拍與自動倒數的限制。
     _gate = services.membership;
     _gate
@@ -212,6 +233,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     _coach.removeListener(_syncAutoCountdown);
     _composition.chosen.removeListener(_onCompositionChanged);
     _captureSettings.removeListener(_onCaptureSettingsChanged);
+    _chantSettings.removeListener(_onChantSettingsChanged);
     _gate.removeListener(_onMembershipChanged);
     _auto.dispose();
     _shutter
@@ -221,6 +243,57 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     _coach.dispose();
     _recordSession();
     super.dispose();
+  }
+
+  Future<void> _loadChants() async {
+    final chants = await _chantStore.load();
+    if (!mounted || chants.isEmpty) return;
+    setState(() => _chants = chants);
+  }
+
+  void _onChantSettingsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// 這個姿勢要不要顯示口號：開關開啟，且 2 人以上（或設定了單人也顯示）。
+  bool _chantVisible(Pose pose) =>
+      _chantSettings.enabled &&
+      (pose.people >= 2 || _chantSettings.showForSolo);
+
+  /// 目前選定的口號；null＝隨機模式（或清單還沒載入）。
+  GroupChant? get _selectedChant {
+    final id = _chantSettings.selectedId;
+    if (id == null) return null;
+    for (final c in _chants) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  /// 這次倒數用的口號：選定的，或隨機模式這次抽到的。
+  GroupChant? get _activeChant =>
+      _chantSettings.selectedId == null ? _randomPick : _selectedChant;
+
+  /// 倒數開始時抽籤、剩 2 秒時念問句；離開倒數就重置。
+  void _updateChantCountdown() {
+    final counting = _shutter.isCounting;
+    final pose = _pose;
+    if (counting && !_wasCounting) {
+      _chantSpoken = false;
+      if (_chantSettings.selectedId == null && _chants.isNotEmpty) {
+        setState(() => _randomPick = _chants[_random.nextInt(_chants.length)]);
+      }
+    }
+    _wasCounting = counting;
+    if (!counting || _chantSpoken || pose == null || !_chantVisible(pose)) {
+      return;
+    }
+    final remaining = _shutter.remaining;
+    if (remaining > 2 || remaining <= 0) return;
+    final chant = _activeChant;
+    if (chant == null) return;
+    _chantSpoken = true;
+    unawaited(_feedback.speak(chant.prompt));
   }
 
   /// 載入這個姿勢的參考姿勢；沒有檔案或未審核時提示區不出修正提示。
@@ -273,6 +346,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
       _captureSettings.setBurst(_shutter.burst);
     }
     if (!_shutter.isCounting) _auto.countdownEnded();
+    _updateChantCountdown();
   }
 
   /// 開發用隱藏功能：錄製參考姿勢並把 JSON 複製到剪貼簿。
@@ -563,6 +637,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     final p = context.palette;
     final pose = PoseSourceScope.of(context).byIdOrDefault(widget.poseId);
     _pose = pose;
+    final chantVisible = _chantVisible(pose);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
@@ -652,6 +727,10 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                           onTarget: _faceOnTarget,
                         ),
                       ),
+                      if (chantVisible) ...[
+                        const SizedBox(height: PoseGoSpace.sm),
+                        ChantHint(chant: _activeChant),
+                      ],
                       const SizedBox(height: PoseGoSpace.sm),
                       Align(
                         alignment: Alignment.centerRight,
@@ -677,6 +756,17 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                         ),
                       ),
                       const SizedBox(height: PoseGoSpace.sm),
+                      if (chantVisible) ...[
+                        ChantChipRow(
+                          selected: _selectedChant,
+                          onTap: () => showChantSheet(
+                            context,
+                            chants: _chants,
+                            settings: _chantSettings,
+                          ),
+                        ),
+                        const SizedBox(height: PoseGoSpace.xs),
+                      ],
                       ValueListenableBuilder<CompositionMode?>(
                         valueListenable: _composition.chosen,
                         builder: (context, chosen, _) => _CompositionBar(
@@ -707,6 +797,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                 CountdownOverlay(
                   controller: _shutter,
                   onCancel: _onCancelCountdown,
+                  chant: chantVisible ? _activeChant : null,
                 ),
               ],
             );

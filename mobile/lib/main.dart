@@ -6,6 +6,7 @@ import 'app/posego_app.dart';
 import 'core/about/about_info.dart';
 import 'core/accessibility/accessibility_settings.dart';
 import 'core/capture/capture_settings.dart';
+import 'core/capture/group_chant.dart';
 import 'core/capture/composition_guide_settings.dart';
 import 'core/api/http_posego_api_client.dart';
 import 'core/api/posego_api_client.dart';
@@ -117,6 +118,9 @@ Future<void> main() async {
         ),
         captureSettings: CaptureSettings(
           store: SharedPrefsCaptureSettingsStore(prefs),
+        ),
+        chantSettings: ChantSettings(
+          store: SharedPrefsChantSettingsStore(prefs),
         ),
 
         poseCollection: collection,

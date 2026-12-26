@@ -23,6 +23,7 @@ import '../capture/gallery_access.dart';
 import '../capture/photo_store.dart';
 import '../pose/live_coach_settings.dart';
 import '../capture/capture_settings.dart';
+import '../capture/group_chant.dart';
 import '../capture/composition_guide_settings.dart';
 import '../capture/photo_metadata.dart';
 import '../pose/mediapipe_pose_estimator.dart';
@@ -41,6 +42,8 @@ class AppServices {
     CaptureOnboardingStore? captureOnboarding,
     CompositionGuideSettings? compositionGuide,
     CaptureSettings? captureSettings,
+    ChantSettings? chantSettings,
+    GroupChantStore? groupChants,
     PhotoMetadataWriter? photoMetadata,
     LocationProvider? location,
     ConsentStore? consent,
@@ -63,6 +66,8 @@ class AppServices {
            captureOnboarding ?? InMemoryCaptureOnboardingStore(),
        compositionGuide = compositionGuide ?? CompositionGuideSettings(),
        captureSettings = captureSettings ?? CaptureSettings(),
+       chantSettings = chantSettings ?? ChantSettings(),
+       groupChants = groupChants ?? GroupChantStore(),
        photoMetadata = photoMetadata ?? const NoopPhotoMetadataWriter(),
        location = location ?? const NoopLocationProvider(),
        consent = consent ?? liveCoach?.consent ?? InMemoryConsentStore(),
@@ -117,6 +122,7 @@ class AppServices {
     AccessibilitySettings? accessibility,
     CompositionGuideSettings? compositionGuide,
     CaptureSettings? captureSettings,
+    ChantSettings? chantSettings,
     PoseCollectionStore? poseCollection,
     AuthSession? auth,
     SignInProvider? signInProvider,
@@ -138,6 +144,7 @@ class AppServices {
       accessibility: accessibility,
       compositionGuide: compositionGuide,
       captureSettings: captureSettings,
+      chantSettings: chantSettings,
       photoMetadata: const NativeExifMetadataWriter(),
       location: const GeolocatorLocationProvider(),
       photoStore: LocalPhotoStore(),
@@ -170,6 +177,12 @@ class AppServices {
 
   /// 倒數、連拍、格線、前鏡頭鏡像（#94）。
   final CaptureSettings captureSettings;
+
+  /// 團體口號的開關與選擇（#102）。
+  final ChantSettings chantSettings;
+
+  /// 團體口號清單（assets/chants/chants.json，載入後快取）。
+  final GroupChantStore groupChants;
 
   /// 照片 EXIF 寫入與定位（#87）。
   final PhotoMetadataWriter photoMetadata;
