@@ -208,7 +208,7 @@ void main() {
     expect(find.text('滑板腋下 · 腳架模式'), findsOneWidget);
   });
 
-  testWidgets('320 個姿勢都能開啟詳情並顯示姿勢名', (tester) async {
+  testWidgets('400 個姿勢都能開啟詳情並顯示姿勢名', (tester) async {
     await pumpDetail(tester, PoseCatalog.all.first.slug);
     for (final pose in PoseCatalog.all) {
       router.go(Routes.poseDetail(pose.slug));

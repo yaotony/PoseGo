@@ -101,7 +101,7 @@ void main() {
 
     expect(find.byKey(ScreenKeys.membership), findsOneWidget);
     expect(find.byKey(MembershipKeys.carousel), findsOneWidget);
-    expect(text('全部 320 式與構圖輔助'), findsOneWidget);
+    expect(text('全部 400 式與構圖輔助'), findsOneWidget);
     expect(text('7 天免費試用'), findsOneWidget);
     expect(text('其後 NT\$990／年'), findsOneWidget);
     expect(text('NT\$150／月'), findsOneWidget);
@@ -178,7 +178,7 @@ void main() {
       );
       expect(find.byKey(MembershipKeys.benefit(feature)), findsOneWidget);
     }
-    expect(text('免費每場景前 8 式'), findsOneWidget);
+    expect(text('免費每場景 1 人前 8 式、2 人前 2 式'), findsOneWidget);
     expect(text('免費只有三分法'), findsOneWidget);
   });
 

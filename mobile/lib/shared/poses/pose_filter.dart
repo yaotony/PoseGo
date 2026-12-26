@@ -5,7 +5,7 @@ import 'pose.dart';
 import 'pose_copy_en.dart';
 import 'pose_copy_zh.dart';
 
-/// 人數篩選。1 人分女生、男生；2 人以上目前沒有姿勢資料。
+/// 人數篩選。1 人分女生、男生；2 人、3 人以上各自有姿勢資料（#101）。
 enum PeopleFilter {
   soloFemale,
   soloMale,
@@ -165,12 +165,19 @@ class PoseFilter {
   /// - 選了 1 人・女生／男生：只取該場景同性別的前 [limit] 式，不混入另一性別
   ///   （owner 2026-12-25 決定，#50）；其餘的由「看全部」進圖鑑看。
   /// - 人數選「全部」：該場景女、男各取一半（見 [preview]）。
-  /// - 選了 2 人、3 人以上：目前沒有資料，回傳空清單（首頁顯示空狀態）。
+  /// - 選了 2 人、3 人以上：該場景依目錄順序的前 [limit] 式（性別 any，不受性別影響）；
+  ///   場景選「全部」時每個場景各取第一張。
   /// - 場景選「全部」：依人數條件取前 4 張（每個場景各取第一張）。
   List<Pose> homePile(Iterable<Pose> poses, {int limit = 4}) {
     final selected = people;
     if (selected != null && selected.gender == null) {
-      return poses.where(selected.matches).take(limit).toList();
+      // 2 人、3 人以上：沒有性別，只看人數與場景；場景不限時每個場景各取第一張。
+      final pool = poses.where(
+        (p) => selected.matches(p) && (scene == null || p.scene == scene),
+      );
+      if (scene != null) return pool.take(limit).toList();
+      final seen = <PoseScene>{};
+      return pool.where((p) => seen.add(p.scene)).take(limit).toList();
     }
     final gender = selected?.gender;
     if (scene == null) {

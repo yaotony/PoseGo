@@ -11,7 +11,7 @@ import 'package:posego/shared/poses/pose_copy.dart';
 import 'package:posego/shared/poses/pose_copy_en.dart';
 import 'package:posego/shared/poses/pose_copy_zh.dart';
 
-/// repo 根目錄的 catalog.json 是 320 個姿勢的唯一依據（測試在 mobile/ 下執行）。
+/// repo 根目錄的 catalog.json 是 400 個姿勢的唯一依據（測試在 mobile/ 下執行）。
 Map<String, dynamic> _readCatalog() {
   final file = File('../assets/poses/catalog.json');
   return jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
@@ -27,7 +27,7 @@ void main() {
 
   group('PoseCatalog 與 catalog.json 一致', () {
     test('姿勢數量、順序與 slug 相同', () {
-      expect(entries, hasLength(320));
+      expect(entries, hasLength(400));
       expect(
         PoseCatalog.all.map((p) => p.slug).toList(),
         entries.map((e) => e['slug']).toList(),
@@ -45,7 +45,7 @@ void main() {
         expect(pose.style.slug, entry['style'], reason: reason);
         expect(pose.cameraAngle.slug, entry['camera_angle'], reason: reason);
         expect(pose.imageAsset, entry['asset'], reason: reason);
-        expect(pose.people, 1, reason: reason);
+        expect(pose.people, entry['people'] ?? 1, reason: reason);
       }
     });
 
@@ -64,25 +64,59 @@ void main() {
       }
     });
 
-    test('8 個場景 × 女、男各 20 式，依場景、女再男排列', () {
-      final groups = <(PoseScene, PoseGender)>[];
+    test('8 個場景 × 女 20、男 20、2 人 6、3 人以上 4，依場景、女、男、2 人、3 人以上排列', () {
+      // 分組鍵：(場景, 性別, 人數)；3 人以上都歸在 3。
+      final groups = <(PoseScene, PoseGender, int)>[];
       for (final pose in PoseCatalog.all) {
-        final key = (pose.scene, pose.gender);
+        final key = (pose.scene, pose.gender, pose.people.clamp(1, 3));
         if (groups.isEmpty || groups.last != key) groups.add(key);
       }
       expect(groups, [
         for (final scene in PoseScene.values) ...[
-          (scene, PoseGender.female),
-          (scene, PoseGender.male),
+          (scene, PoseGender.female, 1),
+          (scene, PoseGender.male, 1),
+          (scene, PoseGender.any, 2),
+          (scene, PoseGender.any, 3),
         ],
       ]);
-      for (final (scene, gender) in groups) {
+      for (final (scene, gender, people) in groups) {
+        final expected = switch ((gender, people)) {
+          (PoseGender.any, 2) => 6,
+          (PoseGender.any, _) => 4,
+          _ => 20,
+        };
         expect(
-          PoseCatalog.all.where((p) => p.scene == scene && p.gender == gender),
-          hasLength(20),
-          reason: '$scene $gender',
+          PoseCatalog.all.where(
+            (p) =>
+                p.scene == scene &&
+                p.gender == gender &&
+                p.people.clamp(1, 3) == people,
+          ),
+          hasLength(expected),
+          reason: '$scene $gender $people 人',
         );
       }
+    });
+
+    test('多人姿勢：性別 any、slug 含 duo／group、1 人姿勢人數為 1', () {
+      final multi = PoseCatalog.all.where((p) => p.people > 1).toList();
+      expect(multi, hasLength(80));
+      for (final pose in multi) {
+        expect(pose.gender, PoseGender.any, reason: pose.slug);
+        expect(
+          pose.slug,
+          contains(pose.people == 2 ? '-duo-' : '-group-'),
+          reason: pose.slug,
+        );
+      }
+      expect(multi.where((p) => p.people == 2), hasLength(48));
+      expect(multi.where((p) => p.people >= 3), hasLength(32));
+      expect(
+        PoseCatalog.all
+            .where((p) => p.people == 1)
+            .every((p) => p.gender != PoseGender.any),
+        isTrue,
+      );
     });
 
     test('貼紙填色：不用紅白；同組連續 4 式各不相同；首頁女 2＋男 2 預覽 4 色不同', () {
@@ -120,10 +154,25 @@ void main() {
   });
 
   group('姿勢文案', () {
-    test('繁中與英文都涵蓋全部 320 個姿勢，沒有多餘的 slug', () {
+    test('繁中與英文都涵蓋全部 400 個姿勢，沒有多餘的 slug', () {
       final slugs = PoseCatalog.all.map((p) => p.slug).toSet();
       expect(poseCopyZh.keys.toSet(), slugs);
       expect(poseCopyEn.keys.toSet(), slugs);
+    });
+
+    test('多人姿勢的身體五段都有寫出不只一個人怎麼擺', () {
+      // 多人文案要用「左邊的人」「每個人」「母親」等字眼交代每個人，不能寫得像 1 人姿勢。
+      final who = RegExp('人|母親|父親|女兒|兒子|大家|朋友|長輩|子女|旁邊|隔壁|兩側');
+      for (final pose in PoseCatalog.all.where((p) => p.people > 1)) {
+        final copy = poseCopyZh[pose.slug]!;
+        for (final part in copy.body.all) {
+          expect(
+            who.hasMatch(part),
+            isTrue,
+            reason: '${pose.slug} 身體部位沒有交代各人的擺法：$part',
+          );
+        }
+      }
     });
 
     test('繁中姿勢名與 catalog.json 的 name 相同', () {

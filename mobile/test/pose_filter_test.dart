@@ -8,8 +8,8 @@ void main() {
   List<String> slugs(Iterable<Pose> poses) => poses.map((p) => p.slug).toList();
 
   group('PoseFilter.apply（圖鑑）', () {
-    test('沒有條件時回傳全部 320 式', () {
-      expect(const PoseFilter().apply(all), hasLength(320));
+    test('沒有條件時回傳全部 400 式', () {
+      expect(const PoseFilter().apply(all), hasLength(400));
     });
 
     test('1 人・女生只留女生、1 人・男生只留男生，各 160 式', () {
@@ -22,9 +22,66 @@ void main() {
       expect(male.every((p) => p.gender == PoseGender.male), isTrue);
     });
 
-    test('2 人、3 人以上目前沒有資料', () {
-      expect(const PoseFilter(people: PeopleFilter.duo).apply(all), isEmpty);
-      expect(const PoseFilter(people: PeopleFilter.group).apply(all), isEmpty);
+    test('2 人 48 式、3 人以上 32 式，性別一律是 any', () {
+      final duo = const PoseFilter(people: PeopleFilter.duo).apply(all);
+      final group = const PoseFilter(people: PeopleFilter.group).apply(all);
+      expect(duo, hasLength(48));
+      expect(group, hasLength(32));
+      expect(
+        duo.every((p) => p.people == 2 && p.gender == PoseGender.any),
+        isTrue,
+      );
+      expect(
+        group.every((p) => p.people >= 3 && p.gender == PoseGender.any),
+        isTrue,
+      );
+      for (final scene in PoseScene.values) {
+        expect(
+          duo.where((p) => p.scene == scene),
+          hasLength(6),
+          reason: '$scene 2 人',
+        );
+        expect(
+          group.where((p) => p.scene == scene),
+          hasLength(4),
+          reason: '$scene 3 人以上',
+        );
+      }
+    });
+
+    test('1 人的性別篩選不會混入多人姿勢，多人篩選不受性別影響', () {
+      for (final people in [PeopleFilter.soloFemale, PeopleFilter.soloMale]) {
+        expect(
+          const PoseFilter()
+              .copyWith(people: people)
+              .apply(all)
+              .every((p) => p.people == 1),
+          isTrue,
+        );
+      }
+      // 多人姿勢的性別是 any，用任何 1 人性別都找不到，用多人篩選才找得到。
+      for (final p in all.where((p) => p.people > 1)) {
+        expect(PeopleFilter.soloFemale.matches(p), isFalse, reason: p.slug);
+        expect(PeopleFilter.soloMale.matches(p), isFalse, reason: p.slug);
+      }
+    });
+
+    test('2 人、3 人以上可以和場景、難度、風格一起篩', () {
+      final beachDuo = const PoseFilter(
+        people: PeopleFilter.duo,
+        scene: PoseScene.beach,
+      ).apply(all);
+      expect(slugs(beachDuo).first, 'beach-duo-hand-walk');
+      expect(beachDuo, hasLength(6));
+      final romantic = const PoseFilter(
+        people: PeopleFilter.duo,
+        style: PoseStyle.romantic,
+      ).apply(all);
+      expect(romantic, isNotEmpty);
+      expect(
+        romantic.every((p) => p.people == 2 && p.style == PoseStyle.romantic),
+        isTrue,
+      );
     });
 
     test('場景＋性別＋難度可以同時套用', () {
@@ -63,7 +120,7 @@ void main() {
       );
       final byScene = const PoseFilter().groupByScene(all);
       expect(byScene.keys.toList(), PoseScene.values);
-      expect(byScene.values.every((g) => g.length == 40), isTrue);
+      expect(byScene.values.every((g) => g.length == 50), isTrue);
     });
   });
 
@@ -168,11 +225,44 @@ void main() {
       expect(pile.first.difficulty, PoseDifficulty.beginner);
     });
 
-    test('2 人以上回傳空清單', () {
+    test('2 人、3 人以上：該場景依目錄順序的前 4 式', () {
       expect(
-        PoseFilter.initial.withPeople(PeopleFilter.duo).homePile(all),
-        isEmpty,
+        slugs(PoseFilter.initial.withPeople(PeopleFilter.duo).homePile(all)),
+        [
+          'beach-duo-hand-walk',
+          'beach-duo-back-sit',
+          'beach-duo-hat-share',
+          'beach-duo-piggyback-run',
+        ],
       );
+      expect(
+        slugs(PoseFilter.initial.withPeople(PeopleFilter.group).homePile(all)),
+        [
+          'beach-group-jump-line',
+          'beach-group-picnic-cheers',
+          'beach-group-family-line',
+          'beach-group-sunset-arc',
+        ],
+      );
+    });
+
+    test('2 人換到山：取山的 2 人姿勢，不是海邊的', () {
+      final pile = PoseFilter.initial
+          .withPeople(PeopleFilter.duo)
+          .withScene(PoseScene.mountain)
+          .homePile(all);
+      expect(pile, hasLength(4));
+      expect(
+        pile.every((p) => p.scene == PoseScene.mountain && p.people == 2),
+        isTrue,
+      );
+    });
+
+    test('2 人、場景不限：每個場景各取第一張', () {
+      final pile = const PoseFilter(people: PeopleFilter.duo).homePile(all);
+      expect(pile, hasLength(4));
+      expect(pile.every((p) => p.people == 2), isTrue);
+      expect(pile.map((p) => p.scene).toSet(), hasLength(4));
     });
 
     test('場景不限時取所選性別、各場景第一張，共 4 張', () {
@@ -205,11 +295,15 @@ void main() {
       );
       expect(
         const PoseFilter(scene: PoseScene.indoor).homeMatches(all),
-        hasLength(40),
+        hasLength(50),
       );
       expect(
         const PoseFilter(people: PeopleFilter.duo).homeMatches(all),
-        isEmpty,
+        hasLength(48),
+      );
+      expect(
+        const PoseFilter(people: PeopleFilter.group).homeMatches(all),
+        hasLength(32),
       );
     });
   });

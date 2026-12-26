@@ -120,13 +120,18 @@ void main() {
     expect(find.text('海邊回眸'), findsNothing);
   });
 
-  testWidgets('選 2 人時顯示多人姿勢準備中的空狀態', (tester) async {
+  testWidgets('選 2 人時顯示該場景的 2 人姿勢，不再是空狀態', (tester) async {
     await pumpHome(tester);
 
     await tapChip(tester, keys.people(PeopleFilter.duo));
-    expect(find.byKey(HomeKeys.empty), findsOneWidget);
-    expect(find.text('多人姿勢準備中'), findsOneWidget);
+    expect(find.byKey(HomeKeys.empty), findsNothing);
+    expect(find.text('海邊 · 2 人 6 式'), findsOneWidget);
+    expect(find.byKey(HomeKeys.pose('beach-duo-hand-walk')), findsOneWidget);
     expect(find.byKey(HomeKeys.pose('beach-look-back')), findsNothing);
+
+    await tapChip(tester, keys.people(PeopleFilter.group));
+    expect(find.byKey(HomeKeys.empty), findsNothing);
+    expect(find.byKey(HomeKeys.pose('beach-group-jump-line')), findsOneWidget);
   });
 
   testWidgets('點姿勢貼紙進入該姿勢的詳情', (tester) async {
@@ -169,10 +174,21 @@ void main() {
     );
   });
 
-  testWidgets('選 2 人時沒有「看全部」', (tester) async {
+  testWidgets('選 2 人時「看全部 6 式」進圖鑑，只看到該場景的 2 人姿勢', (tester) async {
     await pumpHome(tester);
 
     await tapChip(tester, keys.people(PeopleFilter.duo));
-    expect(find.byKey(HomeKeys.seeAll), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(HomeKeys.seeAll),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(ScreenKeys.home),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('看全部 6 式'), findsOneWidget);
   });
 }
