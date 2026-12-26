@@ -15,10 +15,12 @@ import '../../core/camera/camera_permission.dart';
 import '../../core/camera/camera_service.dart';
 import '../../core/di/app_services.dart';
 import '../../l10n/app_localizations.dart';
-import '../../shared/demo/demo_poses.dart';
+import '../../shared/poses/pose_catalog.dart';
+import '../../shared/poses/pose_copy.dart';
 import '../../shared/widgets/sticker_card.dart';
 import 'capture_controls.dart';
 import 'capture_overlays.dart';
+import 'live_pose_overlay.dart';
 import 'shutter_controller.dart';
 
 /// 拍攝畫面元件的 key，測試用。
@@ -41,8 +43,9 @@ abstract final class CaptureSessionKeys {
 ///
 /// 全幅預覽（[AppServices.camera] 的 `buildPreview`）、三分格線、
 /// 白色骨架導引、右上黃色倒數貼紙、左下紅／綠修正提示、底部白色控制列。
-/// 倒數與修正提示仍是假狀態：倒數顯示目前選的秒數，提示固定一紅一綠；
-/// 尚未接姿勢辨識。手動快門永遠在控制列中央，不依賴 AI。
+/// 倒數與修正提示仍是假狀態：倒數顯示目前選的秒數，提示固定一紅一綠。
+/// 即時骨架與「即時教練暫停」提示由 [LivePoseOverlay] 負責。
+/// 手動快門永遠在控制列中央，不依賴 AI。
 ///
 /// 相機生命週期：進入畫面先查詢權限（不跳系統對話框），未允許就換成權限說明頁；
 /// 允許才開啟相機。App 進背景（inactive／hidden／paused）時釋放相機，回前景重新
@@ -233,7 +236,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final p = context.palette;
-    final pose = DemoPoses.byId(widget.poseId);
+    final pose = PoseCatalog.byIdOrDefault(widget.poseId);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
@@ -274,6 +277,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                     ),
                   ),
                 ),
+                LivePoseOverlay(cameraReady: _phase == _CameraPhase.ready),
                 if (_phase == _CameraPhase.error) _CameraError(onRetry: _start),
                 SafeArea(
                   bottom: false,
@@ -281,7 +285,9 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _TopBar(
-                        poseLabel: l10n.capturePoseTripodMode(pose.title(l10n)),
+                        poseLabel: l10n.capturePoseTripodMode(
+                          PoseCopy.of(l10n, pose.slug).name,
+                        ),
                         onClose: _close,
                       ),
                       const SizedBox(height: PoseGoSpace.md),

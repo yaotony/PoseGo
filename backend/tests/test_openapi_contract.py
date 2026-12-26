@@ -75,3 +75,30 @@ def test_missing_x_status_is_reported(contract: Doc, generated: Doc) -> None:
     broken = copy.deepcopy(contract)
     del broken["paths"]["/poses"]["get"]["x-status"]
     assert any("x-status" in d for d in compare(broken, generated))
+
+
+def test_contract_defaults_to_bearer_auth(contract: Doc) -> None:
+    assert contract["security"] == [{"bearerAuth": []}]
+    assert contract["components"]["securitySchemes"]["bearerAuth"]["scheme"] == "bearer"
+
+
+def test_public_endpoint_becomes_protected_in_code(contract: Doc, generated: Doc) -> None:
+    generated["paths"]["/api/v1/meta"]["get"]["security"] = [{"bearerAuth": []}]
+    diffs = compare(contract, generated)
+    assert any("GET /api/v1/meta：授權要求不一致（合約 公開，程式 bearerAuth）" in d for d in diffs)
+
+
+def test_contract_operation_without_security_inherits_default(
+    contract: Doc, generated: Doc
+) -> None:
+    # 合約裡拿掉 security: [] 就變成沿用根層級的 bearerAuth，與程式的公開端點不一致。
+    broken = copy.deepcopy(contract)
+    del broken["paths"]["/meta"]["get"]["security"]
+    diffs = compare(broken, generated)
+    assert any("GET /api/v1/meta：授權要求不一致（合約 bearerAuth，程式 公開）" in d for d in diffs)
+
+
+def test_rate_limit_response_missing_in_contract(contract: Doc, generated: Doc) -> None:
+    broken = copy.deepcopy(contract)
+    del broken["paths"]["/health"]["get"]["responses"]["429"]
+    assert any("GET /health：回應狀態碼不一致" in d for d in compare(broken, generated))

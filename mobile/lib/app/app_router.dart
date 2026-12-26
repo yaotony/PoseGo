@@ -8,6 +8,7 @@ import '../features/capture/capture_review_screen.dart';
 import '../features/capture/capture_session_screen.dart';
 import '../features/favorites/favorites_screen.dart';
 import '../features/gallery/gallery_screen.dart';
+import '../features/guide/composition_guide_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/me/me_screen.dart';
 import '../features/pose_detail/pose_detail_screen.dart';
@@ -70,22 +71,30 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
       ),
       GoRoute(
         parentNavigatorKey: rootKey,
+        path: Routes.compositionGuide,
+        builder: (context, state) => const CompositionGuideScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
         path: Routes.captureOnboarding,
-        builder: (context, state) => const CaptureOnboardingScreen(),
+        builder: (context, state) => CaptureOnboardingScreen(
+          poseId: state.uri.queryParameters[Routes.poseQuery],
+        ),
       ),
       GoRoute(
         parentNavigatorKey: rootKey,
         path: Routes.capturePermission,
         builder: (context, state) => CameraPermissionScreen(
           initiallyBlocked: state.uri.queryParameters['state'] == 'blocked',
-          poseId: state.uri.queryParameters['pose'],
+          poseId: state.uri.queryParameters[Routes.poseQuery],
         ),
       ),
       GoRoute(
         parentNavigatorKey: rootKey,
         path: Routes.captureSession,
-        builder: (context, state) =>
-            CaptureSessionScreen(poseId: state.uri.queryParameters['pose']),
+        builder: (context, state) => CaptureSessionScreen(
+          poseId: state.uri.queryParameters[Routes.poseQuery],
+        ),
       ),
       GoRoute(
         parentNavigatorKey: rootKey,
