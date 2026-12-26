@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/posego_app.dart';
 import 'core/about/about_info.dart';
 import 'core/accessibility/accessibility_settings.dart';
+import 'core/capture/composition_guide_settings.dart';
 import 'core/api/http_posego_api_client.dart';
 import 'core/api/posego_api_client.dart';
 import 'core/auth/auth_session.dart';
@@ -82,6 +83,9 @@ Future<void> main() async {
         consent: consent,
         accessibility: AccessibilitySettings(
           store: SharedPrefsAccessibilityStore(prefs),
+        ),
+        compositionGuide: CompositionGuideSettings(
+          store: SharedPrefsCompositionGuideStore(prefs),
         ),
 
         poseCollection: collection,
