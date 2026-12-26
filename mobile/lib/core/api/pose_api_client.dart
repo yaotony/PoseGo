@@ -139,13 +139,17 @@ abstract final class PoseApiMapper {
     final slug = _string(json, 'slug');
     final id = _string(json, 'id');
     final name = _string(json, 'name');
+    final local = PoseCatalog.byId(slug);
     return Pose(
       slug: slug,
       scene: _scene(json['scene']),
       gender: _gender(json['gender']),
       difficulty: _difficulty(json['difficulty']),
       framing: json['framing'] == 'half' ? PoseFraming.half : PoseFraming.full,
-      tone: PoseCatalog.byId(slug)?.tone ?? _tones[index % _tones.length],
+      style: _style(json['styles']) ?? local?.style ?? PoseStyle.natural,
+      // 列表沒有相機角度（詳情才有）：先用本機 catalog 的，沒有就當平視。
+      cameraAngle: local?.cameraAngle ?? CameraAngle.eyeLevel,
+      tone: local?.tone ?? _tones[index % _tones.length],
       people: _int(json, 'people_min'),
       remoteId: id,
       copy: PoseCopy(
@@ -171,6 +175,8 @@ abstract final class PoseApiMapper {
       gender: base.gender,
       difficulty: base.difficulty,
       framing: base.framing,
+      style: base.style,
+      cameraAngle: _cameraAngle(json['camera_angle']) ?? base.cameraAngle,
       tone: base.tone,
       people: base.people,
       remoteId: base.remoteId,
@@ -188,6 +194,24 @@ abstract final class PoseApiMapper {
         safety: text(json['safety_notes']),
       ),
     );
+  }
+
+  /// API 的 `styles` 是 slug 清單；取第一個 App 認得的風格。
+  static PoseStyle? _style(Object? value) {
+    if (value is! List) return null;
+    for (final item in value) {
+      for (final style in PoseStyle.values) {
+        if (style.slug == item) return style;
+      }
+    }
+    return null;
+  }
+
+  static CameraAngle? _cameraAngle(Object? value) {
+    for (final angle in CameraAngle.values) {
+      if (angle.slug == value) return angle;
+    }
+    return null;
   }
 
   /// 依本機 catalog 的順序排列（圖鑑分組內的順序在兩個來源一致）；

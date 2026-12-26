@@ -47,7 +47,7 @@ Map<String, dynamic> cloudDetailJson(Pose pose) => {
   'assets': <Object>[],
 };
 
-/// 假的 [PoseApiClient]：32 式雲端內容，可設定列表／詳情失敗，或讓列表停在載入中。
+/// 假的 [PoseApiClient]：與本機 catalog 同樣多式的雲端內容，可設定列表／詳情失敗，或讓列表停在載入中。
 class FakePoseApiClient implements PoseApiClient {
   FakePoseApiClient({this.failList = false, this.failDetail = false});
 

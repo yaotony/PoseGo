@@ -8,6 +8,7 @@ import 'package:posego/core/licenses/third_party_licenses.dart';
 import 'package:posego/core/pose/pose_estimator.dart';
 import 'package:posego/features/me/me_screen.dart';
 import 'package:posego/l10n/app_localizations.dart';
+import 'package:posego/shared/poses/pose_source.dart';
 
 import 'helpers/fakes.dart';
 import 'helpers/phone_viewport.dart';
@@ -25,10 +26,13 @@ void main() {
     await tester.pumpWidget(
       AppServicesScope(
         services: services,
-        child: const MaterialApp(
-          supportedLocales: supportedAppLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: MeScreen(),
+        child: PoseSourceScope(
+          controller: PoseSourceController(),
+          child: const MaterialApp(
+            supportedLocales: supportedAppLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: MeScreen(),
+          ),
         ),
       ),
     );

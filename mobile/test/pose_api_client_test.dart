@@ -42,7 +42,9 @@ void main() {
 
       final poses = await client.fetchPoses();
 
-      expect(requested.map((q) => q['offset']), ['0', '10', '20', '30']);
+      expect(requested.map((q) => q['offset']), [
+        for (var i = 0; i < all.length; i += 10) '$i',
+      ]);
       expect(poses.map((p) => p.slug), PoseCatalog.all.map((p) => p.slug));
       final first = poses.first;
       expect(first.remoteId, isNotNull);

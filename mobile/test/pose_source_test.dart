@@ -33,7 +33,7 @@ void main() {
 
     expect(source.isLoading, isFalse);
     expect(source.notice, PoseSourceNotice.none);
-    expect(source.poses, hasLength(32));
+    expect(source.poses, hasLength(PoseCatalog.all.length));
     expect(source.poses.every((p) => p.remoteId != null), isTrue);
     expect(source.byId('beach-look-back')!.copy!.name, startsWith('雲端'));
 
