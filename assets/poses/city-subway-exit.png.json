@@ -1,0 +1,10 @@
+{
+ "pose": "地鐵出口",
+ "scene": "city",
+ "gender": "F",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "走出地鐵出口階梯，一手扶著扶手，另一手拿手機，抬頭看鏡頭，穿風衣與小白鞋",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}

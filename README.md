@@ -34,6 +34,7 @@ posego/
 │   ├── DATA_PRIVACY_SECURITY.md
 │   ├── THREAT_MODEL.md         # 威脅模型、相機／媒體資料流圖、控制對照表
 │   ├── BUILD_MATRIX.md         # 實測工具與套件版本
+│   ├── TEST_REPORT.md          # 測試報告與功能說明（含截圖，截圖在 docs/screenshots/）
 │   ├── PHASE0_PLAN.md
 │   ├── API_CONVENTIONS.md
 │   ├── CONTRIBUTING.md         # Conventional Commits 與 SemVer

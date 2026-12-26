@@ -1,0 +1,10 @@
+{
+ "pose": "研究地圖",
+ "scene": "mountain",
+ "gender": "F",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "半身入鏡，雙手展開紙本地圖，低頭研究路線後抬眼看鏡頭，戴毛帽穿機能外套",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}
