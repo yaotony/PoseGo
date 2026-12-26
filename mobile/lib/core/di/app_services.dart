@@ -1,10 +1,14 @@
 import 'package:flutter/widgets.dart';
 
+import '../about/about_info.dart';
+import '../accessibility/accessibility_settings.dart';
+import '../accessibility/capture_feedback.dart';
 import '../api/pose_api_client.dart';
 import '../camera/camera_permission.dart';
 import '../camera/camera_service.dart';
 import '../camera/plugin_camera_service.dart';
 import '../capture/capture_onboarding_store.dart';
+import '../consent/consent_store.dart';
 import '../collection/pose_collection_store.dart';
 import '../capture/gal_gallery_access.dart';
 import '../capture/gallery_access.dart';
@@ -23,26 +27,46 @@ class AppServices {
     required this.cameraPermission,
     this.poseApi,
     CaptureOnboardingStore? captureOnboarding,
+    ConsentStore? consent,
     LiveCoachSettings? liveCoach,
+    AccessibilitySettings? accessibility,
+    VoiceSpeaker? voiceSpeaker,
+    UrlOpener? openUrl,
     PhotoStore? photoStore,
     GalleryAccess? galleryAccess,
     PoseCollectionStore? poseCollection,
   }) : captureOnboarding =
            captureOnboarding ?? InMemoryCaptureOnboardingStore(),
-       liveCoach = liveCoach ?? LiveCoachSettings(),
+       consent = consent ?? liveCoach?.consent ?? InMemoryConsentStore(),
+       accessibility = accessibility ?? AccessibilitySettings(),
+       openUrl = openUrl ?? openExternalUrl,
        photoStore = photoStore ?? InMemoryPhotoStore(),
        galleryAccess = galleryAccess ?? StubGalleryAccess(),
-       poseCollection = poseCollection ?? InMemoryPoseCollectionStore();
+       poseCollection = poseCollection ?? InMemoryPoseCollectionStore() {
+    this.liveCoach = liveCoach ?? LiveCoachSettings(consent: this.consent);
+    feedback = CaptureFeedback(
+      settings: this.accessibility,
+      speaker: voiceSpeaker ?? const SilentVoiceSpeaker(),
+    );
+  }
 
   /// App 使用的組合：相機走 camera 套件，權限走 permission_handler，
   /// 姿勢辨識走裝置端 MediaPipe（畫面取自同一個相機的 image stream）。
-  factory AppServices.shell({PoseCollectionStore? poseCollection}) {
+  ///
+  /// [consent] 與 [accessibility] 由 `main.dart` 傳入本機持久化的實作。
+  factory AppServices.shell({
+    ConsentStore? consent,
+    AccessibilitySettings? accessibility,
+    PoseCollectionStore? poseCollection,
+  }) {
     const permission = PermissionHandlerCameraGateway();
     final camera = PluginCameraService(permission: permission);
     return AppServices(
       camera: camera,
       poseEstimator: MediaPipePoseEstimator(source: camera),
       cameraPermission: permission,
+      consent: consent,
+      accessibility: accessibility,
       photoStore: LocalPhotoStore(),
       galleryAccess: const GalGalleryAccess(),
       poseCollection: poseCollection,
@@ -60,8 +84,20 @@ class AppServices {
   /// 是否走完過腳架拍攝 onboarding。
   final CaptureOnboardingStore captureOnboarding;
 
-  /// 即時姿勢教練的開關（關閉時不建立 MediaPipe task）。
-  final LiveCoachSettings liveCoach;
+  /// 同意狀態（裝置端姿勢辨識、雲端照片分析）。#40 接 API 時換成會同步到伺服器的實作。
+  final ConsentStore consent;
+
+  /// 即時姿勢教練的開關，即「裝置端姿勢辨識」的同意（撤回時不建立 MediaPipe task）。
+  late final LiveCoachSettings liveCoach;
+
+  /// 無障礙設定（語音提示、觸覺回饋、大字模式）。
+  final AccessibilitySettings accessibility;
+
+  /// 拍攝流程發出觸覺與語音回饋的出口，依 [accessibility] 決定要不要發。
+  late final CaptureFeedback feedback;
+
+  /// 開啟外部網址（隱私政策）。
+  final UrlOpener openUrl;
 
   /// 拍下的照片：存在 App 私有目錄，不自動上傳。
   final PhotoStore photoStore;

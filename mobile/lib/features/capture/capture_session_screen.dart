@@ -10,6 +10,7 @@ import '../../app/screen_keys.dart';
 import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
+import '../../core/accessibility/capture_feedback.dart';
 import '../../core/camera/camera_lens.dart';
 import '../../core/camera/camera_permission.dart';
 import '../../core/camera/camera_service.dart';
@@ -93,6 +94,8 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     _shutterController ??= ShutterController(
       camera: _camera,
       store: services.photoStore,
+      // 觸覺回饋走 services.feedback，使用者在「我的」關閉後就不再震動。
+      haptic: () => services.feedback.haptic(HapticKind.shutter),
     );
   }
 

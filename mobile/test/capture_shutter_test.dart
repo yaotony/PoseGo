@@ -6,6 +6,7 @@ import 'package:posego/app/app_router.dart';
 import 'package:posego/app/posego_app.dart';
 import 'package:posego/app/routes.dart';
 import 'package:posego/app/screen_keys.dart';
+import 'package:posego/core/accessibility/accessibility_settings.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/capture/photo_store.dart';
 import 'package:posego/features/capture/capture_controls.dart';
@@ -29,7 +30,10 @@ void main() {
 
   tearDown(() => router.dispose());
 
-  Future<void> pumpSession(WidgetTester tester) async {
+  Future<void> pumpSession(
+    WidgetTester tester, {
+    AccessibilitySettings? accessibility,
+  }) async {
     useZhTwPhone(tester);
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -54,6 +58,7 @@ void main() {
           ),
           camera: camera,
           photoStore: store,
+          accessibility: accessibility,
         ),
         router: router,
       ),
@@ -95,6 +100,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(camera.captureCalls, 1);
       expect(haptics, ['HapticFeedbackType.heavyImpact']);
+      expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);
+    });
+
+    testWidgets('在「我的」關閉觸覺回饋後，倒數拍照不再震動', (tester) async {
+      // 拍攝畫面已開啟時才關閉，確認是每次發出前才讀設定。
+      final accessibility = AccessibilitySettings();
+      await pumpSession(tester, accessibility: accessibility);
+      await selectSeconds(tester, '3 秒');
+      accessibility.setHaptics(false);
+
+      await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(camera.captureCalls, 1);
+      expect(haptics, isEmpty);
       expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);
     });
 

@@ -1,3 +1,4 @@
+import 'package:posego/core/accessibility/accessibility_settings.dart';
 import 'package:posego/core/api/pose_api_client.dart';
 import 'package:posego/core/camera/camera_lens.dart';
 import 'package:posego/core/camera/camera_permission.dart';
@@ -48,6 +49,7 @@ AppServices fakeServices({
   PhotoStore? photoStore,
   GalleryAccess? galleryAccess,
   PoseCollectionStore? poseCollection,
+  AccessibilitySettings? accessibility,
   PoseApiClient? poseApi,
 }) => AppServices(
   camera: camera ?? StubCameraService(),
@@ -56,6 +58,7 @@ AppServices fakeServices({
   photoStore: photoStore,
   galleryAccess: galleryAccess,
   poseCollection: poseCollection ?? InMemoryPoseCollectionStore(),
+  accessibility: accessibility,
   poseApi: poseApi,
 );
 
