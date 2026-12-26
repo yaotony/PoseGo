@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "slug": "garden-bench-relax",
+  "reviewed": false,
+  "reviewedBy": null,
+  "reviewedAt": null,
+  "source": "photo-estimate",
+  "notes": "依根目錄 assets/poses/garden-bench-relax.png 示範照（AI 合成）目測關節位置推估。未審核範例：坐姿、雙臂攤開靠椅背。坐姿的大腿朝向鏡頭，2D 髖角與膝角容易失真，需實機錄製後再審核。",
+  "mirrorable": true,
+  "angles": [
+    {
+      "joint": "leftShoulder",
+      "target": 85,
+      "tolerance": 20
+    },
+    {
+      "joint": "rightShoulder",
+      "target": 85,
+      "tolerance": 20
+    },
+    {
+      "joint": "leftElbow",
+      "target": 150,
+      "tolerance": 25
+    },
+    {
+      "joint": "rightElbow",
+      "target": 150,
+      "tolerance": 25
+    },
+    {
+      "joint": "leftHip",
+      "target": 100,
+      "tolerance": 25
+    },
+    {
+      "joint": "rightHip",
+      "target": 100,
+      "tolerance": 25
+    }
+  ],
+  "spans": []
+}

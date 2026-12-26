@@ -58,14 +58,14 @@
 
 **關閉方式**：
 
-1. **App 內**：「我的 → 即時姿勢教練」關閉後，拍攝畫面不再建立 MediaPipe task、不再送任何畫面給 MediaPipe，
-   因此不會再產生新的 metrics；拍照、計時器、快門照常可用。若本次執行期間已建立過 task，關閉後該 task 不再處理畫面。
-   **限制**：這個設定目前只存在記憶體，App 重開會回到「開啟」，持久化與首次使用前的同意流程待 owner 決定（見下方）。
+1. **App 內**：「我的 → 隱私與同意 → 即時姿勢教練」（即「裝置端姿勢辨識」同意）撤回後，拍攝畫面不再建立 MediaPipe task、
+   不再送任何畫面給 MediaPipe，因此不會再產生新的 metrics；拍照、計時器、快門照常可用。若本次執行期間已建立過 task，
+   撤回後該 task 立即停止處理畫面。撤回狀態存在本機，App 重開後仍然有效（見下一節「同意與撤回」）。
 2. **網路層**（企業或測試環境）：在網路層拒絕連到 `play.googleapis.com/log`；推論不受影響。要「拒絕連線」而不是丟封包，
    否則 task 關閉時會等到逾時（iOS 約 4 秒）。
 
-**待 owner 決定**（AI_SPIKE_REPORT §4.4 第 1 點）：預設開啟還是首次使用前先取得同意；同意紀錄是否納入下方 Consent events；
-隱私權政策與 App Privacy 申報內容。iOS 上架前另需在 `ios/Runner/PrivacyInfo.xcprivacy` 宣告 MediaPipe 使用的
+**待 owner 決定**（AI_SPIKE_REPORT §4.4 第 1 點）：預設開啟還是首次使用前先取得同意（目前維持預設開啟、可隨時撤回，
+首次使用前的同意流程尚未實作）；隱私權政策與 App Privacy 申報內容。iOS 上架前另需在 `ios/Runner/PrivacyInfo.xcprivacy` 宣告 MediaPipe 使用的
 required-reason API（FileTimestamp `C617.1`、UserDefaults `CA92.1`，見套件文件），本 issue 尚未加入。
 ## Account sync: favorites and capture sessions
 Signed-in users get two things synced with the API (#39). Signed-out users stay fully local and the app makes no network calls for these features.
@@ -88,6 +88,26 @@ Handling rules:
 - These records are personal data (account-linked usage history). Retention period and deletion on account removal follow the account deletion workflow (see THREAT_MODEL DB-04, DB-06, SYN-06); both are still open decisions.
 - The sync code must not log tokens, slugs together with user identifiers, or request bodies.
 
+## 同意與撤回（issue #37）
+
+「我的 → 隱私與同意」列出兩個同意項目，各自可隨時開啟或撤回，變更立即生效：
+
+| 項目 | 代碼（`purpose`） | 預設 | 撤回後的效果 |
+|---|---|---|---|
+| 裝置端姿勢辨識（即時姿勢教練） | `on_device_live_coach` | 開啟 | 拍攝畫面不啟動 `PoseEstimator`、不載入 MediaPipe，因此不產生 MediaPipe 使用量 metrics；拍照照常可用。拍攝中撤回，辨識立即停止 |
+| 雲端照片分析 | `cloud_photo_critique` | 關閉 | 目前沒有對應功能，只記錄選擇；功能上線前須再說明並徵求同意 |
+
+**本機紀錄**：每個項目存最近一次決定，欄位為 `purpose`、`granted`、`policyVersion`、`recordedAt`（本機時間，UTC ISO-8601），
+存在 shared_preferences（key：`posego.consent.<purpose>`）。沒有紀錄代表使用者還沒做過選擇，套用預設值；
+紀錄格式損毀時視為沒有紀錄。「撤回」永遠有效；舊政策版本的「同意」在政策版本更新後失效，回到預設值，需重新取得。
+這份本機紀錄只是使用者設定，不等於伺服器端的法律舉證紀錄：#40 接上 API 後，由 `ConsentStore` 介面的另一個實作把決定
+同步到 `consent_records`（欄位設計見 THREAT_MODEL §6），伺服器時間為準。
+
+**無障礙設定**（語音提示、觸覺回饋、大字模式）只存本機的開關，不含個人資料，不上傳。
+
+**隱私政策連結**：「我的 → 關於 → 隱私政策」在瀏覽器開啟 `POSEGO_PRIVACY_POLICY_URL`（建置時以 `--dart-define` 設定；
+未設定時指向本 repo 的 `docs/DATA_PRIVACY_SECURITY.md`）。正式的隱私政策網址待 owner 決定。
+
 ## Required controls
 - TLS in transit; encryption at rest.
 - Secrets stored in deployment secret manager, never committed.
@@ -103,7 +123,7 @@ Record the purpose, policy version, timestamp, user, and withdrawal where applic
 - optional cloud photo critique,
 - optional cloud scene analysis,
 - optional product-improvement data contribution (off by default),
-- on-device live pose coach, if the owner decides that MediaPipe usage metrics require prior consent (see above).
+- on-device live pose coach, if the owner decides that MediaPipe usage metrics require prior consent (see above). The app already lets users withdraw it and keeps a local record (see 同意與撤回).
 
 ## Incident response
 Define breach triage, containment, notification decision process, credential rotation and evidence preservation before public launch.

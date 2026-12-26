@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -10,10 +12,12 @@ import '../../app/screen_keys.dart';
 import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
+import '../../core/accessibility/capture_feedback.dart';
 import '../../core/camera/camera_lens.dart';
 import '../../core/camera/camera_permission.dart';
 import '../../core/camera/camera_service.dart';
 import '../../core/di/app_services.dart';
+import '../../core/pose/coach/pose_reference_repository.dart';
 import '../../core/sync/capture_session_record.dart';
 import '../../core/sync/capture_session_recorder.dart';
 import '../../l10n/app_localizations.dart';
@@ -23,6 +27,8 @@ import '../../shared/poses/pose_source.dart';
 import '../../shared/widgets/sticker_card.dart';
 import 'capture_controls.dart';
 import 'capture_overlays.dart';
+import 'coach_prompt_controller.dart';
+import 'coach_prompt_panel.dart';
 import 'live_pose_overlay.dart';
 import 'shutter_controller.dart';
 
@@ -31,8 +37,8 @@ abstract final class CaptureSessionKeys {
   static const close = Key('capture.close');
   static const poseLabel = Key('capture.poseLabel');
   static const countdown = Key('capture.countdown');
-  static const coachAdjust = Key('capture.coach.adjust');
-  static const coachAchieved = Key('capture.coach.achieved');
+  static const coachAdjust = CoachPromptKeys.adjust;
+  static const coachAchieved = CoachPromptKeys.achieved;
   static const timer = CaptureControlKeys.timer;
   static const flip = CaptureControlKeys.flip;
   static const shutter = CaptureControlKeys.shutter;
@@ -45,10 +51,14 @@ abstract final class CaptureSessionKeys {
 /// 腳架拍攝畫面。
 ///
 /// 全幅預覽（[AppServices.camera] 的 `buildPreview`）、三分格線、
-/// 白色骨架導引、右上黃色倒數貼紙、左下紅／綠修正提示、底部白色控制列。
-/// 倒數與修正提示仍是假狀態：倒數顯示目前選的秒數，提示固定一紅一綠。
-/// 即時骨架與「即時教練暫停」提示由 [LivePoseOverlay] 負責。
+/// 白色骨架導引、右上黃色倒數貼紙、左下提示區、底部白色控制列。
+/// 即時骨架由 [LivePoseOverlay] 負責；它把每個畫面交給 [CoachPromptController]
+/// 與這個姿勢經人工審核的參考姿勢比對，提示區（[CoachPromptPanel]）同時只顯示一條
+/// 修正提示、「姿勢到位」或「即時教練暫停」。未審核的姿勢只畫骨架、不出提示。
 /// 手動快門永遠在控制列中央，不依賴 AI。
+///
+/// 非 release 版長按姿勢名牌會錄製 2 秒的關鍵點，產生參考姿勢 JSON 並複製到
+/// 剪貼簿（審核流程見 docs/COACH_REFERENCE_POSES.md）。
 ///
 /// 相機生命週期：進入畫面先查詢權限（不跳系統對話框），未允許就換成權限說明頁；
 /// 允許才開啟相機。App 進背景（inactive／hidden／paused）時釋放相機，回前景重新
@@ -76,6 +86,9 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   late CameraService _camera;
   late CameraPermissionGateway _permission;
   ShutterController? _shutterController;
+  final CoachPromptController _coach = CoachPromptController();
+  PoseReferenceRepository? _references;
+  String? _referenceSlug;
 
   // 這次拍攝的 metadata（離開畫面時上傳，見 [dispose]）。
   // 張數只算實際存檔的照片（stub 相機沒有檔案，不算）。
@@ -105,16 +118,17 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     _shutterController ??= ShutterController(
       camera: _camera,
       store: services.photoStore,
+      // 觸覺回饋走 services.feedback，使用者在「我的」關閉後就不再震動。
+      haptic: () => services.feedback.haptic(HapticKind.shutter),
     );
+    _references ??= PoseReferenceRepository(DefaultAssetBundle.of(context));
+    unawaited(_loadReference());
   }
 
   @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _shutter.dispose();
-    unawaited(_camera.dispose());
-    _recordSession();
-    super.dispose();
+  void didUpdateWidget(CaptureSessionScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.poseId != widget.poseId) unawaited(_loadReference());
   }
 
   /// 拍了至少一張才算一次拍攝。記錄失敗（或未登入）不影響離開畫面。
@@ -138,6 +152,46 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
           )
           .catchError((Object e) => debugPrint('記錄拍攝 session 失敗：$e')),
     );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _shutter.dispose();
+    unawaited(_camera.dispose());
+    _coach.dispose();
+    _recordSession();
+    super.dispose();
+  }
+
+  /// 載入這個姿勢的參考姿勢；沒有檔案或未審核時提示區不出修正提示。
+  Future<void> _loadReference() async {
+    final slug = PoseSourceScope.of(context).byIdOrDefault(widget.poseId).slug;
+    if (slug == _referenceSlug) return;
+    _referenceSlug = slug;
+    _coach.setReference(null);
+    final reference = await _references!.load(slug);
+    if (!mounted || _referenceSlug != slug) return;
+    _coach.setReference(reference);
+  }
+
+  /// 開發用隱藏功能：錄製參考姿勢並把 JSON 複製到剪貼簿。
+  Future<void> _recordReference() async {
+    final l10n = AppLocalizations.of(context);
+    final slug = PoseSourceScope.of(context).byIdOrDefault(widget.poseId).slug;
+    _showMessage(l10n.captureReferenceRecording);
+    final recorded = await _coach.record(slug: slug);
+    if (!mounted) return;
+    if (recorded == null) {
+      _showMessage(l10n.captureReferenceFailed);
+      return;
+    }
+    final json = const JsonEncoder.withIndent('  ')
+        .convert(recorded.reference.toJson());
+    debugPrint('PoseGo reference pose ($slug):\n$json');
+    await Clipboard.setData(ClipboardData(text: json));
+    if (!mounted) return;
+    _showMessage(l10n.captureReferenceCopied(recorded.frames));
   }
 
   @override
@@ -320,7 +374,10 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                     ),
                   ),
                 ),
-                LivePoseOverlay(cameraReady: _phase == _CameraPhase.ready),
+                LivePoseOverlay(
+                  cameraReady: _phase == _CameraPhase.ready,
+                  coach: _coach,
+                ),
                 if (_phase == _CameraPhase.error) _CameraError(onRetry: _start),
                 SafeArea(
                   bottom: false,
@@ -332,6 +389,9 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                           PoseCopy.forPose(l10n, pose).name,
                         ),
                         onClose: _close,
+                        onPoseLabelLongPress: kReleaseMode
+                            ? null
+                            : _recordReference,
                       ),
                       const SizedBox(height: PoseGoSpace.md),
                       Align(
@@ -347,9 +407,11 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                         ),
                       ),
                       const Spacer(),
-                      const Padding(
-                        padding: EdgeInsets.only(left: PoseGoSpace.gutter),
-                        child: _CoachPrompts(),
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          left: PoseGoSpace.gutter,
+                        ),
+                        child: CoachPromptPanel(controller: _coach),
                       ),
                       const SizedBox(height: PoseGoSpace.md),
                       CaptureControlBar(
@@ -418,10 +480,17 @@ class _CameraError extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.poseLabel, required this.onClose});
+  const _TopBar({
+    required this.poseLabel,
+    required this.onClose,
+    this.onPoseLabelLongPress,
+  });
 
   final String poseLabel;
   final VoidCallback onClose;
+
+  /// 長按姿勢名牌（開發用錄製參考姿勢；release 版為 null）。
+  final VoidCallback? onPoseLabelLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -443,21 +512,24 @@ class _TopBar extends StatelessWidget {
           ),
           const SizedBox(width: PoseGoSpace.md),
           Flexible(
-            child: StickerCard(
-              key: CaptureSessionKeys.poseLabel,
-              angle: -2,
-              edgeWidth: PoseGoSticker.edgeSmall,
-              borderRadius: PoseGoRadius.stickerSmall,
-              elevation: StickerElevation.low,
-              padding: const EdgeInsets.symmetric(
-                horizontal: PoseGoSpace.md,
-                vertical: PoseGoSpace.sm,
-              ),
-              child: Text(
-                poseLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall,
+            child: GestureDetector(
+              onLongPress: onPoseLabelLongPress,
+              child: StickerCard(
+                key: CaptureSessionKeys.poseLabel,
+                angle: -2,
+                edgeWidth: PoseGoSticker.edgeSmall,
+                borderRadius: PoseGoRadius.stickerSmall,
+                elevation: StickerElevation.low,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: PoseGoSpace.md,
+                  vertical: PoseGoSpace.sm,
+                ),
+                child: Text(
+                  poseLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
               ),
             ),
           ),
@@ -497,67 +569,6 @@ class _CountdownSticker extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// 左下修正提示：紅＝要調整，薄荷＝已達成。提示會停留到做到為止（目前為靜態示意）。
-class _CoachPrompts extends StatelessWidget {
-  const _CoachPrompts();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final p = context.palette;
-    final style = Theme.of(context).textTheme.titleMedium;
-    const padding = EdgeInsets.symmetric(
-      horizontal: PoseGoSpace.md + 2,
-      vertical: PoseGoSpace.sm + 2,
-    );
-    final adjust = l10n.captureCoachLowerLeftShoulder;
-    final achieved = l10n.captureCoachFullBodyInFrame;
-    return Semantics(
-      liveRegion: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          StickerCard.tone(
-            key: CaptureSessionKeys.coachAdjust,
-            tone: StickerTone.red,
-            palette: p,
-            angle: -2,
-            edgeWidth: PoseGoSticker.edgeSmall,
-            borderRadius: PoseGoRadius.stickerSmall,
-            elevation: StickerElevation.low,
-            padding: padding,
-            semanticLabel: l10n.captureCoachAdjustSemantics(adjust),
-            child: Text(
-              adjust,
-              style: style?.copyWith(color: StickerTone.red.foreground(p)),
-            ),
-          ),
-          const SizedBox(height: PoseGoSpace.md),
-          StickerCard(
-            key: CaptureSessionKeys.coachAchieved,
-            fill: p.achieved,
-            angle: 2,
-            edgeWidth: PoseGoSticker.edgeSmall,
-            borderRadius: PoseGoRadius.stickerSmall,
-            elevation: StickerElevation.low,
-            padding: padding,
-            semanticLabel: l10n.captureCoachAchievedSemantics(achieved),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(child: Text(achieved, style: style)),
-                const SizedBox(width: PoseGoSpace.xs),
-                const Icon(Icons.check_rounded, size: 22),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

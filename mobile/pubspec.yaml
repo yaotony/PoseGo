@@ -18,9 +18,11 @@ dependencies:
   intl: ^0.20.3
   # 官方 MediaPipe Tasks（Apache-2.0，0.x）；升級要重跑實機量測，見 docs/AI_SPIKE_REPORT.md §3.5。
   mediapipe_vision: ^0.7.0
+  package_info_plus: ^10.2.2
   path_provider: ^2.1.7
   permission_handler: ^13.1.1
   shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -42,6 +44,8 @@ flutter:
     # 第三方授權全文（MediaPipe NOTICE 等），由「我的 → 開放原始碼授權」顯示。
     - assets/licenses/
     - assets/poses/
+    # 即時教練的參考姿勢（角度目標與人工審核紀錄），格式見 docs/COACH_REFERENCE_POSES.md。
+    - assets/poses/references/
 
   # 內建字型（SIL OFL 1.1），來源與子集化方式見 assets/fonts/README.md。
   fonts:

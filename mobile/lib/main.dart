@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/posego_app.dart';
+import 'core/accessibility/accessibility_settings.dart';
+import 'core/consent/consent_store.dart';
 import 'core/api/http_posego_api_client.dart';
 import 'core/auth/auth_session.dart';
 import 'core/collection/pose_collection_store.dart';
@@ -54,6 +56,11 @@ Future<void> main() async {
   runApp(
     PoseGoApp(
       services: AppServices.shell(
+        consent: SharedPrefsConsentStore(prefs),
+        accessibility: AccessibilitySettings(
+          store: SharedPrefsAccessibilityStore(prefs),
+        ),
+
         poseCollection: collection,
         auth: auth,
         captureSessions: recorder,
