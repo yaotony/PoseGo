@@ -1,0 +1,10 @@
+{
+ "pose": "浪邊打水漂",
+ "scene": "beach",
+ "gender": "M",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "側身站在浪邊彎腰做出打水漂動作，手臂往後拉，另一手平舉保持平衡，看向海面，穿短褲",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "slug": "mountain-point-far",
-  "reviewed": true,
-  "reviewedBy": "Claude Code（依示範照推估，待 owner 實機覆核）",
-  "reviewedAt": "2026-12-25",
+  "reviewed": false,
+  "reviewedBy": null,
+  "reviewedAt": null,
   "source": "photo-estimate",
   "notes": "依根目錄 assets/poses/mountain-point-far.png 示範照（AI 合成）目測關節位置推估。一手往側邊平舉指向遠方（肩角約 100 度、手肘伸直），另一手扶背包肩帶（肩角約 25 度、手肘彎約 55 度）。左右相反也接受。",
   "mirrorable": true,

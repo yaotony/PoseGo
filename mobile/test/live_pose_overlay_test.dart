@@ -49,7 +49,7 @@ void main() {
   Future<void> expectShutterWorks(WidgetTester tester) async {
     await tester.tap(find.byKey(CaptureSessionKeys.shutter));
     await tester.pumpAndSettle();
-    // 拍到照片後進檢視連拍頁（issue #30）。
+    // 拍到照片後進入檢視連拍頁（#30）。
     expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);
   }
 

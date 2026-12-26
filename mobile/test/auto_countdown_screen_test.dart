@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:posego/app/app_router.dart';
@@ -52,16 +55,19 @@ void main() {
     router = createAppRouter(initialLocation: Routes.captureSessionFor(pose));
     useZhTwPhone(tester);
     await tester.pumpWidget(
-      PoseGoApp(
-        services: AppServices(
-          camera: RecordingCameraService(photoPath: '/tmp/p.jpg'),
-          poseEstimator: estimator,
-          cameraPermission: FakeCameraPermissionGateway(
-            currentStatus: CameraPermissionStatus.granted,
+      DefaultAssetBundle(
+        bundle: _ReviewedReferenceBundle(rootBundle),
+        child: PoseGoApp(
+          services: AppServices(
+            camera: RecordingCameraService(photoPath: '/tmp/p.jpg'),
+            poseEstimator: estimator,
+            cameraPermission: FakeCameraPermissionGateway(
+              currentStatus: CameraPermissionStatus.granted,
+            ),
+            liveCoach: LiveCoachSettings(enabled: liveCoachEnabled),
           ),
-          liveCoach: LiveCoachSettings(enabled: liveCoachEnabled),
+          router: router,
         ),
-        router: router,
       ),
     );
     await tester.pumpAndSettle();
@@ -261,4 +267,28 @@ void main() {
     expect(find.textContaining('即時教練已關閉，無法自動倒數'), findsOneWidget);
     await leave(tester);
   });
+}
+
+/// 參考姿勢檔目前都是未審核；這個 bundle 在測試中把
+/// `assets/poses/references/*.json` 視為已審核（範例檔 garden-bench-relax 維持未審核）。
+class _ReviewedReferenceBundle extends CachingAssetBundle {
+  _ReviewedReferenceBundle(this._inner);
+
+  final AssetBundle _inner;
+
+  @override
+  Future<ByteData> load(String key) async {
+    final data = await _inner.load(key);
+    if (!key.startsWith('assets/poses/references/') ||
+        key.contains('garden-bench-relax')) {
+      return data;
+    }
+    final json =
+        (jsonDecode(utf8.decode(data.buffer.asUint8List())) as Map)
+            .cast<String, Object?>()
+          ..['reviewed'] = true
+          ..['reviewedBy'] = 'test'
+          ..['reviewedAt'] = '2026-12-25';
+    return ByteData.sublistView(utf8.encode(jsonEncode(json)));
+  }
 }

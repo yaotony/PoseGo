@@ -37,7 +37,7 @@ class CameraPermissionScreen extends StatefulWidget {
   /// 是否一進來就顯示永久拒絕畫面（拍攝畫面查到永久拒絕時導過來）。
   final bool initiallyBlocked;
 
-  /// 允許後要帶到拍攝畫面的姿勢。
+  /// 允許後進入拍攝畫面時要對齊的姿勢。
   final String? poseId;
 
   @override

@@ -14,6 +14,7 @@ import 'package:posego/core/di/app_services.dart';
 import 'package:posego/features/capture/capture_onboarding_screen.dart';
 import 'package:posego/features/capture/capture_session_screen.dart';
 import 'package:posego/features/pose_detail/pose_detail_screen.dart';
+import 'package:posego/l10n/app_localizations.dart';
 import 'package:posego/shared/poses/pose.dart';
 import 'package:posego/shared/poses/pose_catalog.dart';
 import 'package:posego/shared/poses/pose_photo.dart';
@@ -78,45 +79,77 @@ void main() {
     expect(find.text('用這個姿勢拍'), findsOneWidget);
   });
 
-  testWidgets('示範照缺檔時顯示佔位，不會崩潰', (tester) async {
-    // 32 張示範照都已到齊，用一個沒有圖檔的假姿勢驗證 errorBuilder。
+  Future<void> pumpPhoto(WidgetTester tester, Pose pose, Size size) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox.fromSize(
+              size: size,
+              child: PosePhoto(pose: pose),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('示範照缺檔時顯示佔位：骨架、姿勢名與「示範照準備中」，不會崩潰', (tester) async {
+    // 用一個沒有圖檔的假姿勢驗證 errorBuilder（示範照分批到，缺圖是常態）。
     const missing = Pose(
       slug: 'no-such-photo',
       scene: PoseScene.other,
       gender: PoseGender.female,
       difficulty: PoseDifficulty.beginner,
       framing: PoseFraming.full,
+      style: PoseStyle.natural,
+      cameraAngle: CameraAngle.eyeLevel,
       tone: StickerTone.grape,
     );
     expect(File(missing.imageAsset).existsSync(), isFalse);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light(),
-        home: const Scaffold(
-          body: SizedBox(
-            width: 240,
-            height: 300,
-            child: PosePhoto(pose: missing),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
 
+    // 大圖（姿勢詳情）：顯示姿勢名（找不到文案時用 slug）。
+    await pumpPhoto(tester, missing, const Size(320, 400));
     expect(tester.takeException(), isNull);
     expect(find.byType(PosePhotoPlaceholder), findsOneWidget);
+    expect(find.text('no-such-photo'), findsOneWidget);
+    expect(find.text('示範照準備中'), findsOneWidget);
+
+    // 小圖（貼紙裡）：不重複姿勢名，只留骨架與說明。
+    await pumpPhoto(tester, missing, const Size(120, 140));
+    expect(tester.takeException(), isNull);
+    expect(find.text('no-such-photo'), findsNothing);
+    expect(find.text('示範照準備中'), findsOneWidget);
   });
 
-  test('catalog 的 32 張示範照（1x 與 3.0x）都已放進 mobile/assets/poses', () {
+  test('已同步的示範照 1x 與 3.0x 成對且已壓縮；最早 32 式都在；mobile/assets 不超過 60 MB', () {
     for (final pose in PoseCatalog.all) {
       final name = pose.imageAsset.split('/').last;
-      expect(File(pose.imageAsset).existsSync(), isTrue, reason: '缺 1x：$name');
-      expect(
-        File('assets/poses/3.0x/$name').existsSync(),
-        isTrue,
-        reason: '缺 3.0x：$name',
-      );
+      final lo = File(pose.imageAsset);
+      final hi = File('assets/poses/3.0x/$name');
+      expect(lo.existsSync(), hi.existsSync(), reason: '1x 與 3.0x 要成對：$name');
+      if (!hi.existsSync()) continue;
+      // 最長邊 1080／360、JPEG 品質 75 時遠低於這兩個上限（見 sync_pose_assets.py）。
+      expect(hi.lengthSync(), lessThan(400 * 1024), reason: '3.0x 未壓縮：$name');
+      expect(lo.lengthSync(), lessThan(60 * 1024), reason: '1x 未壓縮：$name');
     }
+    for (final slug in const [
+      'beach-look-back',
+      'wall-arms-up',
+      'garden-twirl',
+    ]) {
+      expect(File('assets/poses/$slug.jpg').existsSync(), isTrue, reason: slug);
+    }
+    final total = Directory('assets')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .fold<int>(0, (sum, f) => sum + f.lengthSync());
+    expect(total, lessThan(60 * 1024 * 1024));
   });
 
   testWidgets('「用這個姿勢拍」走完 onboarding 後進拍攝畫面並帶入姿勢名', (tester) async {
@@ -143,7 +176,7 @@ void main() {
 
   testWidgets('走完過 onboarding 時直接進拍攝畫面', (tester) async {
     services.captureOnboarding.markCompleted();
-    // 拍攝畫面進來會先查權限（#31），未允許會轉到權限說明頁。
+    // 拍攝畫面會先查相機權限（#26），未允許時導向權限說明頁。
     (services.cameraPermission as FakeCameraPermissionGateway).currentStatus =
         CameraPermissionStatus.granted;
     await pumpDetail(tester, 'other-skateboard');
@@ -154,7 +187,7 @@ void main() {
     expect(find.text('滑板腋下 · 腳架模式'), findsOneWidget);
   });
 
-  testWidgets('32 個姿勢都能開啟詳情並顯示姿勢名', (tester) async {
+  testWidgets('320 個姿勢都能開啟詳情並顯示姿勢名', (tester) async {
     await pumpDetail(tester, PoseCatalog.all.first.slug);
     for (final pose in PoseCatalog.all) {
       router.go(Routes.poseDetail(pose.slug));

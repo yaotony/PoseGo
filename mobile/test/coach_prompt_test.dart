@@ -69,7 +69,7 @@ void main() {
 
     test('已審核的參考姿勢：偏差時給一條提示', () {
       final controller = CoachPromptController()
-        ..setReference(loadReferenceAsset('wall-arms-up'));
+        ..setReference(loadReviewedReferenceAsset('wall-arms-up'));
       addTearDown(controller.dispose);
       feed(controller, leftShoulder: 90);
       expect(controller.coachable, isTrue);
@@ -94,7 +94,7 @@ void main() {
 
     test('AI 失效（暫停）時清掉提示，狀態沿用即時教練的暫停', () {
       final controller = CoachPromptController()
-        ..setReference(loadReferenceAsset('wall-arms-up'));
+        ..setReference(loadReviewedReferenceAsset('wall-arms-up'));
       addTearDown(controller.dispose);
       feed(controller, leftShoulder: 90);
       expect(controller.cue, CoachCue.raiseLeftArm);
@@ -120,15 +120,18 @@ void main() {
       router = createAppRouter(initialLocation: Routes.captureSessionFor(pose));
       useZhTwPhone(tester);
       await tester.pumpWidget(
-        PoseGoApp(
-          services: AppServices(
-            camera: RecordingCameraService(photoPath: '/tmp/p.jpg'),
-            poseEstimator: estimator,
-            cameraPermission: FakeCameraPermissionGateway(
-              currentStatus: CameraPermissionStatus.granted,
+        DefaultAssetBundle(
+          bundle: _ReviewedReferenceBundle(rootBundle),
+          child: PoseGoApp(
+            services: AppServices(
+              camera: RecordingCameraService(photoPath: '/tmp/p.jpg'),
+              poseEstimator: estimator,
+              cameraPermission: FakeCameraPermissionGateway(
+                currentStatus: CameraPermissionStatus.granted,
+              ),
             ),
+            router: router,
           ),
-          router: router,
         ),
       );
       await tester.pumpAndSettle();
@@ -255,4 +258,28 @@ void main() {
       await leave(tester);
     });
   });
+}
+
+/// 參考姿勢檔目前都是未審核；這個 bundle 把 `assets/poses/references/*.json`
+/// 在測試中視為已審核，驗證畫面在「有已審核姿勢」時的提示行為。
+class _ReviewedReferenceBundle extends CachingAssetBundle {
+  _ReviewedReferenceBundle(this._inner);
+
+  final AssetBundle _inner;
+
+  @override
+  Future<ByteData> load(String key) async {
+    final data = await _inner.load(key);
+    if (!key.startsWith('assets/poses/references/') ||
+        key.contains('garden-bench-relax')) {
+      return data; // 範例檔維持未審核，供「未審核不出提示」的測試使用
+    }
+    final json =
+        (jsonDecode(utf8.decode(data.buffer.asUint8List())) as Map)
+            .cast<String, Object?>()
+          ..['reviewed'] = true
+          ..['reviewedBy'] = 'test'
+          ..['reviewedAt'] = '2026-12-25';
+    return ByteData.sublistView(utf8.encode(jsonEncode(json)));
+  }
 }
