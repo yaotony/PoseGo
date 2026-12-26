@@ -1,0 +1,13 @@
+# gitleaks 設定：沿用預設規則，只把本機儲存的鍵名排除（yaotony/PoseGo#71）。
+# shared_preferences 的鍵名長得像 'posego.a11y.haptics'，會被 generic-api-key 誤判。
+title = "PoseGo gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "App 本機儲存鍵名不是祕密"
+regexTarget = "match"
+regexes = [
+  '''posego\.[A-Za-z0-9_.]+''',
+]
