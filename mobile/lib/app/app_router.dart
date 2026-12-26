@@ -8,6 +8,7 @@ import '../features/capture/capture_review_screen.dart';
 import '../features/capture/capture_session_screen.dart';
 import '../features/favorites/favorites_screen.dart';
 import '../features/gallery/gallery_screen.dart';
+import '../features/guide/composition_guide_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/me/me_screen.dart';
 import '../features/pose_detail/pose_detail_screen.dart';
@@ -67,6 +68,11 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
         path: Routes.poseDetailPattern,
         builder: (context, state) =>
             PoseDetailScreen(poseId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: Routes.compositionGuide,
+        builder: (context, state) => const CompositionGuideScreen(),
       ),
       GoRoute(
         parentNavigatorKey: rootKey,
