@@ -489,4 +489,148 @@ const poseCopyEnCity = <String, PoseCopy>{
     framing: 'Half body, you and the reflection each take half the frame.',
     safety: 'Don’t bump the glass, step aside for doors, and skip shops that say no.',
   ),
+  'city-duo-street-hold': PoseCopy(
+    name: 'Strolling hand in hand',
+    body: PoseBodyCopy(
+      head: 'Both turn their heads toward the camera and smile.',
+      shoulders:
+          'Keep the inner shoulders relaxed and let the outer ones swing.',
+      hands: 'Hold the inner hands; the left person carries a jacket, the right person has a hand in a pocket.',
+      waist: 'Stand tall and stay steady while walking.',
+      legs: 'Walk in step with slow strides on flat paving.',
+    ),
+    camera: 'Tripod about 110 cm, 5 m away; 10-second timer, walk in without stopping.',
+    framing:
+        'Full body of both on the right third, with no pole behind the heads.',
+    safety:
+        'Shoot in a pedestrian-only street and keep the tripod out of the way.',
+  ),
+  'city-duo-graffiti-lean': PoseCopy(
+    name: 'Side by side at the graffiti wall',
+    body: PoseBodyCopy(
+      head: 'The left person looks at the camera with a slight chin lift; the right person looks far away.',
+      shoulders: 'Shoulders rest on the wall with the inner ones touching.',
+      hands: 'Cross arms over the chest, fingers relaxed.',
+      waist:
+          'Back lightly on the wall without slumping, leaning slightly inward.',
+      legs: 'The left person bends one foot against the wall; the right person crosses the feet.',
+    ),
+    camera: 'Tripod about 100 cm, 4 m away; 10-second timer plus burst.',
+    framing: 'Full body of both and the graffiti, on the left third.',
+    safety:
+        'Check the wall is clean and dry, keep the tripod out of foot traffic.',
+  ),
+  'city-duo-drink-cheers': PoseCopy(
+    name: 'Street-corner drink cheers',
+    body: PoseBodyCopy(
+      head: 'Heads close, both smiling at the camera.',
+      shoulders: 'Inner shoulders touch; the outer ones stay low.',
+      hands: 'Each holds a drink in the near hand to clink and rests the other on the friend\'s arm.',
+      waist: 'Lean slightly toward the middle with a straight back.',
+      legs: 'Stagger your feet with weight on the back foot.',
+    ),
+    camera:
+        'Tripod about 120 cm, 2.5 m away; timer plus burst, catch the clink.',
+    framing:
+        'Waist-up with cups and hands complete, centred against shop lights.',
+    safety: 'Seal the lids, clink gently, and keep out of pedestrians\' way.',
+  ),
+  'city-duo-bench-earbuds': PoseCopy(
+    name: 'Sharing earbuds on a bench',
+    body: PoseBodyCopy(
+      head: 'Heads close, both looking down at the phone and smiling.',
+      shoulders: 'Shoulders rest together; do not hunch to get closer.',
+      hands: 'One holds the phone while the other holds an earbud; free hands rest on the knees.',
+      waist: 'Relax back against the bench and lean slightly inward.',
+      legs: 'One keeps both feet down, the other crosses legs.',
+    ),
+    camera: 'Tripod about 100 cm, 4 m away, landscape; sit first, then start the timer.',
+    framing: 'Full body of both with the bench and ground in frame, on the right third.',
+    safety: 'Pick a stable bench away from traffic and keep the cable clear of the tripod.',
+  ),
+  'city-duo-mom-shop': PoseCopy(
+    name: 'Mother and daughter window shopping',
+    body: PoseBodyCopy(
+      head: 'Heads close, both looking at the window; the mother talks and smiles.',
+      shoulders: 'Relax the inner shoulders and do not stand stiffly.',
+      hands: 'The mother links the daughter\'s arm and points at the window; the daughter carries a shopping bag.',
+      waist: 'Stand tall and lean slightly toward each other.',
+      legs: 'Match your pace with small steps on flat paving.',
+    ),
+    camera: 'Tripod about 100 cm, 4.5 m away; timer plus burst as you walk in slowly.',
+    framing: 'Full body of both on the right third, window as background.',
+    safety: 'Check the arcade floor for obstacles and keep the tripod out of the walkway.',
+  ),
+  'city-duo-hand-spin': PoseCopy(
+    name: 'Hand-held twirl',
+    body: PoseBodyCopy(
+      head: 'The twirler turns the head to the camera and laughs; the partner watches them.',
+      shoulders: 'The twirler raises an arm; the partner stays relaxed without pulling.',
+      hands: 'The partner supports the raised hand while the twirler opens the other arm.',
+      waist: 'The twirler tightens the core; the partner stays tall and leans slightly.',
+      legs: 'The twirler turns on tiptoe; the partner stands steady.',
+    ),
+    camera: 'Tripod about 90 cm, 4 m away; timer with burst, repeat the twirl several times.',
+    framing:
+        'Full body of both with the swirling hem in frame, on the left third.',
+    safety:
+        'Choose flat non-slip ground, turn slowly and rest if you get dizzy.',
+  ),
+  'city-group-steps-pose': PoseCopy(
+    name: 'Staggered on the street steps',
+    body: PoseBodyCopy(
+      head: 'Everyone looks at the camera with heads tilted different ways, no need to match.',
+      shoulders:
+          'Seated people lean forward; standing people lean on a wall or rail.',
+      hands: 'The top person pockets both hands, the middle one rests a hand on a friend, the bottom one rests on knees.',
+      waist: 'Stand or sit tall with a slight lean or turn.',
+      legs: 'Stagger feet on different steps so none are hidden.',
+    ),
+    camera: 'Tripod about 100 cm, 5 m away, landscape; everyone settles before the timer.',
+    framing: 'Full body of all with staggered heights so every face shows, group centred.',
+    safety: 'Pick wide steps away from crossings and do not lean on loose railings.',
+  ),
+  'city-group-walk-toward': PoseCopy(
+    name: 'Walking toward the camera',
+    body: PoseBodyCopy(
+      head: 'Everyone laughs with a friend; the middle person looks at the camera.',
+      shoulders: 'Let the shoulders swing naturally as you walk.',
+      hands: 'The end people swing arms; the middle person rests a hand on a friend and holds a drink.',
+      waist: 'Stand tall and lean slightly inward so the line feels close.',
+      legs:
+          'Walk in step in a straight line without hiding each other\'s feet.',
+    ),
+    camera: 'Tripod about 80 cm, 8 m away, tilted slightly up, landscape; walk in from afar.',
+    framing:
+        'Full body of the whole line with perspective lines to the distance.',
+    safety: 'Use a pedestrian-only street, walk slowly and keep an arm\'s distance.',
+  ),
+  'city-group-old-street-family': PoseCopy(
+    name: 'Old street family portrait',
+    body: PoseBodyCopy(
+      head:
+          'Everyone smiles at the camera with heads leaning toward the middle.',
+      shoulders: 'Adult children lower the shoulder nearest the elder.',
+      hands: 'The adult children on either side link the elder\'s arms; free hands hang or hold a small bag.',
+      waist: 'Stand tall and lean slightly to the centre.',
+      legs: 'Feet hip-width apart with the camera-side foot slightly forward.',
+    ),
+    camera:
+        'Tripod about 100 cm, 5 m away, landscape; elders take position first.',
+    framing: 'Full body of all centred with shop signs behind and no pole behind heads.',
+    safety: 'Check the ground for the elders and shoot at quiet times.',
+  ),
+  'city-group-plaza-jump': PoseCopy(
+    name: 'Street jump with peace signs',
+    body: PoseBodyCopy(
+      head: 'Everyone laughs at the camera with the chin level and eyes open.',
+      shoulders: 'Let the shoulders carry the arms up without shrugging.',
+      hands: 'Peace signs beside the face; the end people open their outer hand for balance.',
+      waist: 'Sink the waist slightly, then stay tall mid-air.',
+      legs: 'Jump together, toes relaxed, and land with soft knees.',
+    ),
+    camera: 'Tripod about 60 cm, 6 m away, tilted up, landscape; timer plus burst on a shared count.',
+    framing: 'Full body with space above the heads and below the feet, group low-centre.',
+    safety: 'Pick flat dry paving far from roads and keep an arm\'s distance when landing.',
+  ),
 };

@@ -109,7 +109,7 @@ void main() {
     );
   });
 
-  testWidgets('全部篩選清掉後，8 個場景各先顯示女 2＋男 2 式，旁邊標示 40 式', (tester) async {
+  testWidgets('全部篩選清掉後，8 個場景各先顯示女 2＋男 2 式，旁邊標示 50 式', (tester) async {
     await pumpGallery(tester);
     await showAll(tester);
 
@@ -141,13 +141,13 @@ void main() {
         reason: '$scene 收合時應有 4 式',
       );
       expect(
-        find.descendant(of: section, matching: find.text('看全部 40 式')),
+        find.descendant(of: section, matching: find.text('看全部 50 式')),
         findsOneWidget,
       );
     }
   });
 
-  testWidgets('按「看全部」展開該場景 40 式，再按「收合」回到 4 式', (tester) async {
+  testWidgets('按「看全部」展開該場景 50 式，再按「收合」回到 4 式', (tester) async {
     await pumpGallery(tester);
     await showAll(tester);
 
@@ -157,14 +157,14 @@ void main() {
       matching: find.byType(PoseSticker, skipOffstage: false),
     );
     await tapChip(tester, GalleryKeys.toggle(PoseScene.beach));
-    expect(stickers(), findsNWidgets(40));
+    expect(stickers(), findsNWidgets(50));
     expect(find.text('收合'), findsOneWidget);
 
     await tapChip(tester, GalleryKeys.toggle(PoseScene.beach));
     expect(stickers(), findsNWidgets(4));
   });
 
-  testWidgets('全部場景展開後，320 式都在圖鑑裡', (tester) async {
+  testWidgets('全部場景展開後，400 式都在圖鑑裡', (tester) async {
     await pumpGallery(tester);
     await showAll(tester);
     final scrollable = find
@@ -217,17 +217,22 @@ void main() {
     );
   });
 
-  testWidgets('2 人沒有資料時顯示空狀態，清除篩選後恢復', (tester) async {
+  testWidgets('選 2 人顯示 2 人姿勢與示範照，3 人以上同理，切回 1 人後恢復', (tester) async {
     await pumpGallery(tester);
     await tapChip(tester, keys.people(PeopleFilter.duo));
 
-    expect(find.byKey(GalleryKeys.empty), findsOneWidget);
-    expect(find.text('沒有符合的姿勢'), findsOneWidget);
-
-    await tester.tap(find.byKey(GalleryKeys.clearFilters));
-    await tester.pumpAndSettle();
     expect(find.byKey(GalleryKeys.empty), findsNothing);
+    expect(poseFinder('beach-duo-hand-walk'), findsOneWidget);
+    expect(poseFinder('beach-look-back'), findsNothing);
+
+    await tapChip(tester, keys.people(PeopleFilter.group));
+    expect(find.byKey(GalleryKeys.empty), findsNothing);
+    expect(poseFinder('beach-group-jump-line'), findsOneWidget);
+    expect(poseFinder('beach-duo-hand-walk'), findsNothing);
+
+    await tapChip(tester, keys.people(PeopleFilter.soloFemale));
     expect(poseFinder('beach-look-back'), findsOneWidget);
+    expect(poseFinder('beach-group-jump-line'), findsNothing);
   });
 
   testWidgets('點貼紙開啟詳情', (tester) async {

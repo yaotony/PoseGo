@@ -499,4 +499,143 @@ const poseCopyEnLandmark = <String, PoseCopy>{
     framing: 'Full body on one third, the whole suitcase and the landmark behind you.',
     safety: 'Make sure the case holds your weight and the wheels are locked on flat ground.',
   ),
+  'landmark-duo-heads-together': PoseCopy(
+    name: 'Heads together at the landmark',
+    body: PoseBodyCopy(
+      head: 'Heads touching, both smiling at the camera.',
+      shoulders: 'Inner shoulders press together; outer ones drop.',
+      hands: 'Wrap an arm around the other\'s waist and give a thumbs-up with the free hand.',
+      waist: 'Stand tall and lean in without tilting.',
+      legs: 'Feet hip-width apart, weight even.',
+    ),
+    camera: 'Tripod about 100 cm, 5 m away; timer plus burst after settling.',
+    framing: 'Full body of both with the landmark on the right and unblocked by heads.',
+    safety:
+        'Shoot at quiet times, keep clear of walkways and follow tripod rules.',
+  ),
+  'landmark-duo-hold-spire': PoseCopy(
+    name: 'Holding up the spire',
+    body: PoseBodyCopy(
+      head: 'The holder looks at the tip; the partner laughs at the holder.',
+      shoulders: 'The holder raises the arm and lifts the shoulder; the partner relaxes toward them.',
+      hands: 'The left person stretches the arm with fingers spread toward the tip; the right person gives a thumbs-up and puts a hand on the hip.',
+      waist: 'The holder stands tall with a slight lean back; the partner leans in.',
+      legs: 'The holder plants both feet; the partner stands wide with a low centre of gravity.',
+    ),
+    camera: 'Tripod about 50 cm, 6 m away, aimed up; align the hand with the tip first, then use the timer.',
+    framing:
+        'Full body of both with the landmark top in frame and hand aligned.',
+    safety: 'Fix the tripod first, then adjust your positions; never climb rails to line up.',
+  ),
+  'landmark-duo-plaza-map': PoseCopy(
+    name: 'Checking the map on the plaza',
+    body: PoseBodyCopy(
+      head: 'Heads close over the map; one looks up in the pointing direction.',
+      shoulders: 'Relax the shoulders and lean slightly forward.',
+      hands: 'The left person spreads the map; the right person points and steadies a corner.',
+      waist: 'Stand tall and lean slightly toward the map.',
+      legs: 'Feet hip-width apart with weight on the soles.',
+    ),
+    camera: 'Tripod about 120 cm, 3 m away; discuss naturally while the timer and burst run.',
+    framing: 'Waist-up with hands and map complete on the left third, landmark visible on the right.',
+    safety: 'Stand at the plaza edge, hold the map firmly in wind and keep bags in front.',
+  ),
+  'landmark-duo-steps-back': PoseCopy(
+    name: 'Walking up the steps hand in hand',
+    body: PoseBodyCopy(
+      head: 'The front person glances back at the camera; the other looks at the landmark.',
+      shoulders: 'Relax the shoulders, the looking-back one turning slightly.',
+      hands: 'Hold the inner hands; outer hands swing or carry a small bag.',
+      waist: 'Lean slightly forward while climbing.',
+      legs: 'Step up together with the same foot, firmly planted.',
+    ),
+    camera: 'Tripod about 130 cm at the foot of the steps, 6 m away, aimed slightly down; timer plus burst.',
+    framing: 'Full body of both with the steps leading to the landmark above.',
+    safety: 'Walk slowly, use the handrail and never stop mid-staircase blocking others.',
+  ),
+  'landmark-duo-father-travel': PoseCopy(
+    name: 'Father and daughter travel portrait',
+    body: PoseBodyCopy(
+      head: 'Both smile at the camera, heads leaning toward each other.',
+      shoulders:
+          'The daughter lowers the shoulder near her father; he stays relaxed.',
+      hands: 'She links his arm; he holds a travel hat in the other hand or rests it on hers.',
+      waist: 'Stand tall and lean in naturally.',
+      legs: 'Feet hip-width apart, inner feet close.',
+    ),
+    camera: 'Tripod about 100 cm, 5 m away; timer plus burst.',
+    framing: 'Full body on the right third with the landmark on the left, no lines through the heads.',
+    safety:
+        'Pick stable ground away from edges and rest first if anyone is tired.',
+  ),
+  'landmark-duo-hat-toss': PoseCopy(
+    name: 'Tossing hats together',
+    body: PoseBodyCopy(
+      head: 'Both look up at the hats, laughing with eyes open.',
+      shoulders: 'Relax the shoulders and let the arms carry them upward.',
+      hands:
+          'Each tosses a hat with the near hand while the other arm balances.',
+      waist: 'Stand tall, leaning slightly back with a firm core.',
+      legs: 'Feet hip-width apart with soft knees.',
+    ),
+    camera: 'Tripod about 50 cm, 5 m away, aimed up, burst on; toss when the timer ends.',
+    framing: 'Full body of both with the hats and landmark above, space above heads.',
+    safety: 'Use open ground away from people and never chase a hat toward roads or pools.',
+  ),
+  'landmark-group-two-rows': PoseCopy(
+    name: 'Crouching row in front, standing row behind',
+    body: PoseBodyCopy(
+      head: 'Everyone smiles at the camera; front heads tilt up and back heads tilt down.',
+      shoulders: 'Back-row people rest a hand on the front-row shoulders.',
+      hands: 'Front people make a peace sign and prop the other hand on knees; back people make a peace sign and rest the other hand on friends.',
+      waist: 'Keep a straight back while crouching and lean slightly forward behind them.',
+      legs:
+          'Crouch flat-footed in front; stand hip-width apart behind the gaps.',
+    ),
+    camera: 'Tripod about 90 cm, 6 m away, landscape; front row first, back row after.',
+    framing:
+        'Full body of both rows, group low-centre with the landmark behind.',
+    safety: 'Do not crouch too long and avoid leaning your weight on friends.',
+  ),
+  'landmark-group-plaza-family': PoseCopy(
+    name: 'Family portrait on the plaza',
+    body: PoseBodyCopy(
+      head: 'Everyone smiles with heads leaning in; the seated elders look the most relaxed.',
+      shoulders: 'Back-row people rest hands on the elders\' shoulders; front people lean back.',
+      hands: 'The elders fold hands in the lap; the adults put one hand on the elders and one behind a neighbour.',
+      waist: 'Elders sit tall; the back row leans slightly forward.',
+      legs: 'Elders keep feet together; the others stand hip-width apart clear of hems.',
+    ),
+    camera: 'Tripod about 100 cm, 6 m away, landscape; seat the elders first.',
+    framing: 'Full body of all in the lower half with the landmark above.',
+    safety: 'Seat elders on sturdy chairs on even paving and avoid crowded or construction areas.',
+  ),
+  'landmark-group-mass-jump': PoseCopy(
+    name: 'Everyone jumps at the landmark',
+    body: PoseBodyCopy(
+      head: 'Laugh at the camera or the sky with eyes open.',
+      shoulders: 'Let the arms lift the shoulders rather than shrugging.',
+      hands: 'Both arms overhead; the end people open their outer arms.',
+      waist: 'Sink the waist, then stay tall mid-air.',
+      legs: 'Jump together, toes relaxed, and land with soft knees.',
+    ),
+    camera:
+        'Tripod about 50 cm, 7 m away, aimed up, burst on; jump on the count.',
+    framing: 'Full body with space above and below, group on the lower third and the landmark centred above.',
+    safety: 'Jump on flat ground away from pools and steps with an arm\'s distance between you.',
+  ),
+  'landmark-group-point-up': PoseCopy(
+    name: 'Pointing up at the landmark',
+    body: PoseBodyCopy(
+      head: 'Everyone looks up at the top in awe, faces three-quarters toward the camera.',
+      shoulders: 'The pointing-side shoulder lifts a little, roughly level across the group.',
+      hands: 'One arm points at the tip; the other hangs or rests behind a neighbour.',
+      waist: 'Stand tall and lean slightly back without wobbling.',
+      legs: 'Feet hip-width apart with weight centred.',
+    ),
+    camera:
+        'Tripod about 60 cm, 6 m away, aimed up, landscape; timer plus burst.',
+    framing: 'Full body of all in the lower third with the whole landmark tip above.',
+    safety: 'Rest your neck between shots and never step back into a road.',
+  ),
 };

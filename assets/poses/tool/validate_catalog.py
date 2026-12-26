@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""檢查 assets/poses/catalog.json 的姿勢目錄（issue #52：320 式）。
+"""檢查 assets/poses/catalog.json 的姿勢目錄（issue #52：320 式；#101：加多人 80 式，共 400 式）。
 
 檢查項目：
-- 共 320 式；8 個場景 × 女（F）／男（M）每組恰好 20 式，且依場景、性別順序排列。
+- 共 400 式；8 個場景 × 女（F）20、男（M）20、2 人 6、3 人以上 4，且依場景、女、男、2 人、3 人以上排列。
+- 多人姿勢 `gender` 為 `any`、`people` 為 2（slug 含 `-duo-`）或 3（3 人以上，slug 含 `-group-`）；
+  1 人姿勢不寫 `people`（預設 1）。
 - slug（英文 kebab-case）與 name（繁中 4 到 6 字）全目錄唯一。
 - 欄位齊全、值合法；asset 指向 assets/poses/<slug>.jpg。
-- pose 描述 30 到 60 字（最早的 32 式描述較短，沿用既有示範照，不檢查字數）。
-- 每組難度與構圖比例大致平衡（beginner 12 到 16、half 3 到 8）。
+- pose 描述 30 到 60 字（多人姿勢 20 到 40 字；最早的 32 式描述較短，沿用既有示範照，不檢查字數）。
+- 每組難度與構圖比例大致平衡（1 人每組 beginner 12 到 16、half 3 到 8；
+  2 人 beginner 4 到 6、half 1 到 3；3 人以上 beginner 2 到 4、half 0 到 2）。
 
 用法：
     python3 assets/poses/tool/validate_catalog.py [catalog.json 路徑]
@@ -37,17 +40,26 @@ FIELDS = {
     "style",
     "camera_angle",
 }
-GENDERS = ["F", "M"]
+OPTIONAL_FIELDS = {"people"}  # 1 人姿勢不寫，預設 1
+GENDERS = ["F", "M", "any"]
+# 目錄裡的分組：女、男、2 人、3 人以上（依序排列）。
+GROUPS = ["F", "M", "duo", "group"]
+PER_GROUP = {"F": 20, "M": 20, "duo": 6, "group": 4}
+# 每組 (beginner 下限, 上限, half 下限, 上限)
+RATIO = {
+    "F": (12, 16, 3, 8),
+    "M": (12, 16, 3, 8),
+    "duo": (4, 6, 1, 3),
+    "group": (2, 4, 0, 2),
+}
 DIFFICULTIES = {"beginner", "mid"}
 FRAMINGS = {"full", "half"}
 STYLES = {"natural", "romantic", "friends", "family", "playful", "editorial"}
 CAMERA_ANGLES = {"eye_level", "low", "high"}
-PER_GROUP = 20
 SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)+$")
 POSE_LEN = (30, 60)
+POSE_LEN_MULTI = (20, 40)  # 多人姿勢描述 20 到 40 字（#101）
 NAME_LEN = (4, 6)
-BEGINNER_RANGE = (12, 16)
-HALF_RANGE = (3, 8)
 
 # 最早的 32 式：示範照已依當時較短的描述產生，描述不改、不檢查字數。
 LEGACY = {
@@ -74,17 +86,19 @@ def validate(data: dict) -> list[str]:
     if len(scenes) != 8:
         errors.append(f"scenes 應為 8 個，實際 {len(scenes)}")
     poses = data.get("poses", [])
-    if len(poses) != len(scenes) * len(GENDERS) * PER_GROUP:
-        errors.append(f"poses 應為 320 式，實際 {len(poses)}")
+    total = len(scenes) * sum(PER_GROUP.values())
+    if len(poses) != total:
+        errors.append(f"poses 應為 {total} 式，實際 {len(poses)}")
 
     slugs: Counter[str] = Counter()
     names: Counter[str] = Counter()
     groups: dict[tuple[str, str], list[dict]] = {}
     order: list[tuple[str, str]] = []
+    prev: tuple[str, str] | None = None
     for i, p in enumerate(poses):
         where = f"第 {i + 1} 式 {p.get('slug', '?')}"
         missing = FIELDS - p.keys()
-        extra = p.keys() - FIELDS
+        extra = p.keys() - FIELDS - OPTIONAL_FIELDS
         if missing:
             errors.append(f"{where} 缺欄位：{sorted(missing)}")
             continue
@@ -116,20 +130,33 @@ def validate(data: dict) -> list[str]:
         if not NAME_LEN[0] <= len(name) <= NAME_LEN[1]:
             errors.append(f"{where} name「{name}」{len(name)} 字，應為 4 到 6 字")
         if slug not in LEGACY:
-            if not POSE_LEN[0] <= len(pose) <= POSE_LEN[1]:
-                errors.append(
-                    f"{where} pose {len(pose)} 字，應為 {POSE_LEN[0]} 到 {POSE_LEN[1]} 字"
-                )
+            lo, hi = POSE_LEN_MULTI if p["gender"] == "any" else POSE_LEN
+            if not lo <= len(pose) <= hi:
+                errors.append(f"{where} pose {len(pose)} 字，應為 {lo} 到 {hi} 字")
             if p["existing"]:
                 errors.append(f"{where} 新姿勢的 existing 應為 false")
         for word in BANNED:
             if word in pose:
                 errors.append(f"{where} pose 含不允許的字「{word}」")
-        key = (p["scene"], p["gender"])
-        if key not in groups:
-            groups[key] = []
-            order.append(key)
-        groups[key].append(p)
+        people = p.get("people", 1)
+        if p["gender"] == "any":
+            if people not in (2, 3):
+                errors.append(f"{where} 多人姿勢的 people 應為 2 或 3，實際 {people}")
+            kind = "duo" if people == 2 else "group"
+            if f"-{kind}-" not in slug:
+                errors.append(f"{where} slug 應含 -{kind}-")
+        else:
+            if people != 1:
+                errors.append(f"{where} 1 人姿勢的 people 應為 1（或不寫），實際 {people}")
+            kind = p["gender"]
+        key = (p["scene"], kind)
+        if key != prev:
+            if key in groups:
+                errors.append(f"{where} 分組 {key} 不連續")
+            else:
+                order.append(key)
+            prev = key
+        groups.setdefault(key, []).append(p)
 
     for slug, n in slugs.items():
         if n > 1:
@@ -138,21 +165,23 @@ def validate(data: dict) -> list[str]:
         if n > 1:
             errors.append(f"name 重複 {n} 次：{name}")
 
-    expected_order = [(s, g) for s in scenes for g in GENDERS]
+    expected_order = [(s, g) for s in scenes for g in GROUPS]
     if order != expected_order:
-        errors.append("姿勢未依場景、性別（F 再 M）連續排列")
+        errors.append("姿勢未依場景、分組（女、男、2 人、3 人以上）連續排列")
     for key in expected_order:
         group = groups.get(key, [])
         label = f"{key[0]}／{key[1]}"
-        if len(group) != PER_GROUP:
-            errors.append(f"{label} 應為 {PER_GROUP} 式，實際 {len(group)}")
+        want = PER_GROUP[key[1]]
+        if len(group) != want:
+            errors.append(f"{label} 應為 {want} 式，實際 {len(group)}")
             continue
         beginner = sum(p["difficulty"] == "beginner" for p in group)
         half = sum(p["framing"] == "half" for p in group)
-        if not BEGINNER_RANGE[0] <= beginner <= BEGINNER_RANGE[1]:
-            errors.append(f"{label} beginner {beginner} 式，應為 12 到 16 式")
-        if not HALF_RANGE[0] <= half <= HALF_RANGE[1]:
-            errors.append(f"{label} half {half} 式，應為 3 到 8 式")
+        b_lo, b_hi, h_lo, h_hi = RATIO[key[1]]
+        if not b_lo <= beginner <= b_hi:
+            errors.append(f"{label} beginner {beginner} 式，應為 {b_lo} 到 {b_hi} 式")
+        if not h_lo <= half <= h_hi:
+            errors.append(f"{label} half {half} 式，應為 {h_lo} 到 {h_hi} 式")
         poses_in_group = Counter(p["pose"] for p in group)
         for text, n in poses_in_group.items():
             if n > 1:
@@ -160,16 +189,22 @@ def validate(data: dict) -> list[str]:
     return errors
 
 
+def group_of(p: dict) -> str:
+    if p["gender"] != "any":
+        return p["gender"]
+    return "duo" if p.get("people", 1) == 2 else "group"
+
+
 def summary(data: dict) -> str:
     poses = data["poses"]
     lines = [f"共 {len(poses)} 式（新 {sum(p['slug'] not in LEGACY for p in poses)} 式）"]
     for s in data["scenes"]:
-        for g in GENDERS:
-            group = [p for p in poses if p["scene"] == s["slug"] and p["gender"] == g]
+        for g in GROUPS:
+            group = [p for p in poses if p["scene"] == s["slug"] and group_of(p) == g]
             b = sum(p["difficulty"] == "beginner" for p in group)
             h = sum(p["framing"] == "half" for p in group)
             lines.append(
-                f"  {s['slug']:<9}{g}  {len(group):>2} 式  "
+                f"  {s['slug']:<9}{g:<6}{len(group):>2} 式  "
                 f"beginner:mid = {b}:{len(group) - b}  full:half = {len(group) - h}:{h}"
             )
     new = [len(p["pose"]) for p in poses if p["slug"] not in LEGACY]

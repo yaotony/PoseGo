@@ -197,7 +197,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  /// 貼紙堆上方的說明：選了場景與 1 人性別時，說明這疊是哪個場景、哪個性別、
+  /// 貼紙堆上方的說明：選了場景與人數時，說明這疊是哪個場景、哪個性別（1 人）或人數（多人）、
   /// 共幾式（全部式數，不是貼紙堆的 4 張）。
   static String? _pileCaption(
     AppLocalizations l10n,
@@ -205,9 +205,11 @@ class HomeScreen extends StatelessWidget {
     int count,
   ) {
     final scene = filter.scene;
-    final gender = filter.people?.gender;
-    if (scene == null || gender == null) return null;
-    return l10n.homePileCaption(scene.label(l10n), gender.label(l10n), count);
+    final people = filter.people;
+    if (scene == null || people == null) return null;
+    // 1 人顯示性別，2 人、3 人以上顯示人數（多人姿勢不分性別）。
+    final who = people.gender?.label(l10n) ?? people.label(l10n);
+    return l10n.homePileCaption(scene.label(l10n), who, count);
   }
 }
 

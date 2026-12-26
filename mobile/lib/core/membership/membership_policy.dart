@@ -6,17 +6,27 @@ import 'membership_gate.dart';
 
 /// 免費與會員的範圍（owner 2026-12-26 決定，#96）。
 abstract final class MembershipPolicy {
-  /// 免費姿勢：每個場景依目錄順序取女 4 式＋男 4 式（8 個場景共 64 式）。
+  /// 每個場景免費的 2 人姿勢式數（依目錄順序，owner 2026-12-26 決定，#101）。
+  static const freeDuoPerScene = 2;
+
+  /// 免費姿勢：每個場景依目錄順序取 1 人女 4 式＋男 4 式，再加 2 人前 2 式
+  /// （8 個場景共 64 + 16 = 80 式）；3 人以上全部會員專屬。
   ///
   /// 算的是完整的本機目錄，不是畫面上看到的順序，使用者用篩選或搜尋都繞不過鎖。
   /// 不在本機目錄裡的 slug（例如雲端來源新增的姿勢）一律視為會員專屬。
   static final Set<String> freePoseSlugs = {
-    for (final scene in PoseScene.values)
+    for (final scene in PoseScene.values) ...[
       for (final pose in PoseFilter.preview([
         for (final p in PoseCatalog.all)
-          if (p.scene == scene) p,
+          if (p.scene == scene && p.people == 1) p,
       ], limit: 8))
         pose.slug,
+      for (final pose
+          in PoseCatalog.all
+              .where((p) => p.scene == scene && p.people == 2)
+              .take(freeDuoPerScene))
+        pose.slug,
+    ],
   };
 
   static bool isPoseUnlocked(String slug, MembershipGate gate) =>

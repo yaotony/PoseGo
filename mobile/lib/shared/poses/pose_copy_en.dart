@@ -8,9 +8,9 @@ import 'copy/en/indoor.dart';
 import 'copy/en/other.dart';
 import 'pose_copy.dart';
 
-/// 320 個姿勢的英文文案（簡短版，繁體中文為正本，見 `pose_copy_zh.dart`）。
+/// 400 個姿勢的英文文案（簡短版，繁體中文為正本，見 `pose_copy_zh.dart`）。
 ///
-/// 本檔保留最早的 32 式；#52 新增的 288 式依場景放在 `copy/en/<場景>.dart`。
+/// 本檔保留最早的 32 式；#52 新增的 288 式與 #101 新增的多人 80 式依場景放在 `copy/en/<場景>.dart`。
 const poseCopyEn = <String, PoseCopy>{
   ...poseCopyEnBeach,
   ...poseCopyEnMountain,

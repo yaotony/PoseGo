@@ -476,4 +476,146 @@ const poseCopyEnMountain = <String, PoseCopy>{
     framing: 'Full body on the right third, the pole pointing upper left and the horizon on the lower third.',
     safety: 'You cannot see the ground well in backlight, so stay in the middle of the wide ridge. Bring a headlamp after sunset.',
   ),
+  'mountain-duo-summit-point': PoseCopy(
+    name: 'Arms on shoulders pointing far',
+    body: PoseBodyCopy(
+      head:
+          'Heads close, both looking where you point, smiling after the climb.',
+      shoulders: 'Inner shoulders rest together while the outer ones drop.',
+      hands: 'The left person points with the left hand and the right person with the right hand toward the same ridge.',
+      waist: 'Stand tall and turn slightly toward the direction you point.',
+      legs: 'Feet hip-width apart on firm ground, weight centred.',
+    ),
+    camera:
+        'Tripod about 80 cm, 3.5 m away, tilted slightly up; timer plus burst.',
+    framing: 'Full body with boots in frame, ridge on the upper third, both on the left third.',
+    safety: 'Stay at least three steps from any edge, and weigh the tripod down with a pack.',
+  ),
+  'mountain-duo-pull-up': PoseCopy(
+    name: 'A hand up the trail',
+    body: PoseBodyCopy(
+      head: 'The front person looks back and the rear person looks up; share a smile.',
+      shoulders: 'The front shoulder turns back relaxed; the rear shoulders tuck slightly.',
+      hands: 'The front person reaches back to clasp the other\'s hand; free hands hold trekking poles.',
+      waist: 'The front person twists about 45 degrees; the rear person leans forward.',
+      legs: 'Plant the uphill foot firmly; the rear person takes a big step.',
+    ),
+    camera:
+        'Tripod about 90 cm, 4 m away, tilted slightly up to show the slope.',
+    framing: 'Full body of both on the left third with mountain and sky at upper right.',
+    safety: 'Pick a wide stretch without loose gravel and only borrow a little pull.',
+  ),
+  'mountain-duo-rock-sit': PoseCopy(
+    name: 'Resting on a boulder',
+    body: PoseBodyCopy(
+      head: 'Heads tilt toward each other, eyes on the valley, chatting naturally.',
+      shoulders:
+          'Shoulders touch lightly; keep the outer ones low and back straight.',
+      hands: 'Rest a water bottle on the knee and prop the other hand on the rock.',
+      waist: 'Sit tall and lean slightly in.',
+      legs: 'One person keeps both feet down; the other bends one knee.',
+    ),
+    camera: 'Tripod about 70 cm, 3.5 m away, landscape; timer plus burst.',
+    framing: 'Full body of both and the rock, on the left third with distant peaks on the right.',
+    safety: 'Test that the rock is stable and dry, sit away from edges and stand up carefully.',
+  ),
+  'mountain-duo-father-son-clap': PoseCopy(
+    name: 'Father and son high five',
+    body: PoseBodyCopy(
+      head:
+          'Both look at the raised hands and smile after reaching the summit.',
+      shoulders: 'The shoulder on the high-five side lifts a little; the other stays relaxed.',
+      hands: 'The father raises his right hand and the son his left to meet in the middle; free hands hold poles.',
+      waist: 'Stand tall, leaning slightly toward each other.',
+      legs: 'Feet hip-width apart on firm ground.',
+    ),
+    camera: 'Tripod about 80 cm, 3 m away, tilted up; timer plus burst.',
+    framing: 'Waist-up with the clapping hands complete, on the left or right third.',
+    safety: 'Stand on a flat area away from the edge, tap gently, and point pole tips down.',
+  ),
+  'mountain-duo-cloud-view': PoseCopy(
+    name: 'Backs to the sea of clouds',
+    body: PoseBodyCopy(
+      head: 'Heads close, facing the same cloud sea, calm from behind.',
+      shoulders: 'Inner shoulders rest together while the outer ones drop.',
+      hands: 'The left person wraps the right person\'s waist; the right person rests a hand on the other\'s shoulder.',
+      waist: 'Stand tall and lean toward each other into a stable triangle.',
+      legs: 'Feet hip-width apart, weight even, never lean forward.',
+    ),
+    camera: 'Tripod about 110 cm, 4 m away; timer plus burst in soft morning or evening light.',
+    framing:
+        'Full body from behind on the lower third, clouds and mountains above.',
+    safety: 'Stay inside the railing and keep hats and scarves secured.',
+  ),
+  'mountain-duo-summit-jump': PoseCopy(
+    name: 'Summit jump together',
+    body: PoseBodyCopy(
+      head: 'Laugh at the camera and keep your eyes open mid-air.',
+      shoulders:
+          'Relax the shoulders and let the raised arms pull them upward.',
+      hands: 'Hold hands in the middle and raise the outer hands straight up.',
+      waist: 'Sink the waist slightly before the jump, then stretch tall.',
+      legs: 'Jump together, toes relaxed, and land with bent knees.',
+    ),
+    camera: 'Tripod about 60 cm, 4 m away, tilted up against the sky; burst on 1-2-3.',
+    framing: 'Full body with space above the heads and under the feet, ridge below the lower third.',
+    safety: 'Use a wide flat area at least five steps from edges and let go if unsteady.',
+  ),
+  'mountain-group-summit-poles': PoseCopy(
+    name: 'Poles up at the summit',
+    body: PoseBodyCopy(
+      head: 'Everyone cheers at the camera with eyes open.',
+      shoulders: 'Relax the shoulders and let the raised side lift naturally.',
+      hands: 'The two end people raise poles overhead; the middle two raise one pole and rest a hand behind a friend.',
+      waist: 'Stand tall and lean in to form a soft arc.',
+      legs: 'Feet hip-width apart on flat ground in front of the marker, never on it.',
+    ),
+    camera: 'Tripod about 80 cm, 5 m away, tilted up; timer plus burst and a shared count.',
+    framing: 'Full body of everyone with the raised poles in frame, sky above.',
+    safety:
+        'Keep pole tips up and away from others and stand far from any edge.',
+  ),
+  'mountain-group-trail-line': PoseCopy(
+    name: 'Walking the trail in a line',
+    body: PoseBodyCopy(
+      head: 'The front person looks back and smiles; the others look ahead or chat.',
+      shoulders:
+          'Relax the shoulders and adjust pack straps so they do not hunch.',
+      hands: 'The front person points ahead with a pole in the other hand; the others swing arms naturally.',
+      waist: 'Stay tall and lean slightly forward uphill.',
+      legs: 'Keep in step with one body length between people.',
+    ),
+    camera: 'Tripod about 90 cm, 6 m away, landscape; everyone walks in from the distance.',
+    framing:
+        'Full body of the whole line with the winding trail leading the eye.',
+    safety: 'Walk on the inner side of the path and keep the tripod out of the way.',
+  ),
+  'mountain-group-stair-rest': PoseCopy(
+    name: 'Resting on the wooden steps',
+    body: PoseBodyCopy(
+      head: 'Some look at the water bearer, one checks the map, one looks at the camera.',
+      shoulders: 'Relax the shoulders and lean on packs or neighbours.',
+      hands: 'One offers a bottle, one holds a map, the others take the bottle or rest on knees.',
+      waist: 'Lean slightly forward with elbows on knees.',
+      legs: 'Sit on different steps with boots visible.',
+    ),
+    camera:
+        'Tripod about 90 cm, 4.5 m away, landscape; settle first, then act.',
+    framing:
+        'Full body of all on the stepped levels with a little forest around.',
+    safety: 'Check the steps are dry and stable and keep gear out of the path.',
+  ),
+  'mountain-group-arms-line': PoseCopy(
+    name: 'Arms wide in a line',
+    body: PoseBodyCopy(
+      head: 'Look far away and breathe in, chin slightly up.',
+      shoulders: 'Open the shoulders back with the chest forward.',
+      hands: 'Raise both arms sideways so fingertips touch the neighbours\'; the end people open their outer hand.',
+      waist: 'Stand tall with a slight lean back and stay steady.',
+      legs: 'Feet hip-width apart with slightly bent knees.',
+    ),
+    camera: 'Tripod about 70 cm, 6 m away, tilted up, landscape; settle first, then timer plus burst.',
+    framing: 'Full body of all five with every fingertip in frame, ridge near the lower third.',
+    safety: 'Use flat ground far from edges and lower your arms if wind unbalances you.',
+  ),
 };

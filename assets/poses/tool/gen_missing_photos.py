@@ -34,6 +34,8 @@ API_BASE = os.getenv("GEMINI_API_BASE", "http://127.0.0.1:8765").rstrip("/")
 SERVER_REPO = pathlib.Path(os.getenv("GEMINI_SERVER_REPO", "/Volumes/ExSSD/src/gemini-webapi-server"))
 IMAGE_COST = 20  # 平均一張約 15 credits，留餘裕
 GENDER_WORD = {"F": "年輕女性", "M": "年輕男性"}
+# 多人姿勢（#101）：gender 為 any，人數與組合另外描述。
+PEOPLE_WORD = {2: "兩位", 3: "三位以上（人數以姿勢描述為準）"}
 SCENE_WORD = {
     "beach": "海邊沙灘",
     "mountain": "山區步道",
@@ -97,7 +99,49 @@ SCENE_RULE = {
 }
 
 
+# 多人姿勢（#101）：每個人都要完整入鏡，每個人都要符合單人的裁切與背景規則。
+MULTI_RULE = (
+    "全員完整入鏡，每個人都不在關節處（腳踝、膝蓋、手肘、手腕）裁切，"
+    "沒有人被另一個人完全擋住，每個人的臉都清楚可見，每個人的頭部正後方都沒有電線桿、樹幹等直立物；"
+    "整組人物集中在畫面中央約 80% 的寬度內，最左與最右的人距離畫面左右邊緣至少留 10% 的空白，手臂向外伸展時也不碰到邊緣；"
+    "畫面中的人數與姿勢描述一致，所有人物皆為成年人，彼此的互動自然。"
+)
+# 多人時每個人的頭高不同，水平線更容易穿過其中一人的臉或脖子（#101 第一輪審核 beach 6 張有 4 張不通過），規則要對每個人成立。
+MULTI_HORIZON = (
+    "相機放得很低（約人物腰部高度）並略微仰拍，{line}必須完全落在所有人物的胸口以下，"
+    "或完全高於所有人的頭頂；不可經過任何一個人的頭、臉、下巴或脖子（較高與較矮的人都要檢查），"
+    "不要讓任何人的臉剛好在{line}的高度。"
+)
+MULTI_LINE = {
+    "mountain": "遠山稜線或地平線",
+    "landmark": "遠方天際線或水平線",
+    "beach": "海平線",
+    "other": "地平線、樹線或遠方稜線",
+}
+
+
+def multi_horizon(scene: str) -> str:
+    if scene in MULTI_LINE:
+        return MULTI_HORIZON.format(line=MULTI_LINE[scene])
+    return "背景的水平線、窗框或桌面邊線不可穿過任何一個人的頭、臉、下巴或脖子。"
+
+
+def build_multi_prompt(p: dict) -> str:
+    framing = FRAMING_RULE["half" if p.get("framing") == "half" else "full"]
+    composition = COMPOSITION_RULE.replace("人物放在", "整組人物放在").replace("人物頭部", "每個人的頭部")
+    group = f"{PEOPLE_WORD[min(p['people'], 3)]}模特兒（男女皆可的自然組合；姿勢描述已指定關係或性別時以描述為準）"
+    return (
+        f"寫實攝影風格的多人合照示範照，{group}在{SCENE_WORD[p['scene']]}。"
+        f"姿勢與互動：{p['pose']}。{framing}{MULTI_RULE}{composition}"
+        f"{multi_horizon(p['scene'])}"
+        "自然光，真實相機拍攝質感，直式 2:3，背景乾淨不雜亂，每個人的四肢數量正確不扭曲，"
+        "畫面中不要任何文字或浮水印。"
+    )
+
+
 def build_prompt(p: dict) -> str:
+    if p.get("people", 1) > 1:
+        return build_multi_prompt(p)
     framing = FRAMING_RULE["half" if p.get("framing") == "half" else "full"]
     return (
         f"寫實攝影風格的人像示範照，一位{GENDER_WORD[p['gender']]}模特兒在{SCENE_WORD[p['scene']]}。"
@@ -146,6 +190,7 @@ def generate(p: dict, out: pathlib.Path, log) -> bool:
             "pose": p["name"],
             "scene": p["scene"],
             "gender": p["gender"],
+            "people": p.get("people", 1),
             "origin": "synthetic",
             "generator": "Gemini via gemini-webapi-server (gemini-media)",
             "generated": dt.date.today().isoformat(),
