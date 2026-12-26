@@ -15,7 +15,7 @@ lib/
 │   └── theme/                # AppTheme、PoseGoPalette、PoseGoType（ThemeExtension）與間距／圓角／陰影 token
 ├── core/
 │   ├── camera/               # CameraService、camera 套件 adapter、權限 gateway 與 stub
-│   ├── capture/              # CaptureOnboardingStore（是否走完過拍攝教學）
+│   ├── capture/              # CaptureOnboardingStore、PhotoStore（App 私有目錄的照片）、GalleryAccess（存進系統相簿，gal 套件）
 │   ├── pose/                 # PoseEstimator、stub 與 MediaPipe adapter（相機畫面來源、模型接縫、BlazePose 拓撲）
 │   ├── licenses/             # 授權頁補充條目（MediaPipe NOTICE、模型授權）
 │   └── di/                   # AppServices 與 AppServicesScope

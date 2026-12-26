@@ -7,11 +7,15 @@ class EmptyState extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.body,
+    this.action,
   });
 
   final IconData icon;
   final String title;
   final String body;
+
+  /// 空狀態下方的引導動作（例如按鈕），沒有就不顯示。
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +39,7 @@ class EmptyState extends StatelessWidget {
               style: theme.textTheme.bodyLarge,
               textAlign: TextAlign.center,
             ),
+            if (action != null) ...[const SizedBox(height: 24), action!],
           ],
         ),
       ),

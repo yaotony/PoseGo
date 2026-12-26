@@ -48,6 +48,35 @@ class ServiceUnavailableError(Exception):
         self.message = message
 
 
+class AuthenticationError(Exception):
+    """401：沒有 token，或 token 無效、過期、簽章錯誤、iss／aud 不符。"""
+
+    def __init__(self, code: str, message: str, *, token_presented: bool) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.token_presented = token_presented
+
+
+class PermissionDeniedError(Exception):
+    """403：身分已確認，但不允許存取（例如帳號停用）。"""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+class RateLimitExceededError(Exception):
+    """429：超過速率限制；`retry_after` 為建議等待秒數（Retry-After 標頭）。"""
+
+    def __init__(self, message: str, *, retry_after: int) -> None:
+        super().__init__(message)
+        self.code = "rate_limited"
+        self.message = message
+        self.retry_after = retry_after
+
+
 def _http_code(status_code: int) -> str:
     try:
         return HTTPStatus(status_code).name.lower()
@@ -72,9 +101,29 @@ async def _service_unavailable_handler(_: Request, exc: Exception) -> JSONRespon
     return error_response(503, exc.code, exc.message)
 
 
+async def _authentication_handler(_: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, AuthenticationError)
+    # RFC 6750：有帶 token 但無效時加 error="invalid_token"；不透露是哪一項檢查失敗。
+    challenge = 'Bearer error="invalid_token"' if exc.token_presented else "Bearer"
+    return error_response(401, exc.code, exc.message, {"WWW-Authenticate": challenge})
+
+
+async def _permission_denied_handler(_: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, PermissionDeniedError)
+    return error_response(403, exc.code, exc.message)
+
+
+async def _rate_limited_handler(_: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, RateLimitExceededError)
+    return error_response(429, exc.code, exc.message, {"Retry-After": str(exc.retry_after)})
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_exception_handler)
     app.add_exception_handler(RequestValidationError, _validation_exception_handler)
     app.add_exception_handler(ServiceUnavailableError, _service_unavailable_handler)
+    app.add_exception_handler(AuthenticationError, _authentication_handler)
+    app.add_exception_handler(PermissionDeniedError, _permission_denied_handler)
+    app.add_exception_handler(RateLimitExceededError, _rate_limited_handler)
     # 未預期例外由 RequestContextMiddleware 攔截並回 500（見 middleware.py），
     # 這樣 500 回應也能帶 X-Request-ID 並寫入 access log。
