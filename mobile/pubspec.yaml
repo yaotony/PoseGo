@@ -31,6 +31,9 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # 在模擬器／實機跑 App 並截圖，產生 docs/TEST_REPORT.md 的畫面（tool/screenshots）。
+  integration_test:
+    sdk: flutter
   # 測試建立假的 CameraImage（camera 套件沒有匯出 CameraImageData）。
   camera_platform_interface: ^2.15.1
   # 自動倒數的穩定判定單元測試用假時鐘。
