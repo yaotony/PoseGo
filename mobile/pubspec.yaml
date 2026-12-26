@@ -25,12 +25,10 @@ flutter:
   uses-material-design: true
   generate: true
 
-  # 示範照為 AI 合成，來源見 assets/poses/README.md；3.0x/ 為高解析度變體。
+  # 示範照為 AI 合成，來源見 assets/poses/README.md；宣告整個目錄，
+  # 新到的示範照放進來就會打包，3.0x/ 高解析度變體由 Flutter 自動對應。
   assets:
-    - assets/poses/beach-look-back.jpg
-    - assets/poses/wall-arms-up.jpg
-    - assets/poses/street-walk-turn.jpg
-    - assets/poses/cafe-hair-tuck.jpg
+    - assets/poses/
 
   # 內建字型（SIL OFL 1.1），來源與子集化方式見 assets/fonts/README.md。
   fonts:

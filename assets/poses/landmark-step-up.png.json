@@ -1,0 +1,10 @@
+{
+ "pose": "踏階回頭",
+ "scene": "landmark",
+ "gender": "M",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "一腳踏上階梯，回頭看鏡頭，背後是地標",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}

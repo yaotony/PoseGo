@@ -1,0 +1,10 @@
+{
+ "pose": "拉起帽兜",
+ "scene": "city",
+ "gender": "M",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "半身入鏡，雙手把帽T的帽兜往上拉戴好，眼神酷酷地看鏡頭，背景是街頭塗鴉牆",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}
