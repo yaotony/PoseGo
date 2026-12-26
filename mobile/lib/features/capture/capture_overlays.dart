@@ -116,6 +116,7 @@ class CompositionGuidePainter extends CustomPainter {
     this.frameAspectRatio,
     this.onTarget = false,
     this.spiralFlipped = false,
+    this.showGrid = true,
   });
 
   final CompositionMode mode;
@@ -125,6 +126,9 @@ class CompositionGuidePainter extends CustomPainter {
   final double? frameAspectRatio;
   final bool onTarget;
   final bool spiralFlipped;
+
+  /// 三分法模式是否畫九宮格（設定頁可關，#94）；交點圓不受影響。
+  final bool showGrid;
 
   /// 臉離交點小於畫面寬的這個比例就算「在交點上」。
   static const targetTolerance = 0.06;
@@ -159,7 +163,7 @@ class CompositionGuidePainter extends CustomPainter {
       case CompositionMode.off:
         break;
       case CompositionMode.thirds:
-        _grid(canvas, size, thin);
+        if (showGrid) _grid(canvas, size, thin);
         final r = size.width * 0.09;
         for (final c in thirdsIntersections(size)) {
           _dashedCircle(canvas, c, r, thin);
@@ -343,6 +347,7 @@ class CompositionGuidePainter extends CustomPainter {
       old.face != face ||
       old.onTarget != onTarget ||
       old.spiralFlipped != spiralFlipped ||
+      old.showGrid != showGrid ||
       old.color != color ||
       old.accent != accent ||
       old.frameAspectRatio != frameAspectRatio;

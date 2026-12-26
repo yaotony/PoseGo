@@ -66,11 +66,13 @@ class ShutterController extends ChangeNotifier {
     PhotoMetadataWriter? metadata,
     LocationProvider? location,
     this._consent,
-    this._seconds = 5,
-    this._burst = 1,
+    int seconds = 5,
+    int burst = 1,
   }) : _haptic = haptic ?? HapticFeedback.heavyImpact,
        _metadata = metadata ?? const NoopPhotoMetadataWriter(),
-       _location = location ?? const NoopLocationProvider();
+       _location = location ?? const NoopLocationProvider(),
+       _seconds = secondsOptions.contains(seconds) ? seconds : 5,
+       _burst = burstOptions.contains(burst) ? burst : 1;
 
   /// 照片資訊（#87）：存檔後寫 EXIF；有同意「照片寫入位置」才取 GPS。
   final PhotoMetadataWriter _metadata;

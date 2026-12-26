@@ -13,6 +13,7 @@ import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
 import '../../app/theme/posego_typography.dart';
 import '../../core/accessibility/capture_feedback.dart';
+import '../../core/capture/capture_settings.dart';
 import '../../core/capture/composition_guide_settings.dart';
 import '../../core/pose/blazepose_topology.dart';
 import '../../core/pose/pose_estimator.dart';
@@ -120,6 +121,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   // 換鏡頭或重開相機時讓對焦層回到自動（#86）。
   int _focusResetToken = 0;
   late CompositionGuideSettings _composition;
+  late CaptureSettings _captureSettings;
   CaptureSessionRecorder? _recorder;
   Pose? _pose; // 最近一次畫出來的姿勢（dispose 時不能再讀 context）
 
@@ -156,7 +158,12 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
       metadata: services.photoMetadata,
       location: services.location,
       consent: services.consent,
+      // 倒數與連拍的初始值來自設定頁（#94）；設定面板改動時 _onShutterChanged 寫回。
+      seconds: services.captureSettings.countdownSeconds,
+      burst: services.captureSettings.burst,
     )..addListener(_onShutterChanged);
+    _captureSettings = services.captureSettings;
+    _captureSettings.addListener(_onCaptureSettingsChanged);
     _references ??= PoseReferenceRepository(DefaultAssetBundle.of(context));
     unawaited(_loadReference());
   }
@@ -195,6 +202,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     WidgetsBinding.instance.removeObserver(this);
     _coach.removeListener(_syncAutoCountdown);
     _composition.chosen.removeListener(_onCompositionChanged);
+    _captureSettings.removeListener(_onCaptureSettingsChanged);
     _auto.dispose();
     _shutter
       ..removeListener(_onShutterChanged)
@@ -248,6 +256,9 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
 
   /// 倒數離開 counting（拍完、取消、手動快門接手）時通知自動倒數。
   void _onShutterChanged() {
+    // 設定面板改了倒數或連拍：寫回設定（#94）。
+    _captureSettings.setCountdownSeconds(_shutter.seconds);
+    _captureSettings.setBurst(_shutter.burst);
     if (!_shutter.isCounting) _auto.countdownEnded();
   }
 
@@ -461,6 +472,20 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     }
   }
 
+  bool get _isFrontLens {
+    final camera = _camera;
+    if (camera is! LensSwitchable) return false;
+    final LensSwitchable switchable = camera as LensSwitchable;
+    return switchable.lens == CameraLens.front;
+  }
+
+  void _onCaptureSettingsChanged() {
+    if (!mounted) return;
+    _shutter.seconds = _captureSettings.countdownSeconds;
+    _shutter.burst = _captureSettings.burst;
+    setState(() {});
+  }
+
   void _onCompositionChanged() {
     if (mounted) setState(() => _faceOnTarget = false);
   }
@@ -513,7 +538,12 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
             return Stack(
               fit: StackFit.expand,
               children: [
-                _camera.buildPreview(context),
+                // 前鏡頭鏡像（#94）：camera 套件的前鏡頭預覽預設像照鏡子，
+                // 使用者關掉時再翻一次。後鏡頭不受影響。待實機確認方向。
+                Transform.flip(
+                  flipX: _isFrontLens && !_captureSettings.mirrorFront,
+                  child: _camera.buildPreview(context),
+                ),
                 ValueListenableBuilder<CompositionMode?>(
                   valueListenable: _composition.chosen,
                   builder: (context, _, _) => IgnorePointer(
@@ -521,6 +551,7 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                       key: CaptureSessionKeys.compositionOverlay,
                       painter: CompositionGuidePainter(
                         mode: _composition.modeFor(pose),
+                        showGrid: _captureSettings.grid,
                         color: p.stickerEdge.withValues(alpha: 0.55),
                         accent: p.stickerYellow,
                         face: _face,

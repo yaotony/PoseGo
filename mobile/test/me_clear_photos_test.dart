@@ -17,7 +17,7 @@ void main() {
 
   Future<void> pumpMe(WidgetTester tester, PhotoStore store) async {
     useZhTwPhone(tester);
-    router = createAppRouter(initialLocation: Routes.me);
+    router = createAppRouter(initialLocation: Routes.myPhotos);
     await tester.pumpWidget(
       PoseGoApp(
         services: fakeServices(photoStore: store),

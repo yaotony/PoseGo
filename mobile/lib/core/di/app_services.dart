@@ -19,6 +19,7 @@ import '../capture/gal_gallery_access.dart';
 import '../capture/gallery_access.dart';
 import '../capture/photo_store.dart';
 import '../pose/live_coach_settings.dart';
+import '../capture/capture_settings.dart';
 import '../capture/composition_guide_settings.dart';
 import '../capture/photo_metadata.dart';
 import '../pose/mediapipe_pose_estimator.dart';
@@ -36,6 +37,7 @@ class AppServices {
     this.poseApi,
     CaptureOnboardingStore? captureOnboarding,
     CompositionGuideSettings? compositionGuide,
+    CaptureSettings? captureSettings,
     PhotoMetadataWriter? photoMetadata,
     LocationProvider? location,
     ConsentStore? consent,
@@ -54,6 +56,7 @@ class AppServices {
   }) : captureOnboarding =
            captureOnboarding ?? InMemoryCaptureOnboardingStore(),
        compositionGuide = compositionGuide ?? CompositionGuideSettings(),
+       captureSettings = captureSettings ?? CaptureSettings(),
        photoMetadata = photoMetadata ?? const NoopPhotoMetadataWriter(),
        location = location ?? const NoopLocationProvider(),
        consent = consent ?? liveCoach?.consent ?? InMemoryConsentStore(),
@@ -94,6 +97,7 @@ class AppServices {
     ConsentStore? consent,
     AccessibilitySettings? accessibility,
     CompositionGuideSettings? compositionGuide,
+    CaptureSettings? captureSettings,
     PoseCollectionStore? poseCollection,
     AuthSession? auth,
     SignInProvider? signInProvider,
@@ -111,6 +115,7 @@ class AppServices {
       consent: consent,
       accessibility: accessibility,
       compositionGuide: compositionGuide,
+      captureSettings: captureSettings,
       photoMetadata: const NativeExifMetadataWriter(),
       location: const GeolocatorLocationProvider(),
       photoStore: LocalPhotoStore(),
@@ -137,6 +142,9 @@ class AppServices {
 
   /// 拍攝畫面的構圖輔助模式（#83）。
   final CompositionGuideSettings compositionGuide;
+
+  /// 倒數、連拍、格線、前鏡頭鏡像（#94）。
+  final CaptureSettings captureSettings;
 
   /// 照片 EXIF 寫入與定位（#87）。
   final PhotoMetadataWriter photoMetadata;

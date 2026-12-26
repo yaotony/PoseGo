@@ -146,7 +146,8 @@ void main() {
       true,
       source: ConsentSource.prompt,
     );
-    router = createAppRouter(initialLocation: Routes.me);
+    // 同意開關在設定頁（#94）。
+    router = createAppRouter(initialLocation: Routes.settings);
     await pumpApp(tester);
 
     await tester.scrollUntilVisible(

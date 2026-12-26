@@ -23,7 +23,7 @@ void main() {
   late FakePoseApiClient api;
 
   setUp(() {
-    router = createAppRouter(initialLocation: Routes.me);
+    router = createAppRouter(initialLocation: Routes.settings);
     api = FakePoseApiClient();
   });
   tearDown(() => router.dispose());
@@ -43,7 +43,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// 資料來源開關在設定頁的「資料」段（#94），要先捲到它。
+  Future<void> revealToggle(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      find.byKey(PoseSourceKeys.toggle),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.byKey(PoseSourceKeys.toggle));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> toggleCloud(WidgetTester tester) async {
+    await revealToggle(tester);
     await tester.tap(find.byKey(PoseSourceKeys.toggle));
     await tester.pumpAndSettle();
   }
@@ -55,6 +67,7 @@ void main() {
 
   testWidgets('預設是本機 catalog：開關關閉，圖鑑顯示本機姿勢名，不打 API', (tester) async {
     await pumpApp(tester);
+    await revealToggle(tester);
 
     expect(
       tester.widget<SwitchListTile>(find.byKey(PoseSourceKeys.toggle)).value,
@@ -89,7 +102,7 @@ void main() {
     expect(find.text('${cloudNamePrefix}beach-look-back'), findsOneWidget);
 
     // 關掉開關，回到本機內容。
-    await goTo(tester, Routes.me);
+    await goTo(tester, Routes.settings);
     await toggleCloud(tester);
     await goTo(tester, Routes.gallery);
     expect(find.text('海邊回眸'), findsOneWidget);
@@ -98,6 +111,7 @@ void main() {
   testWidgets('API 載入中顯示進度，載入完成後消失', (tester) async {
     api.listGate = Completer<void>();
     await pumpApp(tester);
+    await revealToggle(tester);
     await tester.tap(find.byKey(PoseSourceKeys.toggle));
     await tester.pump();
     // 載入中的進度圈會一直轉，不能用 pumpAndSettle。

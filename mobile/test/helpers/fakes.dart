@@ -10,6 +10,7 @@ import 'package:posego/core/camera/camera_service.dart';
 import 'package:posego/core/about/about_info.dart';
 import 'package:posego/core/collection/pose_collection_store.dart';
 import 'package:posego/core/capture/gallery_access.dart';
+import 'package:posego/core/capture/capture_settings.dart';
 import 'package:posego/core/capture/photo_metadata.dart';
 import 'package:posego/core/capture/photo_store.dart';
 import 'package:posego/core/consent/consent_store.dart';
@@ -60,6 +61,7 @@ AppServices fakeServices({
   AccessibilitySettings? accessibility,
   PhotoMetadataWriter? photoMetadata,
   LocationProvider? location,
+  CaptureSettings? captureSettings,
   AuthSession? auth,
   SignInProvider? signInProvider,
   AccountProfile? accountProfile,
@@ -78,6 +80,7 @@ AppServices fakeServices({
   accessibility: accessibility,
   photoMetadata: photoMetadata,
   location: location,
+  captureSettings: captureSettings,
   auth: auth,
   signInProvider: signInProvider,
   accountProfile: accountProfile,

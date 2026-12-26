@@ -12,6 +12,11 @@ abstract final class ScreenKeys {
   static const captureReview = Key('screen.captureReview');
   static const favorites = Key('screen.favorites');
   static const me = Key('screen.me');
-  static const signIn = Key('screen.signIn');
   static const compositionGuide = Key('screen.compositionGuide');
+  static const settings = Key('screen.settings');
+  static const signIn = Key('screen.signIn');
+  static const account = Key('screen.account');
+  static const membership = Key('screen.membership');
+  static const myPhotos = Key('screen.myPhotos');
+  static const about = Key('screen.about');
 }

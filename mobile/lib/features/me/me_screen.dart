@@ -5,13 +5,11 @@ import '../../app/routes.dart';
 import '../../app/screen_keys.dart';
 import '../../app/theme/posego_palette.dart';
 import '../../app/theme/posego_tokens.dart';
-import '../../core/about/about_info.dart';
-import '../../core/capture/photo_store.dart';
 import '../../core/consent/consent_store.dart';
 import '../../core/di/app_services.dart';
 import '../../l10n/app_localizations.dart';
-import '../../shared/poses/pose_source.dart';
-import '../../shared/poses/pose_source_banner.dart';
+import '../../shared/widgets/sticker_card.dart';
+import 'me_dialogs.dart';
 
 /// App 版本，讀不到 package_info 時的備用值，與 pubspec.yaml 的 version 同步更新。
 const appVersionLabel = '0.1.0';
@@ -19,12 +17,22 @@ const appVersionLabel = '0.1.0';
 /// 我的頁元件的 key，測試用。
 abstract final class MeKeys {
   static const guide = Key('me.guide');
+  static const accountCard = Key('me.accountCard');
+  static const membershipBanner = Key('me.membershipBanner');
+  static const gridSettings = Key('me.grid.settings');
+  static const gridPhotos = Key('me.grid.photos');
+  static const gridFeedback = Key('me.grid.feedback');
+  static const gridAbout = Key('me.grid.about');
+  static const terms = Key('me.terms');
+  static const termsPrivacy = Key('me.terms.privacy');
+  static const termsAi = Key('me.terms.ai');
+  static const termsLicenses = Key('me.terms.licenses');
   static const clearPhotos = Key('me.clearPhotos');
   static const clearConfirm = Key('me.clearConfirm');
   static const clearCancel = Key('me.clearCancel');
 }
 
-/// 我的頁其他元件的 key，測試用（同意、無障礙、關於）。
+/// 設定頁、帳號頁、關於頁沿用的 key（同意、無障礙、關於、刪除帳號）。
 abstract final class MeScreenKeys {
   static const liveCoach = Key('me.liveCoach');
   static const cloudAnalysis = Key('me.cloudAnalysis');
@@ -43,395 +51,156 @@ abstract final class MeScreenKeys {
   static const deleteAccountCancel = Key('me.deleteAccount.cancel');
 }
 
-/// 我的：姿勢資料來源、隱私與同意（含清除本機照片）、無障礙設定、帳號、關於。
-class MeScreen extends StatefulWidget {
+/// 我的（#93）：帳號卡、會員橫幅、功能格（構圖指南、設定、我的照片、意見回饋、關於）、條款列。
+/// 開關類設定都在設定頁（#94）。
+class MeScreen extends StatelessWidget {
   const MeScreen({super.key});
-
-  @override
-  State<MeScreen> createState() => _MeScreenState();
-}
-
-class _MeScreenState extends State<MeScreen> {
-  late PhotoStore _store;
-  int? _photoCount;
-  bool _wasActive = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _store = AppServicesScope.of(context).photoStore;
-    // 分頁切回來（TickerMode 重新啟用）時重新數照片，拍完回到這頁才會是最新張數。
-    final active = TickerMode.valuesOf(context).enabled;
-    if (active && !_wasActive) _refreshCount();
-    _wasActive = active;
-  }
-
-  Future<void> _refreshCount() async {
-    int count;
-    try {
-      count = await _store.count();
-    } catch (_) {
-      count = 0;
-    }
-    if (mounted) setState(() => _photoCount = count);
-  }
-
-  Future<void> _clearPhotos() async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final count = _photoCount ?? 0;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.meClearPhotosTitle),
-        content: Text(l10n.meClearPhotosBody(count)),
-        actions: [
-          TextButton(
-            key: MeKeys.clearCancel,
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            key: MeKeys.clearConfirm,
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.meClearPhotosConfirm),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    int removed;
-    try {
-      removed = await _store.clearAll();
-    } catch (_) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.captureFailed)));
-      return;
-    }
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.meClearPhotosDone(removed))));
-    await _refreshCount();
-  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final services = AppServicesScope.of(context);
-    final source = PoseSourceScope.of(context);
-    final useApi = source.mode == PoseSourceMode.api;
-    final count = _photoCount;
+    final theme = Theme.of(context);
+    final p = context.palette;
     return Scaffold(
       key: ScreenKeys.me,
       appBar: AppBar(title: Text(l10n.meTitle)),
       body: ListView(
-        // 內容延伸到浮動分頁列後面，底部要讓出分頁列的高度。
-        padding: EdgeInsets.only(
-          bottom: PoseGoSpace.xxl + MediaQuery.paddingOf(context).bottom,
+        padding: EdgeInsets.fromLTRB(
+          PoseGoSpace.gutter,
+          PoseGoSpace.sm,
+          PoseGoSpace.gutter,
+          PoseGoSpace.xxl + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          // 構圖指南入口（#75）：首頁也有，這裡給從「我的」找功能的人。
-          ListTile(
-            key: MeKeys.guide,
-            leading: const Icon(Icons.grid_3x3_rounded),
-            title: Text(l10n.meCompositionGuide),
-            subtitle: Text(l10n.homeGuideSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(Routes.compositionGuide),
-          ),
-          // 姿勢資料來源：預設本機 catalog，開啟後改讀 API（連不上時退回本機並提示）。
-          SwitchListTile(
-            key: PoseSourceKeys.toggle,
-            secondary: const Icon(Icons.cloud_outlined),
-            title: Text(l10n.poseSourceTitle),
-            subtitle: Text(
-              useApi
-                  ? l10n.poseSourceApiSubtitle
-                  : l10n.poseSourceLocalSubtitle,
-            ),
-            value: useApi,
-            onChanged: (value) => source.setMode(
-              value ? PoseSourceMode.api : PoseSourceMode.local,
-            ),
-          ),
-          _SectionHeader(l10n.meSectionConsent),
-          ListTile(
-            leading: const Icon(Icons.lock_outline),
-            title: Text(l10n.mePrivacy),
-            subtitle: Text(l10n.mePrivacyValue),
-          ),
-          // 同意狀態變動（撤回、重新同意）立即反映在狀態列與拍攝畫面。
           ListenableBuilder(
-            listenable: services.consent,
-            builder: (context, _) => Column(
+            listenable: Listenable.merge([services.auth, services.accountProfile]),
+            builder: (context, _) => _AccountCard(
+              signedIn: services.auth.isSignedIn,
+              label: services.accountProfile.value?.label,
+              onTap: () => context.push(
+                services.auth.isSignedIn ? Routes.account : Routes.signIn,
+              ),
+            ),
+          ),
+          const SizedBox(height: PoseGoSpace.md),
+          StickerCard.tone(
+            key: MeKeys.membershipBanner,
+            tone: StickerTone.grape,
+            palette: p,
+            angle: -1,
+            padding: const EdgeInsets.fromLTRB(
+              PoseGoSpace.lg,
+              PoseGoSpace.md,
+              PoseGoSpace.md,
+              PoseGoSpace.md,
+            ),
+            onTap: () => context.push(Routes.membership),
+            child: Row(
               children: [
-                _ConsentTile(
-                  switchKey: MeScreenKeys.liveCoach,
-                  icon: Icons.accessibility_new,
-                  title: l10n.meLiveCoach,
-                  description: l10n.meLiveCoachValue,
-                  purpose: ConsentPurpose.onDeviceLiveCoach,
-                  store: services.consent,
+                const Icon(Icons.workspace_premium_outlined, size: 28),
+                const SizedBox(width: PoseGoSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.meMembershipBannerTitle,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      Text(
+                        l10n.meMembershipBannerBody,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
                 ),
-                _ConsentTile(
-                  switchKey: MeScreenKeys.cloudAnalysis,
-                  icon: Icons.cloud_outlined,
-                  title: l10n.meCloudAnalysis,
-                  description: l10n.meCloudAnalysisValue,
-                  purpose: ConsentPurpose.cloudPhotoAnalysis,
-                  store: services.consent,
+                const SizedBox(width: PoseGoSpace.sm),
+                Text(
+                  l10n.meMembershipBannerAction,
+                  style: theme.textTheme.labelLarge,
                 ),
-                _ConsentTile(
-                  switchKey: MeScreenKeys.photoLocation,
-                  icon: Icons.location_on_outlined,
-                  title: l10n.mePhotoLocation,
-                  description: l10n.mePhotoLocationValue,
-                  purpose: ConsentPurpose.photoLocation,
-                  store: services.consent,
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+          const SizedBox(height: PoseGoSpace.xl),
+          StickerCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: PoseGoSpace.sm,
+              vertical: PoseGoSpace.lg,
+            ),
+            child: Wrap(
+              runSpacing: PoseGoSpace.lg,
+              children: [
+                _GridItem(
+                  key: MeKeys.guide,
+                  icon: Icons.grid_3x3_rounded,
+                  label: l10n.meCompositionGuide,
+                  onTap: () => context.push(Routes.compositionGuide),
+                ),
+                _GridItem(
+                  key: MeKeys.gridSettings,
+                  icon: Icons.tune_rounded,
+                  label: l10n.meGridSettings,
+                  onTap: () => context.push(Routes.settings),
+                ),
+                _GridItem(
+                  key: MeKeys.gridPhotos,
+                  icon: Icons.photo_library_outlined,
+                  label: l10n.meGridPhotos,
+                  onTap: () => context.push(Routes.myPhotos),
+                ),
+                _GridItem(
+                  key: MeKeys.gridFeedback,
+                  icon: Icons.chat_bubble_outline_rounded,
+                  label: l10n.meGridFeedback,
+                  onTap: () => MeDialogs.openFeedback(context, services),
+                ),
+                _GridItem(
+                  key: MeKeys.gridAbout,
+                  icon: Icons.info_outline,
+                  label: l10n.meGridAbout,
+                  onTap: () => context.push(Routes.about),
                 ),
               ],
             ),
           ),
-          ListTile(
-            key: MeScreenKeys.aiNotice,
-            leading: const Icon(Icons.gavel_outlined),
-            title: Text(l10n.meAiNotice),
-            subtitle: Text(l10n.meAiNoticeValue),
-            onTap: () => _showAiNotice(context),
-          ),
-          ListTile(
-            key: MeKeys.clearPhotos,
-            leading: const Icon(Icons.delete_sweep_outlined),
-            title: Text(l10n.meClearPhotos),
-            subtitle: count == null
-                ? null
-                : Text(
-                    count == 0
-                        ? l10n.meClearPhotosEmpty
-                        : l10n.meClearPhotosValue(count),
-                  ),
-            // 沒有照片時不需要清除；載入中也先停用，避免對話框顯示錯誤張數。
-            enabled: count != null && count > 0,
-            onTap: _clearPhotos,
-          ),
-          _SectionHeader(l10n.meSectionAccessibility),
-          ListenableBuilder(
-            listenable: services.accessibility,
-            builder: (context, _) {
-              final a11y = services.accessibility;
-              return Column(
-                children: [
-                  SwitchListTile(
-                    key: MeScreenKeys.voice,
-                    secondary: const Icon(Icons.record_voice_over_outlined),
-                    title: Text(l10n.meA11yVoice),
-                    subtitle: Text(l10n.meA11yVoiceValue),
-                    value: a11y.voiceGuidance,
-                    onChanged: a11y.setVoiceGuidance,
-                  ),
-                  SwitchListTile(
-                    key: MeScreenKeys.haptics,
-                    secondary: const Icon(Icons.vibration),
-                    title: Text(l10n.meA11yHaptics),
-                    subtitle: Text(l10n.meA11yHapticsValue),
-                    value: a11y.haptics,
-                    onChanged: a11y.setHaptics,
-                  ),
-                  SwitchListTile(
-                    key: MeScreenKeys.largeText,
-                    secondary: const Icon(Icons.text_increase),
-                    title: Text(l10n.meA11yLargeText),
-                    subtitle: Text(l10n.meA11yLargeTextValue),
-                    value: a11y.largeText,
-                    onChanged: a11y.setLargeText,
-                  ),
-                ],
-              );
-            },
-          ),
-          _SectionHeader(l10n.meSectionAccount),
-          ListenableBuilder(
-            listenable: services.auth,
-            builder: (context, _) => ListTile(
-              key: MeScreenKeys.deleteAccount,
-              leading: Icon(
-                Icons.person_remove_outlined,
-                color: Theme.of(context).colorScheme.error,
-              ),
-              title: Text(
-                l10n.meDeleteAccount,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-              subtitle: Text(
-                services.account.deletesServerAccount
-                    ? l10n.meDeleteAccountValue
-                    : l10n.meDeleteAccountLocalValue,
-              ),
-              onTap: () => _deleteAccount(context, services),
+          const SizedBox(height: PoseGoSpace.xl),
+          StickerCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: PoseGoSpace.sm,
+              vertical: PoseGoSpace.lg,
             ),
-          ),
-          _SectionHeader(l10n.meSectionAbout),
-          ListTile(
-            leading: const Icon(Icons.language),
-            title: Text(l10n.meLanguage),
-            subtitle: Text(l10n.meLanguageValue),
-          ),
-          ListTile(
-            key: MeScreenKeys.licenses,
-            leading: const Icon(Icons.description_outlined),
-            title: Text(l10n.meLicenses),
-            subtitle: Text(l10n.meLicensesValue),
-            onTap: () => _showLicenses(context),
-          ),
-          ListTile(
-            key: MeScreenKeys.privacyPolicy,
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: Text(l10n.mePrivacyPolicy),
-            subtitle: Text(l10n.mePrivacyPolicyValue),
-            trailing: const Icon(Icons.open_in_new, size: 20),
-            onTap: () => _openPrivacyPolicy(context, services),
-          ),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: Text(l10n.meVersion),
-            subtitle: FutureBuilder<String?>(
-              future: loadAppVersionLabel(),
-              builder: (context, snapshot) => Text(
-                snapshot.data ?? appVersionLabel,
-                key: MeScreenKeys.version,
-              ),
+            child: Wrap(
+              runSpacing: PoseGoSpace.lg,
+              children: [
+                _GridItem(
+                  key: MeKeys.terms,
+                  icon: Icons.description_outlined,
+                  label: l10n.meTerms,
+                  onTap: () => MeDialogs.openTerms(context, services),
+                ),
+                _GridItem(
+                  key: MeKeys.termsPrivacy,
+                  icon: Icons.privacy_tip_outlined,
+                  label: l10n.mePrivacyPolicy,
+                  onTap: () => MeDialogs.openPrivacyPolicy(context, services),
+                ),
+                _GridItem(
+                  key: MeKeys.termsAi,
+                  icon: Icons.gavel_outlined,
+                  label: l10n.meAiTerms,
+                  onTap: () => MeDialogs.showAiNotice(context),
+                ),
+                _GridItem(
+                  key: MeKeys.termsLicenses,
+                  icon: Icons.menu_book_outlined,
+                  label: l10n.meThirdPartyLicenses,
+                  onTap: () => MeDialogs.showLicenses(context),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  static Future<void> _openPrivacyPolicy(
-    BuildContext context,
-    AppServices services,
-  ) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final opened = await services.openUrl(Uri.parse(privacyPolicyUrl));
-    if (!opened) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.mePrivacyPolicyOpenFailed)),
-      );
-    }
-  }
-
-  /// 刪除帳號：兩步確認（說明 → 無法復原），成功後清本機資料並登出。
-  static Future<void> _deleteAccount(
-    BuildContext context,
-    AppServices services,
-  ) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final account = services.account;
-    final remote = account.deletesServerAccount;
-
-    final proceed = await _confirm(
-      context,
-      title: l10n.meDeleteAccountTitle,
-      body: remote ? l10n.meDeleteAccountBody : l10n.meDeleteAccountLocalBody,
-      actionKey: MeScreenKeys.deleteAccountContinue,
-      action: l10n.meDeleteAccountContinue,
-    );
-    if (!proceed || !context.mounted) return;
-    final confirmed = await _confirm(
-      context,
-      title: l10n.meDeleteAccountConfirmTitle,
-      body: l10n.meDeleteAccountConfirmBody,
-      actionKey: MeScreenKeys.deleteAccountConfirm,
-      action: l10n.meDeleteAccountConfirm,
-      destructive: true,
-    );
-    if (!confirmed) return;
-
-    try {
-      await account.deleteAccount();
-    } on Object {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.meDeleteAccountFailed)),
-      );
-      return;
-    }
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          remote ? l10n.meDeleteAccountDone : l10n.meDeleteAccountLocalDone,
-        ),
-      ),
-    );
-  }
-
-  static Future<bool> _confirm(
-    BuildContext context, {
-    required String title,
-    required String body,
-    required Key actionKey,
-    required String action,
-    bool destructive = false,
-  }) async {
-    final l10n = AppLocalizations.of(context);
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: SingleChildScrollView(child: Text(body)),
-        actions: [
-          TextButton(
-            key: MeScreenKeys.deleteAccountCancel,
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.meCancel),
-          ),
-          TextButton(
-            key: actionKey,
-            style: destructive
-                ? TextButton.styleFrom(
-                    foregroundColor: Theme.of(dialogContext).colorScheme.error,
-                  )
-                : null,
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(action),
-          ),
-        ],
-      ),
-    );
-    return result ?? false;
-  }
-
-  static void _showLicenses(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    showLicensePage(
-      context: context,
-      applicationName: l10n.appTitle,
-      applicationVersion: appVersionLabel,
-    );
-  }
-
-  /// 即時教練的模型授權與 MediaPipe 使用量統計說明，可再開啟完整授權頁。
-  static Future<void> _showAiNotice(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.meAiNotice),
-        content: SingleChildScrollView(child: Text(l10n.meAiNoticeBody)),
-        actions: [
-          TextButton(
-            key: MeScreenKeys.aiNoticeLicenses,
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _showLicenses(context);
-            },
-            child: Text(l10n.meLicenses),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.meClose),
           ),
         ],
       ),
@@ -439,36 +208,106 @@ class _MeScreenState extends State<MeScreen> {
   }
 }
 
-/// 區段標題。
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader(this.title);
+/// 頂部帳號卡：頭像、問候或名稱、右側箭頭。未登入進登入畫面，已登入進帳號頁。
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({
+    required this.signedIn,
+    required this.onTap,
+    this.label,
+  });
 
-  final String title;
+  final bool signedIn;
+
+  /// 登入後的名稱或 email（來自 AccountProfile）；沒有時顯示「已登入」。
+  final String? label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      header: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          PoseGoSpace.gutter,
-          PoseGoSpace.xl,
-          PoseGoSpace.gutter,
-          PoseGoSpace.xs,
-        ),
-        child: Text(
-          title,
-          style: Theme.of(context).textTheme.titleSmall
-              ?.copyWith(color: context.palette.inkMuted),
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = context.palette;
+    return StickerCard(
+      key: MeKeys.accountCard,
+      padding: const EdgeInsets.all(PoseGoSpace.md),
+      semanticLabel: l10n.meAccountCardSemantics,
+      onTap: onTap,
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 30,
+            backgroundColor: p.mutedSurface,
+            child: Icon(Icons.person_outline, size: 34, color: p.ink),
+          ),
+          const SizedBox(width: PoseGoSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  signedIn ? (label ?? l10n.meSignedIn) : l10n.meGreeting,
+                  style: theme.textTheme.titleLarge,
+                ),
+                if (!signedIn)
+                  Text(
+                    l10n.meTapToSignIn,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: p.inkMuted,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
+    );
+  }
+}
+
+/// 功能格的一格：圖示加文字，一列四格。
+class _GridItem extends StatelessWidget {
+  const _GridItem({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return FractionallySizedBox(
+      widthFactor: 0.25,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(PoseGoRadius.chip),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: PoseGoSpace.xs),
+          child: Column(
+            children: [
+              Icon(icon, size: 30),
+              const SizedBox(height: PoseGoSpace.xs),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// 同意項目：開關加上「何時同意或撤回」的狀態列。
-class _ConsentTile extends StatelessWidget {
-  const _ConsentTile({
+/// 同意項目：開關加上「何時同意或撤回」的狀態列（設定頁使用）。
+class ConsentTile extends StatelessWidget {
+  const ConsentTile({
+    super.key,
     required this.switchKey,
     required this.icon,
     required this.title,

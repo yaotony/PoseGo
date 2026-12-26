@@ -10,8 +10,14 @@ abstract final class Routes {
   static const captureReview = '/capture/review';
   static const favorites = '/favorites';
   static const me = '/me';
-  static const signIn = '/me/sign-in';
   static const compositionGuide = '/guide/composition';
+  // 我的頁改版（#93、#94）：子頁都是根 navigator 的全螢幕畫面。
+  static const settings = '/me/settings';
+  static const signIn = '/me/sign-in';
+  static const account = '/me/account';
+  static const membership = '/me/membership';
+  static const myPhotos = '/me/photos';
+  static const about = '/me/about';
 
   static String poseDetail(String id) => '/pose/${Uri.encodeComponent(id)}';
 
