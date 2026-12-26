@@ -1,0 +1,10 @@
+{
+ "pose": "床上閱讀",
+ "scene": "indoor",
+ "gender": "F",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-webapi-server (gemini-media)",
+ "generated": "2026-12-25",
+ "prompt": "寫實攝影風格的人像示範照，一位年輕女性模特兒在居家室內，全身入鏡。姿勢：盤坐在床上，膝上放著書，一手翻頁一手拿馬克杯，低頭看書，穿寬鬆家居服。自然光，真實相機拍攝質感，直式 2:3 構圖，主體置中、四肢完整不裁切，背景乾淨不雜亂，畫面中不要任何文字或浮水印。",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}

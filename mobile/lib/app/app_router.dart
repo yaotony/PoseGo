@@ -71,21 +71,24 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
       GoRoute(
         parentNavigatorKey: rootKey,
         path: Routes.captureOnboarding,
-        builder: (context, state) => const CaptureOnboardingScreen(),
+        builder: (context, state) => CaptureOnboardingScreen(
+          poseId: state.uri.queryParameters[Routes.poseQuery],
+        ),
       ),
       GoRoute(
         parentNavigatorKey: rootKey,
         path: Routes.capturePermission,
         builder: (context, state) => CameraPermissionScreen(
           initiallyBlocked: state.uri.queryParameters['state'] == 'blocked',
-          poseId: state.uri.queryParameters['pose'],
+          poseId: state.uri.queryParameters[Routes.poseQuery],
         ),
       ),
       GoRoute(
         parentNavigatorKey: rootKey,
         path: Routes.captureSession,
-        builder: (context, state) =>
-            CaptureSessionScreen(poseId: state.uri.queryParameters['pose']),
+        builder: (context, state) => CaptureSessionScreen(
+          poseId: state.uri.queryParameters[Routes.poseQuery],
+        ),
       ),
       GoRoute(
         parentNavigatorKey: rootKey,
