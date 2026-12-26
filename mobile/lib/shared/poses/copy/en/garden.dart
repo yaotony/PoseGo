@@ -504,4 +504,145 @@ const poseCopyEnGarden = <String, PoseCopy>{
     framing: 'Full body mid-frame with space above and in front for the jump.',
     safety: 'Warm up first, check the lawn for holes and land with bent knees.',
   ),
+  'garden-duo-smell-flower': PoseCopy(
+    name: 'Smelling a flower together',
+    body: PoseBodyCopy(
+      head: 'Heads near the same bloom, eyes closed or on it, then turn to each other.',
+      shoulders: 'Inner shoulders touch lightly with the outer ones relaxed.',
+      hands: 'The left person steadies the stem; the right person cups the petals; free hands behind or on knees.',
+      waist: 'Hinge at the hips with a flat back.',
+      legs: 'Feet hip-width apart with soft knees, outside the flowerbed.',
+    ),
+    camera:
+        'Tripod about 90 cm, 3 m away, aimed slightly down; timer plus burst.',
+    framing: 'Full body of both on the left third with the flowers in the lower third.',
+    safety: 'Touch the flower gently, check for bees and keep out of the bed.',
+  ),
+  'garden-duo-friends-twirl': PoseCopy(
+    name: 'Friends twirling on the lawn',
+    body: PoseBodyCopy(
+      head: 'Tilt the heads back slightly and laugh at the camera with eyes open.',
+      shoulders: 'Relax the shoulders and let the outer ones swing out.',
+      hands: 'Hold both hands and push out into a circle without pulling.',
+      waist: 'Tighten the core and lean back slightly to balance each other.',
+      legs: 'Take light small steps on the balls of the feet.',
+    ),
+    camera: 'Tripod about 90 cm, 4 m away; timer plus burst, repeat the twirl.',
+    framing: 'Full body with the flying skirt in frame, on the left, flowers on the right.',
+    safety: 'Choose flat grass free of holes, slow down and steady yourselves before letting go.',
+  ),
+  'garden-duo-bench-read': PoseCopy(
+    name: 'Reading together on a bench',
+    body: PoseBodyCopy(
+      head: 'One rests the head on the other\'s shoulder; both look down at the book.',
+      shoulders: 'The supporting shoulder lifts slightly; the other drops.',
+      hands: 'The left person holds the book; the right person turns the page and hooks the other\'s arm.',
+      waist: 'Lean lightly on the backrest, no hunching.',
+      legs: 'One keeps feet flat, the other crosses legs.',
+    ),
+    camera: 'Tripod about 100 cm, 4 m away, landscape; sit first, then start the timer.',
+    framing: 'Full body with the bench and ground, on the right third with the path on the left.',
+    safety: 'Check that the bench is dry and stable and keep the book clear of faces.',
+  ),
+  'garden-duo-strawberry-feed': PoseCopy(
+    name: 'Feeding strawberries',
+    body: PoseBodyCopy(
+      head: 'The feeder smiles at the partner who opens their mouth toward the berry.',
+      shoulders: 'Shoulders relax with a slight lean in.',
+      hands: 'The feeder offers the berry with a hand underneath; the other rests hands on knees.',
+      waist: 'Sit tall and lean toward each other without crushing the food.',
+      legs: 'Sit cross-legged or sideways with feet on the mat.',
+    ),
+    camera:
+        'Tripod about 120 cm, 2 m away, aimed slightly down; timer plus burst.',
+    framing: 'Waist-up with hands, berry and a corner of the basket in frame.',
+    safety: 'Wash the berries, mind allergies, and weigh the mat corners down.',
+  ),
+  'garden-duo-father-daughter': PoseCopy(
+    name: 'Father and daughter on the flower path',
+    body: PoseBodyCopy(
+      head: 'Both look back at the camera and smile, the daughter\'s head leaning toward her father.',
+      shoulders:
+          'Relax the shoulders; the daughter lowers the one near her father.',
+      hands: 'The daughter links her father\'s arm; his other hand is in a pocket or holds hers.',
+      waist: 'Stand tall and turn the upper body inward for the look-back.',
+      legs: 'Walk in step with short slow strides on the path.',
+    ),
+    camera: 'Tripod about 100 cm, 4.5 m away; timer plus burst as you walk in and look back.',
+    framing:
+        'Full body of both on the left third with flowers framing the path.',
+    safety: 'Wear non-slip shoes, walk slowly and keep out of the flowerbeds.',
+  ),
+  'garden-duo-crown-swap': PoseCopy(
+    name: 'Crowning each other',
+    body: PoseBodyCopy(
+      head: 'Look at each other first, then turn to the camera, lowering the head to take the crown.',
+      shoulders: 'Relax the shoulders; the raised side lifts naturally.',
+      hands:
+          'Each places a flower crown on the other\'s head at the same time.',
+      waist: 'Stand tall and lean slightly toward each other.',
+      legs: 'Face each other with feet firmly planted.',
+    ),
+    camera: 'Tripod about 120 cm, 2.5 m away; timer plus burst, crown first then look.',
+    framing: 'Waist-up with crowns and hands complete, flowers softly behind.',
+    safety: 'Place the crowns gently and tape exposed wire; check for pollen allergies.',
+  ),
+  'garden-group-lawn-star': PoseCopy(
+    name: 'Lying in a flower shape',
+    body: PoseBodyCopy(
+      head: 'Heads toward the middle, faces to the camera with eyes open.',
+      shoulders: 'Shoulders rest on the grass without lifting.',
+      hands:
+          'Fold hands under the head, elbows out and clear of friends\' faces.',
+      waist: 'Lie flat with the body stretching outward.',
+      legs: 'Legs straight or slightly bent with toes relaxed.',
+    ),
+    camera: 'Camera about 2 m high pointing down; timer plus burst on a stable perch.',
+    framing:
+        'Full body of all in a flower shape at the centre with grass around.',
+    safety: 'Check the grass is dry and free of insects or stones, and rise one at a time.',
+  ),
+  'garden-group-arch-family': PoseCopy(
+    name: 'Family under the flower arch',
+    body: PoseBodyCopy(
+      head: 'Everyone smiles at the camera; the seated elder is the most relaxed.',
+      shoulders: 'Standing adults rest a hand on the elder\'s shoulder without shrugging.',
+      hands: 'The elder folds hands in the lap; the adults at the sides rest one hand on the elder\'s shoulder.',
+      waist:
+          'The seated elder sits tall; the others lean in to form a triangle.',
+      legs: 'The elder keeps feet together; the others stand hip-width and avoid stepping on hems.',
+    ),
+    camera: 'Tripod about 100 cm, 5 m away; the elder sits first, then start the timer.',
+    framing: 'Full body of all framed by the arch, with its flowers on both sides in frame.',
+    safety: 'Seat the elder on a sturdy chair and check the arch is secure before standing under it.',
+  ),
+  'garden-group-tea-party': PoseCopy(
+    name: 'Garden tea party',
+    body: PoseBodyCopy(
+      head: 'The cake cutter looks at the cake, the pourer at the cup; others smile at one another, one or two at the camera.',
+      shoulders: 'Relax the shoulders and lean slightly toward the table.',
+      hands: 'The left person cuts cake, the middle person pours tea, the right two hold cups or plates.',
+      waist: 'Sit or stand tall at staggered heights.',
+      legs: 'Standing people plant their feet near the table; seated people tuck feet beside the chair legs.',
+    ),
+    camera: 'Tripod about 100 cm, 4.5 m away, landscape; keep actions natural.',
+    framing:
+        'Full body of all with cake, teapot and cups in frame, table centred.',
+    safety: 'Handle knives and hot tea slowly and keep cups away from the table edge.',
+  ),
+  'garden-group-run-hands': PoseCopy(
+    name: 'Running hand in hand',
+    body: PoseBodyCopy(
+      head: 'Everyone laughs at the camera with the head slightly raised and eyes open.',
+      shoulders:
+          'Relax the shoulders and let the line open up while holding hands.',
+      hands: 'The end people open their outer hands; the others hold hands with bent arms.',
+      waist: 'Lean slightly forward with a firm core and similar angles.',
+      legs: 'Jog lightly on the front of the feet in step.',
+    ),
+    camera: 'Tripod about 60 cm, 8 m from the start, tilted up, burst on; run toward the camera after the timer.',
+    framing:
+        'Full body of the whole line, centred low with trees and sky above.',
+    safety: 'Use flat grass without holes, let go of hands if unsteady, and stop two metres short of the tripod.',
+  ),
 };

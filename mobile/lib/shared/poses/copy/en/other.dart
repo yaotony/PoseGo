@@ -483,4 +483,142 @@ const poseCopyEnOther = <String, PoseCopy>{
     framing: 'Full body on one third with maple leaves at the top and fallen leaves below.',
     safety: 'Do not kick or climb the tree. Wipe muddy soles and plant your foot firmly before resting it on the trunk.',
   ),
+  'other-duo-bike-walk': PoseCopy(
+    name: 'Walking the bikes along the riverbank',
+    body: PoseBodyCopy(
+      head:
+          'Look at each other with a smile, then turn slightly to the camera.',
+      shoulders: 'Relax the shoulders; do not shrug while pushing the bike.',
+      hands: 'The left person pushes one bike with the right hand and holds flowers; the right person pushes with the left hand.',
+      waist: 'Stand tall and turn slightly toward each other.',
+      legs: 'Walk slowly in step with both wheels and feet in frame.',
+    ),
+    camera:
+        'Tripod about 100 cm, 5 m away, landscape; walk in without stopping.',
+    framing:
+        'Full body of both with both bike wheels in frame, on the left third.',
+    safety: 'Keep to the inner side of the path away from the water and yield to pedestrians.',
+  ),
+  'other-duo-shared-umbrella': PoseCopy(
+    name: 'Sharing an umbrella',
+    body: PoseBodyCopy(
+      head: 'Heads close, looking up at the canopy and smiling, then at each other.',
+      shoulders: 'Inner shoulders touch; do not shrug to fit under.',
+      hands: 'One holds the handle between you; the other hugs their own arm or wraps the other\'s waist.',
+      waist: 'Stand tall and tilt the umbrella inward.',
+      legs: 'Feet close together on dry ground.',
+    ),
+    camera: 'Tripod about 100 cm, 4 m away with a rain cover; timer plus burst in light drizzle.',
+    framing: 'Full body of both with the whole umbrella in frame, on the right third.',
+    safety: 'Protect the phone from rain, stand on firm ground and stay away from roads and drains.',
+  ),
+  'other-duo-kite-fly': PoseCopy(
+    name: 'Flying a kite together',
+    body: PoseBodyCopy(
+      head: 'Both look up at the kite, squinting with excited smiles.',
+      shoulders: 'Relax the shoulders; the pulling side goes back gently.',
+      hands: 'Each holds the same reel or line with one hand and shades the forehead with the other.',
+      waist: 'Lean back slightly with a firm core against the wind.',
+      legs: 'Stagger your feet with soft knees on the grass.',
+    ),
+    camera:
+        'Tripod about 50 cm, 5 m away, aimed up, landscape; timer plus burst.',
+    framing: 'Full body of both on the lower third with the kite on the upper third.',
+    safety: 'Fly in open areas away from wires, roads and water, and never wrap line around fingers.',
+  ),
+  'other-duo-snowman-build': PoseCopy(
+    name: 'Scarfing the snowman together',
+    body: PoseBodyCopy(
+      head: 'Look at the snowman, then turn to the camera with rosy cheeks.',
+      shoulders: 'Relax the shoulders forward and lower the snowman-side one.',
+      hands: 'The left person wraps one end of the scarf behind the neck; the right person takes the other end to tie.',
+      waist: 'Lean slightly forward without lying on the snowman.',
+      legs: 'Crouch side by side, feet hip-width apart with knees over toes.',
+    ),
+    camera: 'Tripod about 70 cm, 3 m away, landscape; meter on faces against bright snow.',
+    framing: 'Full body of both with the snowman and snow, on the left third.',
+    safety:
+        'Wear non-slip boots, stand up between shots and keep the phone dry.',
+  ),
+  'other-duo-father-son-catch': PoseCopy(
+    name: 'Father and son playing catch',
+    body: PoseBodyCopy(
+      head: 'The catcher watches the ball; the other laughs at the camera.',
+      shoulders: 'The catcher relaxes the shoulders forward; the other opens the shoulders back.',
+      hands: 'The catcher holds the ball in both hands; the other spreads both hands.',
+      waist: 'Lean slightly forward with a low centre of gravity.',
+      legs: 'The catcher staggers the feet; the other stands hip-width apart with soft knees.',
+    ),
+    camera: 'Tripod about 90 cm, 6 m away, landscape, burst on; play naturally after the timer.',
+    framing: 'Full body of both with the ball in frame, each on a side third.',
+    safety: 'Use flat grass away from roads and water, toss gently and use a soft ball if needed.',
+  ),
+  'other-duo-skewer-share': PoseCopy(
+    name: 'Sharing a skewer at the night market',
+    body: PoseBodyCopy(
+      head: 'The feeder smiles at the partner, who opens their mouth to the skewer.',
+      shoulders: 'Shoulders close; relax the lifted arm without shrugging.',
+      hands: 'The left person raises the skewer; the right person holds a drink and steadies the other\'s wrist.',
+      waist: 'Lean toward each other with a straight back.',
+      legs: 'Feet hip-width apart without blocking the aisle.',
+    ),
+    camera: 'Tripod about 120 cm, 2.5 m away; use night mode and steady hands.',
+    framing: 'Waist-up with skewer and hands complete, on the left third with lanterns on the right.',
+    safety: 'Keep the skewer tip down, hand it over slowly and keep clear of the aisle.',
+  ),
+  'other-group-campfire': PoseCopy(
+    name: 'Around the campfire',
+    body: PoseBodyCopy(
+      head: 'Everyone smiles at the camera with heads toward the fire and firelight on the faces.',
+      shoulders:
+          'Relax the shoulders with the fire side leaning slightly forward.',
+      hands: 'Cup hot drinks with both hands and rest elbows on knees at a safe distance.',
+      waist: 'Lean slightly forward on stools or mats.',
+      legs:
+          'Feet on the ground or cross-legged, an arm\'s length from the fire.',
+    ),
+    camera: 'Tripod about 80 cm, 5 m away, landscape, night mode; shoot once the fire is steady.',
+    framing: 'Full body of all in a semicircle with the fire low-centre.',
+    safety: 'Use only permitted fire spots with water nearby and extinguish fully afterwards.',
+  ),
+  'other-group-snow-line': PoseCopy(
+    name: 'Holding hands in a line across the snow',
+    body: PoseBodyCopy(
+      head: 'The front person looks back and laughs; the others look ahead, cheeks rosy.',
+      shoulders: 'Relax the shoulders in thick coats so they line up while holding hands.',
+      hands: 'The front person reaches back to hold the next; the last person swings the free hand.',
+      waist: 'Stand tall and lean slightly forward as if walking.',
+      legs: 'Walk slowly in step so the footprints line up.',
+    ),
+    camera: 'Tripod about 90 cm, 6 m away, landscape; meter for faces against bright snow.',
+    framing: 'Full body of the line left of centre with footprints below.',
+    safety: 'Wear non-slip boots and let go of hands if unsteady; keep elders warm.',
+  ),
+  'other-group-lantern-street': PoseCopy(
+    name: 'Walking the lantern street together',
+    body: PoseBodyCopy(
+      head: 'The lantern bearer looks at the lantern, the waver smiles at the camera, the rest chat.',
+      shoulders: 'Relax the shoulders; the lantern side lifts naturally.',
+      hands: 'The left person carries a lantern, the middle one turns and waves, the right two hold snacks or a friend\'s shoulder.',
+      waist: 'Stand tall and lean slightly inward in a gentle curve.',
+      legs: 'Walk slowly in step on the stones without crowding.',
+    ),
+    camera: 'Tripod about 90 cm, 6 m away, landscape; use night mode if dim.',
+    framing: 'Full body of all centred with lanterns overhead and shops on either side.',
+    safety: 'Walk carefully on uneven stones and keep lanterns away from hair and clothing.',
+  ),
+  'other-group-platform-wave': PoseCopy(
+    name: 'Waving goodbye on the platform',
+    body: PoseBodyCopy(
+      head: 'Everyone smiles at the camera with a bittersweet look, heads tilted the same way.',
+      shoulders:
+          'Relax the shoulders; the waving side lifts to a similar height.',
+      hands: 'One hand waves at the camera; the other holds a suitcase handle or a friend\'s shoulder.',
+      waist: 'Stand tall and lean slightly inward into a neat arc.',
+      legs: 'Feet hip-width apart with suitcases beside them, a step behind the yellow line.',
+    ),
+    camera: 'Tripod about 100 cm, 6 m away, landscape; wave together when the timer ends.',
+    framing: 'Full body of the line with suitcases in frame and no pillar in the way.',
+    safety: 'Stay behind the yellow line, stop shooting when a train arrives and keep walkways clear.',
+  ),
 };

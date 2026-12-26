@@ -484,4 +484,140 @@ const poseCopyEnBeach = <String, PoseCopy>{
     framing: 'Half body in profile on the left, orange sky behind; expose for the sky.',
     safety: 'Don’t stare at the sun, and leave time to get back before dark.',
   ),
+  'beach-duo-hand-walk': PoseCopy(
+    name: 'Hand-in-hand wading',
+    body: PoseBodyCopy(
+      head: 'Both look at the sea, faces tilted slightly toward each other.',
+      shoulders: 'Keep the inner shoulders close but relaxed.',
+      hands: 'Hold the inner hands; the left person carries sandals, the right person tucks hair.',
+      waist: 'Stand tall, each leaning slightly toward the other.',
+      legs: 'Walk in step with ankles in shallow water and short steps.',
+    ),
+    camera: 'Tripod about 100 cm, 4 m away; 10-second timer plus burst.',
+    framing: 'Both people full body on the left third, sea on the right, horizon below chest height.',
+    safety: 'Keep the tripod on dry sand and steady each other when the surf pulls back.',
+  ),
+  'beach-duo-back-sit': PoseCopy(
+    name: 'Back-to-back on the sand',
+    body: PoseBodyCopy(
+      head: 'Lean heads slightly toward each other, each looking at their own side of the sea.',
+      shoulders: 'Press shoulder blades together and share a little weight.',
+      hands: 'The left person hugs both knees; the right person hugs one knee and props on the sand.',
+      waist: 'Sit tall so your backs form a steady A shape.',
+      legs: 'Knees bent outward, feet planted on the sand.',
+    ),
+    camera:
+        'Tripod about 60 cm, 3 m away, phone in landscape; 10-second timer.',
+    framing: 'Full body of both with knees and feet in frame; horizon on the upper third.',
+    safety: 'Sit on flat dry sand free of shells, and stand up one at a time.',
+  ),
+  'beach-duo-hat-share': PoseCopy(
+    name: 'Sharing a straw hat',
+    body: PoseBodyCopy(
+      head: 'Heads together, both smiling at the camera.',
+      shoulders: 'Tuck the inner shoulders together and drop the outer ones.',
+      hands: 'Each presses the front brim of the same hat with the hand nearest the other.',
+      waist: 'Lean slightly toward the middle with a straight back.',
+      legs: 'Stagger your feet with weight on the back foot.',
+    ),
+    camera: 'Tripod about 120 cm, 2.5 m away, tilted slightly down; timer plus burst.',
+    framing:
+        'Waist-up, keep elbows and wrists in frame and the whole hat visible.',
+    safety:
+        'Secure the hat with a cord or pin and never chase it into the waves.',
+  ),
+  'beach-duo-piggyback-run': PoseCopy(
+    name: 'Piggyback along the shore',
+    body: PoseBodyCopy(
+      head: 'The carrier looks ahead; the rider laughs at the camera, head beside the carrier\'s shoulder.',
+      shoulders: 'The carrier relaxes the shoulders forward; the rider rests both shoulders on theirs.',
+      hands: 'The carrier hooks hands under the knees; the rider wraps one arm and flings the other wide.',
+      waist: 'The carrier leans slightly forward with a firm core; the rider stays close to the back.',
+      legs: 'Short, steady steps; the rider\'s legs wrap the carrier\'s waist.',
+    ),
+    camera: 'Tripod about 90 cm, 4 m away, landscape; 10-second timer and burst as you jog across.',
+    framing: 'Full body of both with room on the right so it feels like moving forward.',
+    safety: 'Only do this if the carrier is comfortable; test on dry sand and put the rider down if unsteady.',
+  ),
+  'beach-duo-mother-daughter': PoseCopy(
+    name: 'Sunset mother and daughter',
+    body: PoseBodyCopy(
+      head: 'Heads close, both looking at the sunset; the mother lifts her chin, the daughter smiles.',
+      shoulders: 'The mother\'s arm wraps the daughter\'s shoulder and the shoulders line up.',
+      hands: 'The mother holds a hat in her free hand; the daughter brushes back windblown hair.',
+      waist: 'Stand tall; the daughter leans in without hunching.',
+      legs: 'Feet hip-width apart, inner feet close together.',
+    ),
+    camera: 'Tripod about 110 cm, 3.5 m away; 10-second timer plus burst.',
+    framing: 'Full body on the right third with the sunset and sea on the left, horizon on the lower third.',
+    safety: 'Choose flat sand away from the surf and settle your spots before the light fades.',
+  ),
+  'beach-duo-heart-hands': PoseCopy(
+    name: 'Heart hands together',
+    body: PoseBodyCopy(
+      head: 'Heads lean toward the middle, smiling at the camera.',
+      shoulders: 'Inner shoulders touch while the outer ones stay low.',
+      hands: 'The left person uses the right hand and the right person the left to form one heart; the other hands clasp behind.',
+      waist:
+          'Stand tall and turn slightly inward so the heart faces the camera.',
+      legs: 'Feet close together with weight on the inner foot.',
+    ),
+    camera: 'Tripod about 120 cm, 2 m away; frame the heart first, then use a 10-second timer.',
+    framing: 'Waist-up with the heart complete, on the left third with sea on the right.',
+    safety: 'Stay on dry sand so surf or wind cannot throw you off balance, and drop the pose between shots.',
+  ),
+  'beach-group-jump-line': PoseCopy(
+    name: 'Jumping hand in hand',
+    body: PoseBodyCopy(
+      head: 'Everyone laughs at the camera and keeps the chin level while jumping.',
+      shoulders:
+          'Relax the shoulders so they form one line while holding hands.',
+      hands: 'The two end people raise their outer hands; everyone else holds hands with slightly bent arms.',
+      waist: 'Sink the waist slightly before the jump, then stay tall mid-air.',
+      legs: 'Jump together, toes relaxed, and land with bent knees.',
+    ),
+    camera: 'Tripod about 90 cm, 5 m away, landscape; 10-second timer and burst, count 1-2-3.',
+    framing: 'Full body of everyone with space under the feet; horizon below the upper third.',
+    safety: 'Use flat dry sand without shells, and let go of hands if anyone loses balance.',
+  ),
+  'beach-group-picnic-cheers': PoseCopy(
+    name: 'Beach picnic cheers',
+    body: PoseBodyCopy(
+      head: 'Everyone leans slightly toward the middle and smiles just above the lens.',
+      shoulders: 'The outer people tuck their shoulders in; the middle person relaxes.',
+      hands: 'Everyone raises a drink to the centre and rests the other hand on the blanket or a friend\'s shoulder.',
+      waist: 'Sit tall and lean slightly inward to form a soft arc.',
+      legs: 'Two sit cross-legged, one hugs the knees, one sits sideways; keep feet on the blanket.',
+    ),
+    camera:
+        'Tripod about 60 cm, 4 m away, landscape; 10-second timer and burst.',
+    framing: 'Full body of all, with cups and the picnic items in frame, group centred.',
+    safety: 'Weigh the blanket corners down and use unbreakable cups.',
+  ),
+  'beach-group-family-line': PoseCopy(
+    name: 'Whole family side by side',
+    body: PoseBodyCopy(
+      head: 'Everyone smiles at the camera, heads leaning in; taller people dip slightly.',
+      shoulders: 'The end people relax their outer shoulders; the middle arms rest on neighbours\' shoulders.',
+      hands: 'Hands wrap behind the neighbour\'s back; outer hands hang or hold a hat.',
+      waist: 'Stand tall and lean toward the centre in a soft curve.',
+      legs: 'Feet hip-width apart, the camera-side foot slightly forward.',
+    ),
+    camera: 'Tripod about 110 cm, 5 m away, landscape; elders take position before the timer.',
+    framing: 'Full body of all with a little margin on each side, horizon on the lower third.',
+    safety: 'Pick flat dry sand for the elders and settle positions before the timer.',
+  ),
+  'beach-group-sunset-arc': PoseCopy(
+    name: 'Sunset arc looking back',
+    body: PoseBodyCopy(
+      head: 'Everyone turns to the camera, heads tilted the same way, smiles small.',
+      shoulders: 'Each person rests a hand on a neighbour\'s shoulder at an even height.',
+      hands: 'The two end people tuck a hand in a pocket or brush their hair.',
+      waist: 'Turn the torso about 30 degrees toward the camera so the line curves inward.',
+      legs: 'Feet hip-width apart, weight on the camera-side foot.',
+    ),
+    camera: 'Tripod about 130 cm, 3.5 m away, landscape; meter the sunset first, then use a timer.',
+    framing: 'Waist-up with every arm in frame, sunset sky above, horizon below chest height.',
+    safety: 'Turn slowly against the light and watch the sand when finding your positions.',
+  ),
 };
