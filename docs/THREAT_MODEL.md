@@ -106,7 +106,7 @@ C1～C5 沿用 DATA_PRIVACY_SECURITY 的分類；C0、S 是本文件補充，用
 | 上傳的照片 | C3 | 私有 bucket；`photo_records.storage_key` | 未建置 |
 | 照片評論 | C3 衍生 | `photo_evaluations` | 只有資料表 |
 | AI 用量 | C5、C4 | `ai_usage_logs` | 只有資料表 |
-| 訂閱 | C4 | `subscriptions` | 只有資料表；付款方式未決定 |
+| 訂閱 | C4 | `subscriptions`；裝置 shared_preferences 快取會員狀態 | 已實作（#96）：App Store／Google Play 內購，`/api/v1/subscriptions/verify` 由伺服器向商店驗證後才寫入；只存平台、product id、original transaction id、狀態、環境、到期日，不存收據原文與付款資料，收據不寫 log；同一筆交易只綁一個帳號（409）；非 local 環境沒有商店金鑰時一律 503，不會退回 stub |
 | 姿勢內容 | C0 | `poses`、`pose_assets`、`pose_keypoints` 等；未來的公開資產儲存 | seed 為合成資料，資產 URL 為 `placeholder://` |
 | 營運 log | C5 | API stdout（JSON） | 已實作白名單格式；集中保存未定 |
 | 憑證與金鑰 | S | 本機 `.env`（不進版控）；正式環境未定 | secret manager 未選定 |

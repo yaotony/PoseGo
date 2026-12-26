@@ -191,6 +191,19 @@ Handling rules:
 - 尚未處理（THREAT_MODEL §9 Q10～Q13）：Apple token 只有約 10 分鐘效期、刪除帳號時撤銷 Apple 授權（上架前必須）、
   登入 nonce 防重放、本機同時接受開發金鑰與 Google。
 
+## 訂閱資料（issue #96）
+
+- 會員訂閱走 App Store／Google Play 內購，付款資料（信用卡、帳單地址等）只在商店，PoseGo 拿不到也不存。
+- App 把商店給的收據（Apple：StoreKit 2 交易 JWS；Google：購買 token）送到 `POST /api/v1/subscriptions/verify`，
+  伺服器向商店確認後只存：平台、product id、original transaction id、狀態（active／grace／expired／revoked）、
+  環境（production／sandbox）、到期日、最後驗證時間。
+- 收據原文與購買 token 不存進資料庫，也不寫進 log；log 只記平台、product id 與 original transaction id。
+- 同一筆商店交易只綁一個 PoseGo 帳號，其他帳號送同一筆交易回 409。
+- App 在 shared_preferences 快取目前會員狀態（是否有效、方案、到期日、平台），離線時最多沿用到「到期日＋72 小時」。
+- 刪除帳號時 `subscriptions` 隨帳號一併刪除；**但商店的自動續訂不會因此停止**，App 與隱私政策要提醒使用者
+  自己到 App Store／Google Play 的訂閱管理取消。
+- 續訂與退款的伺服器通知（App Store Server Notifications V2、Google RTDN）尚未接上，目前要等 App 下次送收據時才會更新。
+
 ## Required controls
 - TLS in transit; encryption at rest.
 - Secrets stored in deployment secret manager, never committed.
