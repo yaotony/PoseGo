@@ -48,6 +48,8 @@ flutter:
     # 第三方授權全文（MediaPipe NOTICE 等），由「我的 → 開放原始碼授權」顯示。
     - assets/licenses/
     - assets/poses/
+    # 構圖指南範例圖，由 assets/guide/tool/build_guide_images.py 從示範照產生（#77）。
+    - assets/guide/
     # 即時教練的參考姿勢（角度目標與人工審核紀錄），格式見 docs/COACH_REFERENCE_POSES.md。
     - assets/poses/references/
 
