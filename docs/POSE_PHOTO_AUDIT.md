@@ -742,10 +742,10 @@
 |---|---|---|
 | gesture-ok-hand | 不通過 | 2：最左女生的手臂被左緣切到、最右女生的手臂被右緣切到 |
 | gesture-number-2026 | 不通過 | 2：兩端兩人的外側手臂被左右緣切到（2、0、2、6 的手勢本身正確） |
-| gesture-hand-frame | 不通過 | 2：兩人手臂被左右緣切到，手框形狀不完整 |
+| gesture-hand-frame | 通過 | 第四輪（合併後補提交）：兩人手框臉，手臂完整入鏡，半身下緣在腰 |
 | gesture-sunglasses-stack | 不通過 | 2：右側兩人的手臂被右緣切到 |
 
 ## 未解決（三輪用完，4 張）
 
-gesture-ok-hand、gesture-number-2026、gesture-hand-frame、gesture-sunglasses-stack：三輪重產後仍不通過，先保留現有圖（App 照常顯示）。共通原因都是 3 人以上、手臂向外張開的近景構圖，Gemini 不遵守「人物與手臂不碰左右邊緣」；4 人的「2026」又更擠。建議上架前以真人授權照替換，或把這 4 式改成人物較小的全身遠景。
+gesture-ok-hand、gesture-number-2026、gesture-sunglasses-stack：三輪重產後仍不通過（gesture-hand-frame 第四輪已通過），先保留現有圖（App 照常顯示）。共通原因都是 3 人以上、手臂向外張開的近景構圖，Gemini 不遵守「人物與手臂不碰左右邊緣」；4 人的「2026」又更擠。建議上架前以真人授權照替換，或把這 4 式改成人物較小的全身遠景。
 
