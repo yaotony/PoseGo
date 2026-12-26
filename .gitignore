@@ -75,3 +75,4 @@ mobile/.fvm/flutter_sdk
 *.task
 assets/poses/_replaced/
 assets/poses/_redo/
+assets/poses/tool/pose_landmarker_heavy.task

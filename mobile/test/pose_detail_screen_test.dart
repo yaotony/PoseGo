@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:posego/app/app_router.dart';
@@ -15,6 +17,7 @@ import 'package:posego/features/capture/capture_session_screen.dart';
 import 'package:posego/features/pose_detail/pose_detail_screen.dart';
 import 'package:posego/l10n/app_localizations.dart';
 import 'package:posego/shared/poses/pose.dart';
+import 'package:posego/shared/poses/pose_landmarks.dart';
 import 'package:posego/shared/poses/pose_catalog.dart';
 import 'package:posego/shared/poses/pose_photo.dart';
 
@@ -33,6 +36,8 @@ void main() {
 
   Future<void> pumpDetail(WidgetTester tester, String slug) async {
     useZhTwPhone(tester);
+    // 關鍵點是真的檔案 I/O，widget 測試的假非同步環境裡不會完成，先用 runAsync 載好（#81）。
+    await tester.runAsync(() => PoseDetailScreen.landmarksStore.load());
     await tester.pumpWidget(PoseGoApp(services: services, router: router));
     await tester.pumpAndSettle();
     router.push(Routes.poseDetail(slug));
@@ -63,8 +68,27 @@ void main() {
         findsOneWidget,
       );
     }
-    expect(find.byKey(PoseDetailKeys.skeleton), findsOneWidget);
+    // 有關鍵點（#81）：示範照疊骨架、五個部位局部放大、構圖疊圖；通用火柴人不顯示。
+    // 上面的迴圈已捲到最下面，清單是惰性建構，先捲回身體段落。
+    await tester.scrollUntilVisible(find.byKey(PoseDetailKeys.body), -300);
+    expect(find.byKey(PoseDetailKeys.landmarkOverlay), findsOneWidget);
+    expect(find.byKey(PoseDetailKeys.skeleton), findsNothing);
+    for (final part in BodyPart.values) {
+      expect(
+        find.byKey(PoseDetailKeys.zoom(part)),
+        findsOneWidget,
+        reason: part.name,
+      );
+    }
+    await tester.scrollUntilVisible(
+      find.byKey(PoseDetailKeys.framingOverlay),
+      200,
+    );
+    expect(find.byKey(PoseDetailKeys.framingOverlay), findsOneWidget);
+    expect(find.textContaining('虛線：建議的畫面下緣'), findsOneWidget);
+    expect(find.textContaining('相機：'), findsOneWidget);
     expect(find.textContaining('雙臂往斜上方伸直'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(PoseDetailKeys.safety), 300);
     expect(find.textContaining('冷氣機'), findsOneWidget);
 
     final button = tester.widget<FilledButton>(
@@ -198,10 +222,47 @@ void main() {
     }
   });
 
+  testWidgets('讀不到關鍵點時退回通用火柴人與純文字，構圖疊圖不顯示', (tester) async {
+    PoseDetailScreen.landmarksStore = PoseLandmarksStore(
+      bundle: _EmptyBundle(),
+    );
+    addTearDown(() => PoseDetailScreen.landmarksStore = PoseLandmarksStore());
+    await pumpDetail(tester, 'wall-arms-up');
+    expect(find.byKey(PoseDetailKeys.skeleton), findsOneWidget);
+    expect(find.byKey(PoseDetailKeys.landmarkOverlay), findsNothing);
+    expect(find.byKey(PoseDetailKeys.framingOverlay), findsNothing);
+    expect(find.textContaining('雙臂往斜上方伸直'), findsOneWidget);
+  });
+
+  test('landmarks.json 涵蓋所有已同步示範照，每張 33 點且座標合理', () {
+    final raw = jsonDecode(
+      File('assets/poses/landmarks.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    for (final pose in PoseCatalog.all) {
+      if (!File(pose.imageAsset).existsSync()) continue;
+      expect(raw.containsKey(pose.slug), isTrue, reason: pose.slug);
+    }
+    for (final MapEntry(key: slug, value: pts) in raw.entries) {
+      final lm = PoseLandmarks.fromJson(pts as List<dynamic>);
+      expect(lm.points.length, 33, reason: slug);
+      expect(lm.visibility[PoseLandmarks.nose], greaterThan(0.3), reason: slug);
+      final head = lm.regionOf(BodyPart.head);
+      expect(head, isNotNull, reason: slug);
+      expect(head!.width, greaterThan(0.05), reason: slug);
+    }
+  });
+
   testWidgets('找不到的姿勢顯示空狀態', (tester) async {
     await pumpDetail(tester, 'city-007');
     expect(find.byKey(PoseDetailKeys.notFound), findsOneWidget);
     expect(find.textContaining('city-007'), findsOneWidget);
     expect(find.byKey(PoseDetailKeys.capture), findsNothing);
   });
+}
+
+/// 讀不到任何資產的 bundle，用來驗證沒有關鍵點時的退回路徑。
+class _EmptyBundle extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async =>
+      throw FlutterError('no asset: $key');
 }
