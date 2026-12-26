@@ -10,6 +10,7 @@ import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/features/capture/camera_permission_screen.dart';
 import 'package:posego/features/capture/capture_session_screen.dart';
 
+import 'helpers/capture_settings.dart';
 import 'helpers/fakes.dart';
 import 'helpers/phone_viewport.dart';
 
@@ -171,6 +172,7 @@ void main() {
       camera.failInitialize = true;
       await pumpAt(tester, Routes.captureSession);
 
+      await timerOff(tester);
       await tester.tap(find.byKey(CaptureSessionKeys.shutter));
       await tester.pump();
       expect(find.text('相機還沒準備好，請稍候再按一次。'), findsOneWidget);
@@ -180,6 +182,7 @@ void main() {
       camera = RecordingCameraService(photoPath: '/tmp/photo.jpg');
       await pumpAt(tester, Routes.captureSession);
 
+      await timerOff(tester);
       await tester.tap(find.byKey(CaptureSessionKeys.shutter));
       await tester.pumpAndSettle();
       expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);

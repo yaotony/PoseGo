@@ -332,6 +332,15 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   /// 手動快門：任何狀態都可以按，相機沒開時給提示而不是停用按鈕。
   Future<void> _onShutter() => _handle(_shutter.shutterNow());
 
+  /// 唯一的快門鍵（#85）：倒數中按＝立刻拍；倒數設「關」直接拍；否則開始倒數。
+  Future<void> _onShutterPressed() {
+    if (_shutter.isCounting || _shutter.seconds == 0) return _onShutter();
+    return _onStartCountdown();
+  }
+
+  Future<void> _openSettings() =>
+      showCaptureSettings(context, controller: _shutter, autoCountdown: _auto);
+
   /// 開始倒數，倒數到 0 才拍；倒數中可以取消。
   Future<void> _onStartCountdown() async =>
       _afterOutcome(await _shutter.startCountdown(), viaCountdown: true);
@@ -525,7 +534,8 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                           padding: const EdgeInsets.only(right: 22),
                           child: ListenableBuilder(
                             listenable: _shutter,
-                            builder: (context, _) => _shutter.isCounting
+                            builder: (context, _) =>
+                                _shutter.isCounting || _shutter.seconds == 0
                                 ? const SizedBox.square(dimension: 120)
                                 : _CountdownSticker(seconds: _shutter.seconds),
                           ),
@@ -556,10 +566,9 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                       const SizedBox(height: PoseGoSpace.sm),
                       CaptureControlBar(
                         controller: _shutter,
-                        autoCountdown: _auto,
-                        onShutter: _onShutter,
-                        onStartCountdown: _onStartCountdown,
+                        onShutter: _onShutterPressed,
                         onFlip: _onFlip,
+                        onOpenSettings: _openSettings,
                       ),
                     ],
                   ),

@@ -14,6 +14,7 @@ import 'package:posego/features/capture/capture_session_screen.dart';
 import 'package:posego/features/capture/live_pose_overlay.dart';
 import 'package:posego/features/me/me_screen.dart';
 
+import 'helpers/capture_settings.dart';
 import 'helpers/fakes.dart';
 import 'helpers/phone_viewport.dart';
 import 'helpers/pose_fakes.dart';
@@ -125,6 +126,7 @@ void main() {
     expect(find.text('即時教練已關閉'), findsOneWidget);
     expect(find.byKey(LivePoseOverlayKeys.skeleton), findsNothing);
     // 手動快門可用。
+    await timerOff(tester);
     await tapKey(tester, CaptureSessionKeys.shutter);
     // 拍到照片後進入檢視連拍頁（#30）。
     expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);

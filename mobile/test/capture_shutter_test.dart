@@ -74,17 +74,43 @@ void main() {
     matching: find.text(value),
   );
 
-  Future<void> selectSeconds(WidgetTester tester, String label) async {
-    await tester.tap(find.text(label));
-    await tester.pump();
+  // #85：倒數、連拍與自動倒數在齒輪打開的設定面板裡。用固定時間 pump 而不是
+  // pumpAndSettle，倒數中開面板才不會把倒數整個跑完。
+  Future<void> openSettings(WidgetTester tester) async {
+    await tester.tap(find.byKey(CaptureControlKeys.settings));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
   }
+
+  Future<void> closeSettings(WidgetTester tester) async {
+    await tester.tap(find.byKey(CaptureControlKeys.settingsDone));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+  }
+
+  Future<void> pickInSettings(WidgetTester tester, String label) async {
+    await openSettings(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(CaptureControlKeys.settingsSheet),
+        matching: find.text(label),
+      ),
+    );
+    await tester.pump();
+    await closeSettings(tester);
+  }
+
+  Future<void> selectSeconds(WidgetTester tester, String label) =>
+      pickInSettings(tester, label);
 
   group('倒數', () {
     testWidgets('開始倒數後大字顯示剩餘秒數，並每秒遞減', (tester) async {
       await pumpSession(tester);
       await selectSeconds(tester, '3 秒');
 
-      await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+      await tester.tap(find.byKey(CaptureControlKeys.shutter));
       await tester.pump();
       expect(bigCountdown('3'), findsOneWidget);
       expect(find.byKey(CaptureControlKeys.cancelCountdown), findsOneWidget);
@@ -110,7 +136,7 @@ void main() {
       await selectSeconds(tester, '3 秒');
       accessibility.setHaptics(false);
 
-      await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+      await tester.tap(find.byKey(CaptureControlKeys.shutter));
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
       expect(camera.captureCalls, 1);
@@ -122,7 +148,7 @@ void main() {
       await pumpSession(tester);
       await selectSeconds(tester, '3 秒');
 
-      await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+      await tester.tap(find.byKey(CaptureControlKeys.shutter));
       await tester.pump(const Duration(seconds: 1));
       expect(bigCountdown('2'), findsOneWidget);
 
@@ -144,12 +170,12 @@ void main() {
       await pumpSession(tester);
       await selectSeconds(tester, '3 秒');
 
-      await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+      await tester.tap(find.byKey(CaptureControlKeys.shutter));
       await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.byKey(CaptureControlKeys.cancelCountdown));
       await tester.pump();
 
-      await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+      await tester.tap(find.byKey(CaptureControlKeys.shutter));
       await tester.pump();
       expect(bigCountdown('3'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
@@ -160,9 +186,10 @@ void main() {
 
     testWidgets('倒數中秒數與連拍張數鎖定，不能更改', (tester) async {
       await pumpSession(tester);
-      await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+      await tester.tap(find.byKey(CaptureControlKeys.shutter));
       await tester.pump();
 
+      await openSettings(tester);
       expect(
         segmented(tester, CaptureControlKeys.timer).onSelectionChanged,
         isNull,
@@ -171,20 +198,23 @@ void main() {
         segmented(tester, CaptureControlKeys.burst).onSelectionChanged,
         isNull,
       );
+      await closeSettings(tester);
 
       await tester.tap(find.byKey(CaptureControlKeys.cancelCountdown));
       await tester.pump();
+      await openSettings(tester);
       expect(
         segmented(tester, CaptureControlKeys.timer).onSelectionChanged,
         isNotNull,
       );
+      await closeSettings(tester);
       // 讓已取消的倒數 stream 把最後一個計時器跑完。
       await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('倒數中按手動快門：取消倒數並立刻拍，只拍一次', (tester) async {
       await pumpSession(tester);
-      await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+      await tester.tap(find.byKey(CaptureControlKeys.shutter));
       await tester.pump(const Duration(seconds: 1));
 
       await tester.tap(find.byKey(CaptureControlKeys.shutter));
@@ -201,7 +231,7 @@ void main() {
 
     testWidgets('倒數中離開 App（進背景）會取消倒數', (tester) async {
       await pumpSession(tester);
-      await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+      await tester.tap(find.byKey(CaptureControlKeys.shutter));
       await tester.pump(const Duration(seconds: 1));
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -217,17 +247,20 @@ void main() {
   group('連拍與手動快門', () {
     testWidgets('預設連拍 1 張，分段提供 1／3／5 張', (tester) async {
       await pumpSession(tester);
+      await openSettings(tester);
       expect(segmented(tester, CaptureControlKeys.burst).selected, {1});
       for (final label in ['1 張', '3 張', '5 張']) {
         expect(find.text(label), findsOneWidget);
       }
+      await closeSettings(tester);
     });
 
     for (final n in [1, 3, 5]) {
       testWidgets('手動快門連拍 $n 張，檢視頁張數正確且依拍攝順序', (tester) async {
         await pumpSession(tester);
-        await tester.tap(find.text('$n 張'));
-        await tester.pump();
+        // 手動快門直接拍：倒數設「關」。
+        await pickInSettings(tester, '關');
+        await pickInSettings(tester, '$n 張');
 
         await tester.tap(find.byKey(CaptureControlKeys.shutter));
         await tester.pumpAndSettle();
@@ -246,10 +279,9 @@ void main() {
     testWidgets('倒數結束後也依選擇的張數連拍', (tester) async {
       await pumpSession(tester);
       await selectSeconds(tester, '3 秒');
-      await tester.tap(find.text('3 張'));
-      await tester.pump();
+      await pickInSettings(tester, '3 張');
 
-      await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+      await tester.tap(find.byKey(CaptureControlKeys.shutter));
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
 
@@ -259,6 +291,7 @@ void main() {
 
     testWidgets('相機沒開時快門仍可按，給提示而不是停用', (tester) async {
       await pumpSession(tester);
+      await pickInSettings(tester, '關');
       await camera.dispose();
 
       await tester.tap(find.byKey(CaptureControlKeys.shutter));
@@ -269,6 +302,7 @@ void main() {
 
     testWidgets('從檢視頁回到拍攝畫面後可以繼續拍', (tester) async {
       await pumpSession(tester);
+      await pickInSettings(tester, '關');
       await tester.tap(find.byKey(CaptureControlKeys.shutter));
       await tester.pumpAndSettle();
       expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);

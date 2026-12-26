@@ -12,6 +12,7 @@ import 'package:posego/core/pose/pose_estimator.dart';
 import 'package:posego/features/capture/capture_session_screen.dart';
 import 'package:posego/features/capture/live_pose_overlay.dart';
 
+import 'helpers/capture_settings.dart';
 import 'helpers/fakes.dart';
 import 'helpers/phone_viewport.dart';
 import 'helpers/pose_fakes.dart';
@@ -47,6 +48,7 @@ void main() {
   }
 
   Future<void> expectShutterWorks(WidgetTester tester) async {
+    await timerOff(tester);
     await tester.tap(find.byKey(CaptureSessionKeys.shutter));
     await tester.pumpAndSettle();
     // 拍到照片後進入檢視連拍頁（#30）。
