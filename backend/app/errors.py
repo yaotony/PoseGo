@@ -67,6 +67,16 @@ class PermissionDeniedError(Exception):
         self.message = message
 
 
+class RateLimitExceededError(Exception):
+    """429：超過速率限制；`retry_after` 為建議等待秒數（Retry-After 標頭）。"""
+
+    def __init__(self, message: str, *, retry_after: int) -> None:
+        super().__init__(message)
+        self.code = "rate_limited"
+        self.message = message
+        self.retry_after = retry_after
+
+
 def _http_code(status_code: int) -> str:
     try:
         return HTTPStatus(status_code).name.lower()
@@ -103,11 +113,17 @@ async def _permission_denied_handler(_: Request, exc: Exception) -> JSONResponse
     return error_response(403, exc.code, exc.message)
 
 
+async def _rate_limited_handler(_: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, RateLimitExceededError)
+    return error_response(429, exc.code, exc.message, {"Retry-After": str(exc.retry_after)})
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_exception_handler)
     app.add_exception_handler(RequestValidationError, _validation_exception_handler)
     app.add_exception_handler(ServiceUnavailableError, _service_unavailable_handler)
     app.add_exception_handler(AuthenticationError, _authentication_handler)
     app.add_exception_handler(PermissionDeniedError, _permission_denied_handler)
+    app.add_exception_handler(RateLimitExceededError, _rate_limited_handler)
     # 未預期例外由 RequestContextMiddleware 攔截並回 500（見 middleware.py），
     # 這樣 500 回應也能帶 X-Request-ID 並寫入 access log。

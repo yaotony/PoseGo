@@ -1,0 +1,10 @@
+{
+ "pose": "拿相機拍山",
+ "scene": "mountain",
+ "gender": "M",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "半身入鏡，雙手舉起相機對準遠方山景，側臉專注，穿格紋法蘭絨襯衫戴毛帽",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}

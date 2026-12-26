@@ -70,10 +70,12 @@
 
 | 套件 | 要求（`pubspec.yaml`） | 解析版本 | 備註 |
 |---|---|---|---|
-| camera | `^0.12.2` | 0.12.2 | 子套件：camera_android_camerax 0.7.6+5、camera_avfoundation 0.11.1、camera_platform_interface 2.15.1；Android manifest 移除它合併進來的 `RECORD_AUDIO`、`WRITE_EXTERNAL_STORAGE` |
+| camera | `^0.12.2` | 0.12.2 | 子套件：camera_android_camerax 0.7.6+5、camera_avfoundation 0.11.1、camera_platform_interface 2.15.1；Android manifest 移除它合併進來的 `RECORD_AUDIO`；`WRITE_EXTERNAL_STORAGE` 改限定 `maxSdkVersion=28`（見 gal） |
+| gal | `^3.0.2` | 3.0.2 | 把照片新增到系統相簿（pub.dev 160/160 分、近 30 天下載約 88 萬）；只請求新增權限；Android 10 以上走 MediaStore 不需權限，Android 9 以下才需 `WRITE_EXTERNAL_STORAGE`（`maxSdkVersion=28`）；iOS 用 `NSPhotoLibraryAddUsageDescription` |
 | go_router | `^18.2.1` | 18.2.1 | |
 | intl | `^0.20.3` | 0.20.3 | |
 | mediapipe_vision | `^0.7.0` | 0.7.0 | Google 官方（`google.dev`，Apache-2.0）；帶入 mediapipe_core 0.7.0，釘選 MediaPipe 原生庫 1.4.0。build hook 在建置時從 `storage.googleapis.com` 下載原生庫。要求 Android 9（API 28）、iOS 15、Flutter 3.44 以上 |
+| path_provider | `^2.1.7` | 2.1.7 | 子套件：path_provider_android 2.3.2、path_provider_foundation 2.6.1；取得 App 私有的 Application Support 目錄存放照片 |
 | permission_handler | `^13.1.1` | 13.1.1 | 子套件：permission_handler_android 14.2.1、permission_handler_apple 9.7.0、permission_handler_platform_interface 4.5.0 |
 | flutter_lints | `^6.0.0`（dev） | 6.0.0 | |
 | camera_platform_interface | `^2.15.1`（dev） | 2.15.1 | 測試建立假的 `CameraImage` 用 |

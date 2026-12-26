@@ -4,14 +4,18 @@ import '../about/about_info.dart';
 import '../accessibility/accessibility_settings.dart';
 import '../accessibility/capture_feedback.dart';
 import '../account/account_service.dart';
+import '../api/pose_api_client.dart';
 import '../api/posego_api_client.dart';
 import '../auth/auth_session.dart';
 import '../camera/camera_permission.dart';
 import '../camera/camera_service.dart';
 import '../camera/plugin_camera_service.dart';
 import '../capture/capture_onboarding_store.dart';
-import '../collection/pose_collection_store.dart';
 import '../consent/consent_store.dart';
+import '../collection/pose_collection_store.dart';
+import '../capture/gal_gallery_access.dart';
+import '../capture/gallery_access.dart';
+import '../capture/photo_store.dart';
 import '../pose/live_coach_settings.dart';
 import '../pose/mediapipe_pose_estimator.dart';
 import '../pose/pose_estimator.dart';
@@ -25,12 +29,15 @@ class AppServices {
     required this.camera,
     required this.poseEstimator,
     required this.cameraPermission,
+    this.poseApi,
     CaptureOnboardingStore? captureOnboarding,
     ConsentStore? consent,
     LiveCoachSettings? liveCoach,
     AccessibilitySettings? accessibility,
     VoiceSpeaker? voiceSpeaker,
     UrlOpener? openUrl,
+    PhotoStore? photoStore,
+    GalleryAccess? galleryAccess,
     PoseCollectionStore? poseCollection,
     AuthSession? auth,
     CaptureSessionRecorder? captureSessions,
@@ -40,6 +47,8 @@ class AppServices {
        consent = consent ?? liveCoach?.consent ?? InMemoryConsentStore(),
        accessibility = accessibility ?? AccessibilitySettings(),
        openUrl = openUrl ?? openExternalUrl,
+       photoStore = photoStore ?? InMemoryPhotoStore(),
+       galleryAccess = galleryAccess ?? StubGalleryAccess(),
        poseCollection = poseCollection ?? InMemoryPoseCollectionStore(),
        auth = auth ?? InMemoryAuthSession(),
        captureSessions = captureSessions ?? const NoopCaptureSessionRecorder() {
@@ -73,6 +82,7 @@ class AppServices {
     PoseCollectionStore? poseCollection,
     AuthSession? auth,
     CaptureSessionRecorder? captureSessions,
+    PoseApiClient? poseApi,
     PoseGoApiClient? apiClient,
   }) {
     const permission = PermissionHandlerCameraGateway();
@@ -83,9 +93,12 @@ class AppServices {
       cameraPermission: permission,
       consent: consent,
       accessibility: accessibility,
+      photoStore: LocalPhotoStore(),
+      galleryAccess: const GalGalleryAccess(),
       poseCollection: poseCollection,
       auth: auth,
       captureSessions: captureSessions,
+      poseApi: poseApi ?? HttpPoseApiClient(),
       apiClient: apiClient,
     );
   }
@@ -93,6 +106,9 @@ class AppServices {
   final CameraService camera;
   final PoseEstimator poseEstimator;
   final CameraPermissionGateway cameraPermission;
+
+  /// 姿勢圖鑑 API。為 null 時「雲端姿勢資料」來源無法使用（切過去會退回本機並提示）。
+  final PoseApiClient? poseApi;
 
   /// 是否走完過腳架拍攝 onboarding。
   final CaptureOnboardingStore captureOnboarding;
@@ -112,6 +128,12 @@ class AppServices {
 
   /// 開啟外部網址（隱私政策）。
   final UrlOpener openUrl;
+
+  /// 拍下的照片：存在 App 私有目錄，不自動上傳。
+  final PhotoStore photoStore;
+
+  /// 把照片新增到系統相簿（使用者按下才會呼叫）。
+  final GalleryAccess galleryAccess;
 
   /// 姿勢收藏與最近開啟。未登入只存本機；登入後收藏會與伺服器同步。
   final PoseCollectionStore poseCollection;

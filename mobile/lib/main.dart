@@ -83,6 +83,7 @@ Future<void> main() async {
         accessibility: AccessibilitySettings(
           store: SharedPrefsAccessibilityStore(prefs),
         ),
+
         poseCollection: collection,
         auth: auth,
         captureSessions: recorder,

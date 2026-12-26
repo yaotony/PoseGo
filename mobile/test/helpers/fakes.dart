@@ -1,9 +1,13 @@
+import 'package:posego/core/accessibility/accessibility_settings.dart';
+import 'package:posego/core/api/pose_api_client.dart';
 import 'package:posego/core/api/posego_api_client.dart';
 import 'package:posego/core/auth/auth_session.dart';
 import 'package:posego/core/camera/camera_lens.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/core/camera/camera_service.dart';
 import 'package:posego/core/collection/pose_collection_store.dart';
+import 'package:posego/core/capture/gallery_access.dart';
+import 'package:posego/core/capture/photo_store.dart';
 import 'package:posego/core/consent/consent_store.dart';
 import 'package:posego/core/di/app_services.dart';
 import 'package:posego/core/pose/pose_estimator.dart';
@@ -46,21 +50,53 @@ class FakeCameraPermissionGateway implements CameraPermissionGateway {
 AppServices fakeServices({
   FakeCameraPermissionGateway? gateway,
   CameraService? camera,
+  PhotoStore? photoStore,
+  GalleryAccess? galleryAccess,
   PoseCollectionStore? poseCollection,
+  AccessibilitySettings? accessibility,
   AuthSession? auth,
   CaptureSessionRecorder? captureSessions,
+  PoseApiClient? poseApi,
   ConsentStore? consent,
   PoseGoApiClient? apiClient,
 }) => AppServices(
   camera: camera ?? StubCameraService(),
   poseEstimator: StubPoseEstimator(),
   cameraPermission: gateway ?? FakeCameraPermissionGateway(),
+  photoStore: photoStore,
+  galleryAccess: galleryAccess,
   poseCollection: poseCollection ?? InMemoryPoseCollectionStore(),
+  accessibility: accessibility,
   auth: auth,
   captureSessions: captureSessions,
+  poseApi: poseApi,
   consent: consent,
   apiClient: apiClient,
 );
+
+/// 每次拍照回傳不同路徑的假相機，記錄 [capture] 被呼叫幾次、倒數有沒有被取消。
+///
+/// 路徑是不存在的檔案，檢視頁會顯示替代文字，適合不碰檔案系統的 widget test。
+class PhotoCameraService extends StubCameraService {
+  PhotoCameraService({super.tick = const Duration(seconds: 1)});
+
+  int captureCalls = 0;
+  int photosTaken = 0;
+
+  @override
+  Future<List<CapturedPhoto>> capture({int burstCount = 1}) async {
+    captureCalls++;
+    final now = DateTime.now().toUtc();
+    return [
+      for (var i = 0; i < burstCount; i++)
+        CapturedPhoto(
+          id: 'shot-${++photosTaken}',
+          capturedAt: now,
+          filePath: '/nonexistent/posego-test/shot-$photosTaken.jpg',
+        ),
+    ];
+  }
+}
 
 /// 記錄開關相機次數、可切換鏡頭的假相機（以 stub 為基礎）。
 class RecordingCameraService extends StubCameraService

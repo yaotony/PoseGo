@@ -4,16 +4,19 @@
          Android 的權限說明顯示在 App 內的相機權限說明頁（請求前先說明用途）。 -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- camera 套件（camera_android_camerax）會合併進錄音與外部儲存權限。
-         姿拍不錄影也不錄音（enableAudio: false），照片存在 App 自己的目錄，
-         所以移除這兩個權限（與隱含的讀取權限），只保留相機。之後要存到系統相簿時改用 MediaStore
-         （Android 10 以上不需要權限），再評估 Android 9 以下的需求。 -->
+         姿拍不錄影也不錄音（enableAudio: false），所以移除 RECORD_AUDIO。
+         照片存在 App 自己的私有目錄；使用者按「存進相簿」時由 gal 套件寫入系統相簿：
+         Android 10（API 29）以上走 MediaStore，不需任何儲存權限；
+         只有 Android 9（API 28）以下才需要 WRITE_EXTERNAL_STORAGE，所以限定 maxSdkVersion=28。
+         不讀取相簿，因此仍移除 READ_EXTERNAL_STORAGE。 -->
     <uses-permission
         android:name="android.permission.RECORD_AUDIO"
         tools:node="remove" />
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        tools:node="remove" />
-    <!-- manifest merger 會因上面的 WRITE_EXTERNAL_STORAGE 隱含加入讀取權限，一併移除。 -->
+        android:maxSdkVersion="28"
+        tools:replace="android:maxSdkVersion" />
+    <!-- manifest merger 會因 WRITE_EXTERNAL_STORAGE 隱含加入讀取權限，一併移除。 -->
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         tools:node="remove" />

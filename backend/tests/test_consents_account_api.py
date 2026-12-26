@@ -404,3 +404,17 @@ def test_delete_account_with_no_data(
 ) -> None:
     assert api.delete(ME, headers=alice).status_code == 204
     assert user_id_of(db_engine, "oidc|alice") is None
+
+
+def test_consent_and_account_endpoints_are_sensitive() -> None:
+    """同意與刪帳號端點標 @sensitive：Redis 不可用時速率限制 fail-closed。"""
+    from app.rate_limit import is_sensitive
+    from app.routers import account, consents
+
+    endpoints = [
+        consents.list_consents,
+        consents.record_consent,
+        consents.withdraw_consent,
+        account.delete_me,
+    ]
+    assert all(is_sensitive(endpoint) for endpoint in endpoints)

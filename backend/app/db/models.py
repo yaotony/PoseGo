@@ -143,6 +143,10 @@ class Pose(Base):
             name="poses_difficulty_check",
         ),
         CheckConstraint("status IN ('draft', 'published', 'archived')", name="poses_status_check"),
+        CheckConstraint("gender IN ('female', 'male', 'any')", name="poses_gender_check"),
+        CheckConstraint(
+            "framing IS NULL OR framing IN ('full', 'half')", name="poses_framing_check"
+        ),
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
@@ -153,6 +157,10 @@ class Pose(Base):
     people_min: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"))
     people_max: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"))
     difficulty: Mapped[str] = mapped_column(String(20), nullable=False, server_default="beginner")
+    # 示範者性別（0002）：female／male／any（多人或不分性別）。
+    gender: Mapped[str] = mapped_column(String(10), nullable=False, server_default="any")
+    # 構圖（0002）：full／half。
+    framing: Mapped[str | None] = mapped_column(String(10))
     camera_angle: Mapped[str | None] = mapped_column(String(40))
     tripod_friendly: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=_TRUE)
     body_instructions: Mapped[dict[str, Any]] = mapped_column(
@@ -399,14 +407,14 @@ def _in_list(column: str, values: tuple[str, ...]) -> str:
 class ConsentRecord(Base):
     """一筆同意紀錄代表一次決定；同意期間是 [recorded_at, withdrawn_at)（THREAT_MODEL §6.2）。
 
-    只新增：資料庫 trigger（migration 0003）擋下 DELETE，以及 withdrawn_at、
+    只新增：資料庫 trigger（migration 0004）擋下 DELETE，以及 withdrawn_at、
     user_id（帳號刪除時 SET NULL）以外的 UPDATE；withdrawn_at 只能設定一次。
-    `source = 'legacy'` 只用於 0003 之前寫入、缺少條款語系與雜湊的舊紀錄。
+    `source = 'legacy'` 只用於 0004 之前寫入、缺少條款語系與雜湊的舊紀錄。
     """
 
     __tablename__ = "consent_records"
     __table_args__ = (
-        # 0003 之前的舊紀錄（source = 'legacy'）原樣保留作為舉證，不套用新規則。
+        # 0004 之前的舊紀錄（source = 'legacy'）原樣保留作為舉證，不套用新規則。
         CheckConstraint(
             f"source = 'legacy' OR {_in_list('purpose', CONSENT_PURPOSES)}",
             name="consent_records_purpose_check",
@@ -452,6 +460,9 @@ class ConsentRecord(Base):
 
 Index("idx_poses_status_people", Pose.status, Pose.people_min, Pose.people_max)
 Index("idx_poses_category", Pose.category_id)
+Index("idx_poses_status_gender", Pose.status, Pose.gender)
+Index("idx_pose_scene_mapping_scene", PoseSceneMapping.scene_id)
+Index("idx_pose_style_mapping_style", PoseStyleMapping.style_id)
 Index("idx_pose_assets_pose", PoseAsset.pose_id, PoseAsset.sort_order)
 Index("idx_sessions_user_started", CaptureSession.user_id, CaptureSession.started_at.desc())
 Index("idx_photo_records_session", PhotoRecord.session_id)

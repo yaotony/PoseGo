@@ -1,0 +1,10 @@
+{
+ "pose": "野餐倒茶",
+ "scene": "garden",
+ "gender": "F",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-media MCP",
+ "generated": "2026-12-25",
+ "prompt": "半身入鏡坐在野餐布上，手拿茶壺往杯裡倒茶，低頭微笑，旁邊有藤籃與花束，穿白襯衫",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}

@@ -5,8 +5,11 @@ import 'package:posego/app/posego_app.dart';
 import 'package:posego/app/routes.dart';
 import 'package:posego/app/screen_keys.dart';
 import 'package:posego/core/camera/camera_permission.dart';
+import 'package:posego/core/camera/camera_service.dart';
+import 'package:posego/core/capture/photo_store.dart';
 import 'package:posego/core/sync/capture_session_record.dart';
 import 'package:posego/core/sync/capture_session_recorder.dart';
+import 'package:posego/features/capture/capture_controls.dart';
 import 'package:posego/features/capture/capture_session_screen.dart';
 
 import 'helpers/fakes.dart';
@@ -34,26 +37,30 @@ class _ThrowingRecorder implements CaptureSessionRecorder {
 
 void main() {
   late GoRouter router;
+  late PhotoCameraService camera;
 
-  setUp(
-    () => router = createAppRouter(
+  setUp(() {
+    camera = PhotoCameraService(tick: const Duration(milliseconds: 10));
+    router = createAppRouter(
       initialLocation: Routes.captureSessionFor('beach-sit-knees'),
-    ),
-  );
+    );
+  });
   tearDown(() => router.dispose());
 
   Future<void> pumpSession(
     WidgetTester tester,
-    CaptureSessionRecorder recorder,
-  ) async {
+    CaptureSessionRecorder recorder, {
+    CameraService? withCamera,
+  }) async {
     useZhTwPhone(tester);
     await tester.pumpWidget(
       PoseGoApp(
         services: fakeServices(
-          // 已允許相機，才會停在拍攝畫面（未允許會換成權限說明頁）。
           gateway: FakeCameraPermissionGateway(
             currentStatus: CameraPermissionStatus.granted,
           ),
+          camera: withCamera ?? camera,
+          photoStore: InMemoryPhotoStore(),
           captureSessions: recorder,
         ),
         router: router,
@@ -62,10 +69,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// 手動快門拍一張，進檢視頁後回到拍攝畫面。
   Future<void> shoot(WidgetTester tester, {int times = 1}) async {
     for (var i = 0; i < times; i++) {
       await tester.tap(find.byKey(CaptureSessionKeys.shutter));
-      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
     }
   }
 
@@ -74,7 +85,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('拍了幾張後離開：上傳姿勢、場景、時間、張數、是否用自動倒數', (tester) async {
+  testWidgets('手動拍幾張後離開：上傳姿勢、場景、時間、實際存檔張數', (tester) async {
     final recorder = _RecordingRecorder();
     await pumpSession(tester, recorder);
 
@@ -85,8 +96,9 @@ void main() {
     final record = recorder.records.single;
     expect(record.poseSlug, 'beach-sit-knees');
     expect(record.sceneSlug, 'beach');
+    expect(record.photoCount, camera.photosTaken);
     expect(record.photoCount, 3);
-    expect(record.usedCountdown, isTrue); // 預設開啟自動倒數
+    expect(record.usedCountdown, isFalse); // 只用手動快門
     expect(record.endedAt.isBefore(record.startedAt), isFalse);
     expect(record.clientSessionId, hasLength(36));
     // 上傳內容只有 metadata。
@@ -96,23 +108,42 @@ void main() {
     }
   });
 
-  testWidgets('關掉自動倒數再拍：usedCountdown 為 false', (tester) async {
+  testWidgets('用倒數拍：usedCountdown 為 true，張數為實際存檔張數', (tester) async {
     final recorder = _RecordingRecorder();
     await pumpSession(tester, recorder);
 
-    await tester.tap(find.byKey(CaptureSessionKeys.autoCountdown));
+    await tester.tap(find.text('3 秒'));
     await tester.pump();
-    await shoot(tester);
+    await tester.tap(find.byKey(CaptureControlKeys.startCountdown));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ScreenKeys.captureReview), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
     await leave(tester);
 
-    expect(recorder.records.single.usedCountdown, isFalse);
-    expect(recorder.records.single.photoCount, 1);
+    final record = recorder.records.single;
+    expect(record.usedCountdown, isTrue);
+    expect(record.photoCount, camera.photosTaken);
+    expect(record.photoCount, greaterThan(0));
   });
 
   testWidgets('一張都沒拍就離開：不上傳', (tester) async {
     final recorder = _RecordingRecorder();
     await pumpSession(tester, recorder);
 
+    await leave(tester);
+
+    expect(recorder.records, isEmpty);
+  });
+
+  testWidgets('stub 相機沒有實際存檔：不算拍了照，不上傳', (tester) async {
+    final recorder = _RecordingRecorder();
+    await pumpSession(tester, recorder, withCamera: StubCameraService());
+
+    await tester.tap(find.byKey(CaptureSessionKeys.shutter));
+    await tester.pumpAndSettle();
     await leave(tester);
 
     expect(recorder.records, isEmpty);

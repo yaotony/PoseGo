@@ -22,7 +22,7 @@ uv run --project backend python backend/scripts/check_openapi.py
 每個 operation 都必須標 `x-status`，缺少會被比對指令報錯：
 
 - `implemented`：程式已實作。比對指令會檢查這個 path + method 在程式中存在、回應狀態碼集合一致、各 2xx 回應 JSON schema 的必填欄位（`required`）一致、授權要求（`security`）一致。程式有、但合約沒有標成 `implemented` 的路徑也會報錯。
-- `planned`：尚未實作（目前是 Poses、Recommendations），比對時略過。實作某個路徑時，把它改成 `implemented`，並讓程式與合約一致。
+- `planned`：尚未實作的路徑，比對時略過（目前沒有）。實作某個路徑時，把它改成 `implemented`，並讓程式與合約一致。
 
 比對失敗會列出每一項差異並以 exit code 1 結束，例如：
 
@@ -43,6 +43,10 @@ GET /api/v1/meta 200：成功回應必填欄位不一致（合約 ['api_version'
 ```text
 GET /api/v1/meta：授權要求不一致（合約 公開，程式 bearerAuth）
 ```
+
+## 速率限制（429、503）
+
+每 IP 速率限制套用到所有端點，所以程式匯出的 schema 會替每個 operation 加上 429（帶 `Retry-After` 標頭）；合約中每個 operation 也要列 429（引用 `TooManyRequests`），否則比對指令會因狀態碼集合不一致而失敗。以 `@sensitive`（`backend/app/rate_limit.py`）標記的端點在 Redis 不可用時回 503，匯出的 schema 會補上 503，合約也要列（引用 `ServiceUnavailable`）。
 
 ## 錯誤封包
 

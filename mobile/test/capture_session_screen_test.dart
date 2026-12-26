@@ -5,7 +5,6 @@ import 'package:posego/app/app_router.dart';
 import 'package:posego/app/posego_app.dart';
 import 'package:posego/app/routes.dart';
 import 'package:posego/app/screen_keys.dart';
-import 'package:posego/app/theme/posego_palette.dart';
 import 'package:posego/core/camera/camera_permission.dart';
 import 'package:posego/features/capture/capture_session_screen.dart';
 
@@ -40,18 +39,16 @@ void main() {
     matching: find.text(value),
   );
 
-  testWidgets('拍攝畫面顯示預覽導引、倒數、修正提示與控制列', (tester) async {
+  testWidgets('拍攝畫面顯示預覽導引、倒數、提示區與控制列', (tester) async {
     await pumpSession(tester);
 
     expect(find.byKey(ScreenKeys.captureSession), findsOneWidget);
     expect(find.byKey(CaptureSessionKeys.skeleton), findsOneWidget);
     expect(find.text('海邊回眸 · 腳架模式'), findsOneWidget);
     expect(countdownText('5'), findsOneWidget);
-    expect(find.text('左肩再放低一點'), findsOneWidget);
-    expect(find.text('全身都在框裡了'), findsOneWidget);
-    // 紅底提示用白字（對比 3.4:1，18px 900 屬大字）。
-    final adjust = tester.widget<Text>(find.text('左肩再放低一點'));
-    expect(adjust.style?.color, PoseGoPalette.sticker.stickerEdge);
+    // 還沒偵測到人：提示區不顯示任何提示（即時提示見 coach_prompt_test.dart）。
+    expect(find.byKey(CaptureSessionKeys.coachAdjust), findsNothing);
+    expect(find.byKey(CaptureSessionKeys.coachAchieved), findsNothing);
 
     for (final label in ['3 秒', '5 秒', '10 秒']) {
       expect(find.text(label), findsOneWidget);

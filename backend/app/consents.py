@@ -4,7 +4,7 @@
 - 同意：已有同一政策版本的有效同意就不重複寫入；版本不同時先撤回舊的再新增。
 - 明確拒絕（granted=false）：新增一筆；若有有效同意一併撤回。
 - 撤回：對有效同意設定 withdrawn_at；沒有有效同意時不寫入（冪等）。
-- 只新增：資料庫 trigger 擋下 DELETE 與 withdrawn_at、user_id 以外的 UPDATE（migration 0003）。
+- 只新增：資料庫 trigger 擋下 DELETE 與 withdrawn_at、user_id 以外的 UPDATE（migration 0004）。
 - 同一使用者的同意寫入以鎖住 users 列序列化，避免同時送出時違反「一個用途最多一筆有效同意」。
 """
 

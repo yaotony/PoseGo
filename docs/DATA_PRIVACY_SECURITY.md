@@ -23,13 +23,19 @@
 ```
 相機感光元件 ──> camera 套件（原生 CameraX／AVFoundation）──> 預覽 texture ──> 拍攝畫面
                                                       ├─> takePicture ──> App 暫存目錄的 JPEG
+                                                      │                   └─> 拍完立刻搬進 App 私有目錄（LocalPhotoStore）
+                                                      │                         └─> 使用者按「存進相簿」才新增到系統相簿（gal）
                                                       └─> image stream（記憶體）──> 裝置上的 MediaPipe ──> 骨架關鍵點 ──> 拍攝畫面疊圖
 ```
 
 1. **權限**：進入腳架拍攝畫面時只「查詢」權限（不跳系統對話框）。未詢問或拒絕時先顯示 App 內說明頁，使用者按下「允許相機」才呼叫系統請求；永久拒絕或受限制時只提供「前往設定」。`PluginCameraService.initialize` 在權限未允許時直接拒絕開相機。
 2. **預覽影格**：只在記憶體裡交給原生預覽 texture 顯示，不寫檔、不送出裝置。即時姿勢教練開啟時（issue #31），`PluginCameraService` 以 `startImageStream` 把影格交給 `MediaPipePoseEstimator`：Android 在 Dart 記憶體中降取樣並轉成 RGBA、iOS 直接複製 BGRA，交給裝置上的 MediaPipe 後即丟棄，不寫檔、不上傳。輸出只有 33 個關鍵點座標與可信度，只用來畫骨架，不記錄、不上傳。
 3. **不錄音**：`CameraController` 以 `enableAudio: false` 建立。Android manifest 移除 camera 套件合併進來的 `RECORD_AUDIO` 與 `WRITE_EXTERNAL_STORAGE`，只保留 `CAMERA`。
-4. **照片**：按下快門後由 camera 套件寫到 App 自己的暫存目錄（Android 為 App cache、iOS 為 `NSTemporaryDirectory()`），其他 App 讀不到，系統可能在空間不足時清除。這個版本還沒有存進系統相簿，也沒有任何上傳；上傳只會在使用者主動選擇雲端功能時發生（見上方 Default behavior 第 3 點）。iOS `Info.plist` 已備好 `NSPhotoLibraryAddUsageDescription`（只新增、不讀取），供之後「存到照片」使用。
+4. **照片**：按下快門（或倒數到 0）後，camera 套件先把 JPEG 寫到 App 暫存目錄（Android 為 App cache、iOS 為 `NSTemporaryDirectory()`），`LocalPhotoStore.adopt` 立刻把它搬進 **App 私有目錄** `<getApplicationSupportDirectory()>/photos/`：Android 為 App 內部儲存（`/data/data/<package>/files/photos`）、iOS 為沙盒的 `Library/Application Support/photos`。這個目錄其他 App 與 iOS「檔案」App 都讀不到，系統也不會因空間不足而清除；檔名只含照片 id，不含位置或使用者資訊。
+   - **不自動上傳**：照片的所有出口只有兩個，都由使用者在「檢視連拍」頁按下才發生——存進系統相簿（見下），或刪除。程式沒有任何網路呼叫；上傳只會在使用者主動選擇雲端功能時發生（見上方 Default behavior 第 3 點）。
+   - **存進系統相簿**（`GalGalleryAccess`，pub.dev `gal` 套件）：只要求「新增照片」權限，不讀取相簿。按下「存進相簿」後，若尚未取得權限，先顯示 App 內說明（只新增這張、不讀取其他照片、不上傳），使用者按「繼續」才呼叫系統請求；被拒絕時說明「照片仍保留在姿拍裡」並提供「前往設定」，照片不會遺失。iOS 為 `NSPhotoLibraryAddUsageDescription`；Android 10（API 29）以上寫入 MediaStore，不需要任何儲存權限，只有 Android 9（API 28）以下才宣告 `WRITE_EXTERNAL_STORAGE`（`android:maxSdkVersion="28"`）。仍不宣告 `READ_EXTERNAL_STORAGE`、`READ_MEDIA_IMAGES` 與 iOS 的完整相簿讀取權限。
+   - **刪除與清除**：檢視頁刪除單張前一定先確認（已存進系統相簿的副本不會被刪）；「我的」頁的「清除本機照片」會在確認後刪除私有目錄裡所有照片並顯示張數。
+   - **系統備份**：私有目錄預設會納入 Android Auto Backup 與 iOS iCloud／iTunes 裝置備份；這是 OS 的備份機制，不是 App 上傳。是否把私有照片排除在備份之外（Android `dataExtractionRules`、iOS `isExcludedFromBackup`）尚未實作，待 owner 決定，見 THREAT_MODEL PHO-01。
 5. **生命週期**：App 進背景（`inactive`／`hidden`／`paused`）或離開拍攝畫面時釋放相機，回前景再重新查詢權限並開啟；開關相機依呼叫順序排隊，不會在背景留下開著的相機。系統的相機使用指示燈是最後一道防線。
 6. **網路**：相機相關程式碼沒有任何網路呼叫。#31 的 release APK 沒有 `INTERNET` 權限（2026-12-25 以 `aapt2 dump permissions` 確認）；#39 為了登入後同步收藏與拍攝 session metadata 在 main manifest 加入 `INTERNET`，合併 #39 之後 release 版有網路能力，但相機畫面、照片與關鍵點仍不經任何網路呼叫。MediaPipe 的使用量 metrics 見下一節。
 
@@ -61,26 +67,6 @@
 **待 owner 決定**（AI_SPIKE_REPORT §4.4 第 1 點）：預設開啟還是首次使用前先取得同意（目前維持預設開啟、可隨時撤回，
 首次使用前的同意流程尚未實作）；隱私權政策與 App Privacy 申報內容。iOS 上架前另需在 `ios/Runner/PrivacyInfo.xcprivacy` 宣告 MediaPipe 使用的
 required-reason API（FileTimestamp `C617.1`、UserDefaults `CA92.1`，見套件文件），本 issue 尚未加入。
-
-## 同意與撤回（issue #37）
-
-「我的 → 隱私與同意」列出兩個同意項目，各自可隨時開啟或撤回，變更立即生效：
-
-| 項目 | 代碼（`purpose`） | 預設 | 撤回後的效果 |
-|---|---|---|---|
-| 裝置端姿勢辨識（即時姿勢教練） | `on_device_live_coach` | 開啟 | 拍攝畫面不啟動 `PoseEstimator`、不載入 MediaPipe，因此不產生 MediaPipe 使用量 metrics；拍照照常可用。拍攝中撤回，辨識立即停止 |
-| 雲端照片分析 | `cloud_photo_critique` | 關閉 | 目前沒有對應功能，只記錄選擇；功能上線前須再說明並徵求同意 |
-
-**本機紀錄**：每個項目存最近一次決定，欄位為 `purpose`、`granted`、`policyVersion`、`recordedAt`（本機時間，UTC ISO-8601），
-存在 shared_preferences（key：`posego.consent.<purpose>`）。沒有紀錄代表使用者還沒做過選擇，套用預設值；
-紀錄格式損毀時視為沒有紀錄。「撤回」永遠有效；舊政策版本的「同意」在政策版本更新後失效，回到預設值，需重新取得。
-這份本機紀錄只是使用者設定，不等於伺服器端的法律舉證紀錄；伺服器端的紀錄見下一節（#40）。
-
-**無障礙設定**（語音提示、觸覺回饋、大字模式）只存本機的開關，不含個人資料，不上傳。
-
-**隱私政策連結**：「我的 → 關於 → 隱私政策」在瀏覽器開啟 `POSEGO_PRIVACY_POLICY_URL`（建置時以 `--dart-define` 設定；
-未設定時指向本 repo 的 `docs/DATA_PRIVACY_SECURITY.md`）。正式的隱私政策網址待 owner 決定。
-
 ## 同意紀錄同步（issue #40）
 
 設定了 API 位址（`POSEGO_API_BASE_URL`）且已登入時，`SyncedConsentStore` 把**雲端用途**的決定寫到伺服器；
@@ -115,7 +101,7 @@ required-reason API（FileTimestamp `C617.1`、UserDefaults `CA92.1`，見套件
 2. **未登入**（或沒有設定 API 位址）：伺服器上沒有這個人的資料，只清本機資料。
 3. 無障礙設定與「已看過拍攝教學」是這支手機的設定，不清除。
 4. 照片物件儲存尚未建置，沒有 bucket 物件要刪；建置時刪除流程要先刪物件（THREAT_MODEL OBJ-04）。
-5. 帳號刪除與同意端點是敏感端點：#35 的 `@sensitive`（Redis 故障時 fail-closed 的速率限制）合併後要補上。
+5. 同意與帳號刪除端點都標 `@sensitive`：Redis 不可用時速率限制 fail-closed，回 503（#35）。
 
 **待 owner 決定**（THREAT_MODEL §9 Q2）：刪帳號後同意紀錄的保存方式。目前實作 §6.2 的建議（保留假名化紀錄）；
 假名化紀錄要保存多久（法務建議的舉證期間）尚未決定，目前沒有清除這些紀錄的排程。
@@ -152,6 +138,26 @@ Handling rules:
 - A failed upload does not affect capturing. The record waits in a local queue (at most 50) and is retried at the next app start or capture. Signing out clears the queue, so the next account never sends the previous account's records.
 - These records are personal data (account-linked usage history). Capture sessions are deleted after `DATA_RETENTION_DAYS` (default 365, provisional) and on account deletion; favorites are deleted on account deletion (see 「帳號刪除」 and 「資料保存期限」 above).
 - The sync code must not log tokens, slugs together with user identifiers, or request bodies.
+
+## 同意與撤回（issue #37）
+
+「我的 → 隱私與同意」列出兩個同意項目，各自可隨時開啟或撤回，變更立即生效：
+
+| 項目 | 代碼（`purpose`） | 預設 | 撤回後的效果 |
+|---|---|---|---|
+| 裝置端姿勢辨識（即時姿勢教練） | `on_device_live_coach` | 開啟 | 拍攝畫面不啟動 `PoseEstimator`、不載入 MediaPipe，因此不產生 MediaPipe 使用量 metrics；拍照照常可用。拍攝中撤回，辨識立即停止 |
+| 雲端照片分析 | `cloud_photo_critique` | 關閉 | 目前沒有對應功能，只記錄選擇；功能上線前須再說明並徵求同意 |
+
+**本機紀錄**：每個項目存最近一次決定，欄位為 `purpose`、`granted`、`policyVersion`、`recordedAt`（本機時間，UTC ISO-8601），
+存在 shared_preferences（key：`posego.consent.<purpose>`）。沒有紀錄代表使用者還沒做過選擇，套用預設值；
+紀錄格式損毀時視為沒有紀錄。「撤回」永遠有效；舊政策版本的「同意」在政策版本更新後失效，回到預設值，需重新取得。
+這份本機紀錄只是使用者設定，不等於伺服器端的法律舉證紀錄：#40 接上 API 後，由 `ConsentStore` 介面的另一個實作把決定
+同步到 `consent_records`（欄位設計見 THREAT_MODEL §6），伺服器時間為準。
+
+**無障礙設定**（語音提示、觸覺回饋、大字模式）只存本機的開關，不含個人資料，不上傳。
+
+**隱私政策連結**：「我的 → 關於 → 隱私政策」在瀏覽器開啟 `POSEGO_PRIVACY_POLICY_URL`（建置時以 `--dart-define` 設定；
+未設定時指向本 repo 的 `docs/DATA_PRIVACY_SECURITY.md`）。正式的隱私政策網址待 owner 決定。
 
 ## Required controls
 - TLS in transit; encryption at rest.

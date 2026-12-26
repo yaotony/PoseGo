@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../../l10n/app_localizations.dart';
 import 'pose.dart';
+import 'pose_copy_en.dart';
+import 'pose_copy_zh.dart';
 
 /// 人數篩選。1 人分女生、男生；2 人以上目前沒有姿勢資料。
 enum PeopleFilter {
@@ -33,10 +35,20 @@ enum PeopleFilter {
   };
 }
 
-/// 首頁與圖鑑共用的篩選條件。每一列都是單選，null 代表「全部」。
+const Object _keep = Object();
+
+/// 首頁與圖鑑共用的篩選條件。每一列都是單選，null 代表「全部」；
+/// [query] 是圖鑑的關鍵字搜尋（空字串代表不搜尋）。
 @immutable
 class PoseFilter {
-  const PoseFilter({this.people, this.scene, this.difficulty});
+  const PoseFilter({
+    this.people,
+    this.scene,
+    this.difficulty,
+    this.style,
+    this.cameraAngle,
+    this.query = '',
+  });
 
   /// App 開啟時的預設：1 人・女生、海邊（草稿 B 的「1 人、海邊」）。
   static const initial = PoseFilter(
@@ -47,22 +59,82 @@ class PoseFilter {
   final PeopleFilter? people;
   final PoseScene? scene;
   final PoseDifficulty? difficulty;
+  final PoseStyle? style;
+  final CameraAngle? cameraAngle;
+  final String query;
 
-  bool get isEmpty => people == null && scene == null && difficulty == null;
+  bool get isEmpty =>
+      people == null &&
+      scene == null &&
+      difficulty == null &&
+      style == null &&
+      cameraAngle == null &&
+      query.trim().isEmpty;
 
-  PoseFilter withPeople(PeopleFilter? value) =>
-      PoseFilter(people: value, scene: scene, difficulty: difficulty);
+  PoseFilter copyWith({
+    Object? people = _keep,
+    Object? scene = _keep,
+    Object? difficulty = _keep,
+    Object? style = _keep,
+    Object? cameraAngle = _keep,
+    String? query,
+  }) => PoseFilter(
+    people: identical(people, _keep) ? this.people : people as PeopleFilter?,
+    scene: identical(scene, _keep) ? this.scene : scene as PoseScene?,
+    difficulty: identical(difficulty, _keep)
+        ? this.difficulty
+        : difficulty as PoseDifficulty?,
+    style: identical(style, _keep) ? this.style : style as PoseStyle?,
+    cameraAngle: identical(cameraAngle, _keep)
+        ? this.cameraAngle
+        : cameraAngle as CameraAngle?,
+    query: query ?? this.query,
+  );
 
-  PoseFilter withScene(PoseScene? value) =>
-      PoseFilter(people: people, scene: value, difficulty: difficulty);
+  PoseFilter withPeople(PeopleFilter? value) => copyWith(people: value);
+
+  PoseFilter withScene(PoseScene? value) => copyWith(scene: value);
 
   PoseFilter withDifficulty(PoseDifficulty? value) =>
-      PoseFilter(people: people, scene: scene, difficulty: value);
+      copyWith(difficulty: value);
+
+  PoseFilter withStyle(PoseStyle? value) => copyWith(style: value);
+
+  PoseFilter withCameraAngle(CameraAngle? value) =>
+      copyWith(cameraAngle: value);
+
+  PoseFilter withQuery(String value) => copyWith(query: value);
+
+  /// 關鍵字是否出現在姿勢名或說明（繁中與英文文案都比對，不分大小寫）。
+  bool _matchesQuery(Pose pose) {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return true;
+    // 本機繁中、英文文案，加上 API 來源帶來的文案（只有繁中）。
+    final copies = [
+      for (final table in [poseCopyZh, poseCopyEn]) table[pose.slug],
+      pose.copy,
+    ];
+    for (final copy in copies) {
+      if (copy == null) continue;
+      final haystack = [
+        copy.name,
+        ...copy.body.all,
+        copy.camera,
+        copy.framing,
+        copy.safety,
+      ].join('\n').toLowerCase();
+      if (haystack.contains(needle)) return true;
+    }
+    return false;
+  }
 
   bool matches(Pose pose) =>
       (people == null || people!.matches(pose)) &&
       (scene == null || pose.scene == scene) &&
-      (difficulty == null || pose.difficulty == difficulty);
+      (difficulty == null || pose.difficulty == difficulty) &&
+      (style == null || pose.style == style) &&
+      (cameraAngle == null || pose.cameraAngle == cameraAngle) &&
+      _matchesQuery(pose);
 
   /// 圖鑑：套用全部條件，保留原本的順序。
   List<Pose> apply(Iterable<Pose> poses) => poses.where(matches).toList();
@@ -77,11 +149,22 @@ class PoseFilter {
     return result;
   }
 
+  /// 首頁「看全部」的範圍：只看場景與人數，不看難度（首頁沒有難度 chip）。
+  ///
+  /// 場景選「全部」時涵蓋所有場景。用於貼紙堆說明的式數與「看全部 N 式」。
+  List<Pose> homeMatches(Iterable<Pose> poses) => poses
+      .where(
+        (p) =>
+            (people == null || people!.matches(p)) &&
+            (scene == null || p.scene == scene),
+      )
+      .toList();
+
   /// 首頁貼紙堆：只看場景與人數，不看難度（首頁沒有難度 chip）。
   ///
-  /// - 選了 1 人・女生／男生：該場景的同性別 2 式排前面，接著同場景另一性別 2 式，
-  ///   一共 4 張，讓兩欄交錯的貼紙堆維持完整節奏；第二列的另一性別可以給同行的朋友參考。
-  /// - 人數選「全部」：該場景的 4 式依 catalog 順序。
+  /// - 選了 1 人・女生／男生：只取該場景同性別的前 [limit] 式，不混入另一性別
+  ///   （owner 2026-12-25 決定，#50）；其餘的由「看全部」進圖鑑看。
+  /// - 人數選「全部」：該場景女、男各取一半（見 [preview]）。
   /// - 選了 2 人、3 人以上：目前沒有資料，回傳空清單（首頁顯示空狀態）。
   /// - 場景選「全部」：依人數條件取前 4 張（每個場景各取第一張）。
   List<Pose> homePile(Iterable<Pose> poses, {int limit = 4}) {
@@ -98,11 +181,28 @@ class PoseFilter {
       return pool.where((p) => seen.add(p.scene)).take(limit).toList();
     }
     final inScene = poses.where((p) => p.scene == scene).toList();
-    if (gender == null) return inScene.take(limit).toList();
+    if (gender == null) return preview(inScene, limit: limit);
+    return inScene.where((p) => p.gender == gender).take(limit).toList();
+  }
+
+  /// 一組姿勢的預覽（首頁貼紙堆、圖鑑收合時）：同時有女生與男生時各取一半、
+  /// 女生在前，避免 catalog 順序（女 20 式在前）讓預覽只看到女生；
+  /// 只有單一性別時取前 [limit] 式。不足 [limit] 時用剩下的補滿，順序維持原清單。
+  static List<Pose> preview(List<Pose> poses, {int limit = 4}) {
+    if (poses.length <= limit) return List.of(poses);
+    final female = poses.where((p) => p.gender == PoseGender.female).toList();
+    final male = poses.where((p) => p.gender == PoseGender.male).toList();
+    if (female.isEmpty || male.isEmpty) return poses.take(limit).toList();
+    final half = limit ~/ 2;
+    final picked = <Pose>{...female.take(half), ...male.take(limit - half)};
+    for (final p in poses) {
+      if (picked.length >= limit) break;
+      picked.add(p);
+    }
     return [
-      ...inScene.where((p) => p.gender == gender),
-      ...inScene.where((p) => p.gender == gender.opposite),
-    ].take(limit).toList();
+      for (final p in poses)
+        if (picked.contains(p)) p,
+    ];
   }
 
   @override
@@ -110,14 +210,19 @@ class PoseFilter {
       other is PoseFilter &&
       other.people == people &&
       other.scene == scene &&
-      other.difficulty == difficulty;
+      other.difficulty == difficulty &&
+      other.style == style &&
+      other.cameraAngle == cameraAngle &&
+      other.query == query;
 
   @override
-  int get hashCode => Object.hash(people, scene, difficulty);
+  int get hashCode =>
+      Object.hash(people, scene, difficulty, style, cameraAngle, query);
 
   @override
   String toString() =>
-      'PoseFilter(people: $people, scene: $scene, difficulty: $difficulty)';
+      'PoseFilter(people: $people, scene: $scene, difficulty: $difficulty, '
+      'style: $style, cameraAngle: $cameraAngle, query: "$query")';
 }
 
 /// 篩選狀態：首頁與圖鑑共用同一份，切換其中一邊另一邊跟著變。
@@ -141,6 +246,13 @@ class PoseFilterController extends ChangeNotifier {
 
   void setDifficulty(PoseDifficulty? difficulty) =>
       value = _value.withDifficulty(difficulty);
+
+  void setStyle(PoseStyle? style) => value = _value.withStyle(style);
+
+  void setCameraAngle(CameraAngle? angle) =>
+      value = _value.withCameraAngle(angle);
+
+  void setQuery(String query) => value = _value.withQuery(query);
 
   void clear() => value = const PoseFilter();
 }

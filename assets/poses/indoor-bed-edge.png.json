@@ -1,0 +1,10 @@
+{
+ "pose": "床邊捧杯",
+ "scene": "indoor",
+ "gender": "M",
+ "origin": "synthetic",
+ "generator": "Gemini via gemini-webapi-server (gemini-media)",
+ "generated": "2026-12-25",
+ "prompt": "寫實攝影風格的人像示範照，一位年輕男性模特兒在居家室內，全身入鏡。姿勢：坐在床邊，手肘撐在膝蓋上，雙手握著馬克杯，抬頭看窗外晨光，穿灰色家居服。自然光，真實相機拍攝質感，直式 2:3 構圖，主體置中、四肢完整不裁切，背景乾淨不雜亂，畫面中不要任何文字或浮水印。",
+ "note": "示範照為 AI 合成，上架前需以真人授權照替換"
+}

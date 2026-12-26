@@ -8,6 +8,8 @@ abstract final class ScreenKeys {
   static const captureOnboarding = Key('screen.captureOnboarding');
   static const cameraPermission = Key('screen.cameraPermission');
   static const captureSession = Key('screen.captureSession');
+  static const captureReview = Key('screen.captureReview');
   static const favorites = Key('screen.favorites');
   static const me = Key('screen.me');
+  static const compositionGuide = Key('screen.compositionGuide');
 }
