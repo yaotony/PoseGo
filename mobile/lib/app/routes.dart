@@ -5,6 +5,7 @@ abstract final class Routes {
   static const poseDetailPattern = '/pose/:id';
   static const captureOnboarding = '/capture/onboarding';
   static const capturePermission = '/capture/permission';
+  static const captureConsent = '/capture/consent';
   static const captureSession = '/capture/session';
   static const captureReview = '/capture/review';
   static const favorites = '/favorites';
@@ -23,6 +24,10 @@ abstract final class Routes {
   /// 腳架拍攝 onboarding；走完後把 [poseId] 帶到拍攝畫面。
   static String captureOnboardingFor(String? poseId) =>
       _withPose(captureOnboarding, poseId);
+
+  /// 裝置端姿勢辨識同意畫面；決定後把 [poseId] 帶到拍攝畫面。
+  static String captureConsentFor(String? poseId) =>
+      _withPose(captureConsent, poseId);
 
   /// 相機權限說明頁。[blocked] 為 true 時直接顯示「只能到設定開啟」
   /// （永久拒絕或受限制）；[poseId] 會帶到允許後的拍攝畫面。

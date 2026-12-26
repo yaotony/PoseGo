@@ -8,8 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 代碼對應 docs/THREAT_MODEL.md §6 的 `purpose`；`on_device_live_coach` 是裝置端
 /// 用途，只存本機，不會送到伺服器。
 enum ConsentPurpose {
-  /// 裝置端姿勢辨識（MediaPipe）。預設開啟，可撤回。
-  onDeviceLiveCoach('on_device_live_coach', defaultGranted: true),
+  /// 裝置端姿勢辨識（MediaPipe）。預設關閉：首次進拍攝畫面前先取得同意（#60）。
+  onDeviceLiveCoach('on_device_live_coach', defaultGranted: false),
 
   /// 雲端照片分析。預設關閉；目前沒有對應功能，只記錄使用者的選擇。
   cloudPhotoAnalysis('cloud_photo_critique', defaultGranted: false);
@@ -25,6 +25,18 @@ enum ConsentPurpose {
 /// 目前的隱私政策版本。條款有實質變更時更新，並記在每筆同意紀錄上。
 const consentPolicyVersion = '2026-12-25';
 
+/// 決定是在哪裡做的。
+///
+/// 「我的」頁的撤回，之後進拍攝畫面要再詢問；在同意畫面按「不同意」則視為
+/// 已回答，不再重複詢問（直到政策版本更新）。
+enum ConsentSource {
+  /// 首次使用前的同意畫面。
+  prompt,
+
+  /// 「我的」頁的開關。舊版（#37）寫入的紀錄沒有這個欄位，一律視為此值。
+  settings,
+}
+
 /// 一次同意或撤回的決定。
 @immutable
 class ConsentRecord {
@@ -33,6 +45,7 @@ class ConsentRecord {
     required this.granted,
     required this.policyVersion,
     required this.recordedAt,
+    this.source = ConsentSource.settings,
   });
 
   final ConsentPurpose purpose;
@@ -46,11 +59,15 @@ class ConsentRecord {
   /// 做決定的時間（本機時鐘；伺服器端以收到時間為準，見 THREAT_MODEL §6.2）。
   final DateTime recordedAt;
 
+  /// 這筆決定是在同意畫面還是「我的」頁做的。
+  final ConsentSource source;
+
   Map<String, Object?> toJson() => {
     'purpose': purpose.code,
     'granted': granted,
     'policyVersion': policyVersion,
     'recordedAt': recordedAt.toUtc().toIso8601String(),
+    'source': source.name,
   };
 
   /// 解析失敗（格式不對、缺欄位）時回傳 null，視為沒有紀錄。
@@ -63,6 +80,9 @@ class ConsentRecord {
         granted: map['granted'] as bool,
         policyVersion: map['policyVersion'] as String,
         recordedAt: DateTime.parse(map['recordedAt'] as String),
+        source: map['source'] == ConsentSource.prompt.name
+            ? ConsentSource.prompt
+            : ConsentSource.settings,
       );
     } on Object {
       return null;
@@ -83,8 +103,16 @@ abstract class ConsentStore implements Listenable {
   /// 「同意」要重新取得（回到預設值）。
   bool isGranted(ConsentPurpose purpose);
 
-  /// 記錄同意或撤回，並立即通知監聽者。
-  void setGranted(ConsentPurpose purpose, bool granted);
+  /// 是否要（重新）顯示同意畫面：沒有紀錄、紀錄的政策版本過期，或使用者在
+  /// 「我的」頁撤回過。在同意畫面按「不同意」不算，不會重複詢問。
+  bool needsPrompt(ConsentPurpose purpose);
+
+  /// 記錄同意或撤回，並立即通知監聽者。[source] 為做決定的地方。
+  void setGranted(
+    ConsentPurpose purpose,
+    bool granted, {
+    ConsentSource source = ConsentSource.settings,
+  });
 }
 
 /// 只存在記憶體的實作（測試與沒有本機儲存時使用）。
@@ -115,12 +143,25 @@ class InMemoryConsentStore extends ChangeNotifier implements ConsentStore {
   }
 
   @override
-  void setGranted(ConsentPurpose purpose, bool granted) {
+  bool needsPrompt(ConsentPurpose purpose) {
+    final record = _records[purpose];
+    if (record == null) return true;
+    if (record.policyVersion != consentPolicyVersion) return true;
+    return !record.granted && record.source == ConsentSource.settings;
+  }
+
+  @override
+  void setGranted(
+    ConsentPurpose purpose,
+    bool granted, {
+    ConsentSource source = ConsentSource.settings,
+  }) {
     final record = ConsentRecord(
       purpose: purpose,
       granted: granted,
       policyVersion: consentPolicyVersion,
       recordedAt: _clock(),
+      source: source,
     );
     _records[purpose] = record;
     persist(record);

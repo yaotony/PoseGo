@@ -1,0 +1,4 @@
+# gitleaks 偽陽性：SharedPreferences 的 key 名稱（'posego.a11y.largeText'），不是密鑰。
+# 476d4a3 為 #37 原始 commit（仍在疊於 issue-37 的 PR 歷史中），d43be81 為其 squash 到 main 的 commit。
+476d4a394a30e340c3279138be63e6271ce6f8a4:mobile/lib/core/accessibility/accessibility_settings.dart:generic-api-key:68
+d43be8157db7d7f5f76b8b0f3079590c09ea5c47:mobile/lib/core/accessibility/accessibility_settings.dart:generic-api-key:68

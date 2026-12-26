@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/camera/camera_service.dart';
 import '../features/capture/camera_permission_screen.dart';
+import '../features/capture/capture_consent_screen.dart';
 import '../features/capture/capture_onboarding_screen.dart';
 import '../features/capture/capture_review_screen.dart';
 import '../features/capture/capture_session_screen.dart';
@@ -86,6 +87,13 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
         path: Routes.capturePermission,
         builder: (context, state) => CameraPermissionScreen(
           initiallyBlocked: state.uri.queryParameters['state'] == 'blocked',
+          poseId: state.uri.queryParameters[Routes.poseQuery],
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootKey,
+        path: Routes.captureConsent,
+        builder: (context, state) => CaptureConsentScreen(
           poseId: state.uri.queryParameters[Routes.poseQuery],
         ),
       ),
