@@ -23,10 +23,16 @@ import 'helpers/fakes.dart';
 import 'helpers/phone_viewport.dart';
 
 class _RecordingSpeaker implements VoiceSpeaker {
-  final spoken = <String>[];
+  final all = <String>[];
+
+  /// 口號問句（不含倒數數字）。
+  List<String> get spoken => all.where((t) => int.tryParse(t) == null).toList();
+
+  /// 倒數數字。
+  List<String> get ticks => all.where((t) => int.tryParse(t) != null).toList();
 
   @override
-  Future<void> speak(String text) async => spoken.add(text);
+  Future<void> speak(String text) async => all.add(text);
 }
 
 /// 2 人的測試姿勢（#101 的多人姿勢進 catalog 前，用注入的姿勢來源測）。
@@ -218,10 +224,13 @@ void main() {
 
       await tester.pump(const Duration(seconds: 2)); // 剩 3
       expect(speaker.spoken, isEmpty);
+      expect(speaker.ticks, ['3']);
       await tester.pump(const Duration(seconds: 1)); // 剩 2
       expect(speaker.spoken, ['西瓜甜不甜？']);
       await tester.pump(const Duration(seconds: 1)); // 剩 1
       expect(speaker.spoken, ['西瓜甜不甜？']);
+      // 問句念出後不再念數字，避免截斷問句。
+      expect(speaker.ticks, ['3']);
 
       await tester.pump(const Duration(seconds: 1)); // 剩 0，拍照
       await tester.pumpAndSettle();

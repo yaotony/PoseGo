@@ -136,6 +136,9 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
   GroupChant? _randomPick;
   bool _wasCounting = false;
   bool _chantSpoken = false;
+
+  /// 這次倒數已念到的秒數（避免同一秒重複念）。
+  int? _lastSpokenTick;
   final _random = math.Random();
   CaptureSessionRecorder? _recorder;
   Pose? _pose; // 最近一次畫出來的姿勢（dispose 時不能再讀 context）
@@ -276,10 +279,17 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
 
   /// 倒數開始時抽籤、剩 2 秒時念問句；離開倒數就重置。
   void _updateChantCountdown() {
+    _speakChantPrompt();
+    // 口號先判斷：問句念出的同一刻不再念數字。
+    _speakCountdownTick(_shutter.isCounting);
+  }
+
+  void _speakChantPrompt() {
     final counting = _shutter.isCounting;
     final pose = _pose;
     if (counting && !_wasCounting) {
       _chantSpoken = false;
+      _lastSpokenTick = null;
       if (_chantSettings.selectedId == null && _chants.isNotEmpty) {
         setState(() => _randomPick = _chants[_random.nextInt(_chants.length)]);
       }
@@ -294,6 +304,15 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
     if (chant == null) return;
     _chantSpoken = true;
     unawaited(_feedback.speak(chant.prompt));
+  }
+
+  /// 倒數最後 3 秒每秒念一次數字。口號問句已經念出（剩 2 秒）後不再念，避免截斷問句。
+  void _speakCountdownTick(bool counting) {
+    if (!counting || _chantSpoken) return;
+    final remaining = _shutter.remaining;
+    if (remaining < 1 || remaining > 3 || remaining == _lastSpokenTick) return;
+    _lastSpokenTick = remaining;
+    unawaited(_feedback.speak('$remaining'));
   }
 
   /// 載入這個姿勢的參考姿勢；沒有檔案或未審核時提示區不出修正提示。

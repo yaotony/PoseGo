@@ -133,6 +133,7 @@ class AppServices {
     MembershipGate? membership,
     StoreClient? store,
     MembershipPurchases? purchases,
+    VoiceSpeaker? voiceSpeaker,
   }) {
     const permission = PermissionHandlerCameraGateway();
     final camera = PluginCameraService(permission: permission);
@@ -159,6 +160,7 @@ class AppServices {
       membership: membership,
       store: store,
       purchases: purchases,
+      voiceSpeaker: voiceSpeaker,
     );
   }
 
