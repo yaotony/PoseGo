@@ -20,6 +20,8 @@ void main() {
 
   Future<void> pumpSession(WidgetTester tester) async {
     useZhTwPhone(tester);
+    // 關鍵點是真的檔案 I/O，先用 runAsync 載好（#113）。
+    await tester.runAsync(() => CaptureSessionScreen.landmarksStore.load());
     final gateway = FakeCameraPermissionGateway(
       currentStatus: CameraPermissionStatus.granted,
     );
