@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:posego/core/pose/mediapipe_pose_estimator.dart';
+import 'package:posego/core/pose/pose_detection_thresholds.dart';
 import 'package:posego/core/pose/pose_estimator.dart';
+import 'package:posego/core/pose/pose_landmarker_backend.dart';
 import 'package:posego/features/capture/live_pose_coach_controller.dart';
 
 import 'helpers/pose_fakes.dart';
@@ -156,5 +161,50 @@ void main() {
     controller.dispose();
     await tester.pump();
     expect(estimator.stopCalls, 1);
+  });
+
+  testWidgets('畫面沒有人時 MediaPipe 的誤判骨架不會成為最新骨架（#114）', (tester) async {
+    final source = FakeFrameSource();
+    final backend = FakePoseBackend();
+    final real = MediaPipePoseEstimator(
+      source: source,
+      platform: TargetPlatform.iOS,
+      createBackend: () => backend,
+    );
+    final controller = LivePoseCoachController(
+      estimator: real,
+      enabled: enabled,
+    )..setActive(true);
+    await tester.pump();
+    expect(controller.status, LiveCoachStatus.running);
+
+    var notified = 0;
+    controller.addListener(() => notified++);
+    void detect(List<List<RawPoseLandmark>> pose) {
+      source.push(fakeCameraFrame(width: 640, height: 640));
+      backend.emit(backend.detections.length - 1, pose);
+    }
+
+    for (var i = 0; i < 10; i++) {
+      detect([paperFalsePositiveRaw()]);
+      await tester.pump();
+      expect(controller.frame, isNull);
+    }
+    expect(notified, greaterThan(0), reason: '畫面仍照常送達（量測處理速度）');
+
+    for (var i = 0; i < kPersonRequiredConsecutiveFrames; i++) {
+      detect([standingPersonRaw()]);
+      await tester.pump();
+    }
+    expect(controller.frame, isNotNull);
+
+    detect([paperFalsePositiveRaw()]);
+    await tester.pump();
+    expect(controller.frame, isNull);
+
+    controller.setActive(false);
+    controller.dispose();
+    unawaited(real.dispose());
+    await tester.pump();
   });
 }

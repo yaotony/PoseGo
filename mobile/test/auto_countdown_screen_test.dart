@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,9 +16,13 @@ import 'package:posego/core/di/app_services.dart';
 import 'package:posego/core/membership/membership_gate.dart';
 import 'package:posego/core/pose/coach/pose_matcher.dart';
 import 'package:posego/core/pose/live_coach_settings.dart';
+import 'package:posego/core/pose/mediapipe_pose_estimator.dart';
+import 'package:posego/core/pose/pose_estimator.dart';
+import 'package:posego/core/pose/pose_landmarker_backend.dart';
 import 'package:posego/features/capture/capture_controls.dart';
 import 'package:posego/features/capture/capture_session_screen.dart';
 import 'package:posego/features/capture/coach_prompt_panel.dart';
+import 'package:posego/features/capture/live_pose_overlay.dart';
 import 'package:posego/shared/widgets/sticker_card.dart';
 
 import 'helpers/capture_settings.dart';
@@ -27,7 +33,13 @@ import 'helpers/pose_fakes.dart';
 
 final _t0 = DateTime.utc(2026, 12, 25, 12);
 
-BodyPoints _wallArms({double leftShoulder = 148}) => poseFromAngles(
+BodyPoints _wallArms({
+  double leftShoulder = 148,
+  double scale = 0.3,
+  math.Point<double> origin = const math.Point(0.5, 0.3),
+}) => poseFromAngles(
+  scale: scale,
+  origin: origin,
   leftShoulder: leftShoulder,
   rightShoulder: 148,
   leftElbow: 172,
@@ -53,6 +65,7 @@ void main() {
     WidgetTester tester, {
     String pose = 'wall-arms-up',
     bool liveCoachEnabled = true,
+    PoseEstimator? poseEstimator,
   }) async {
     router = createAppRouter(initialLocation: Routes.captureSessionFor(pose));
     useZhTwPhone(tester);
@@ -62,7 +75,7 @@ void main() {
         child: PoseGoApp(
           services: AppServices(
             camera: RecordingCameraService(photoPath: '/tmp/p.jpg'),
-            poseEstimator: estimator,
+            poseEstimator: poseEstimator ?? estimator,
             cameraPermission: FakeCameraPermissionGateway(
               currentStatus: CameraPermissionStatus.granted,
             ),
@@ -314,6 +327,65 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     expect(bigCountdown(), findsNothing);
     await leave(tester);
+  });
+
+  testWidgets('畫面沒有人時 MediaPipe 誤判出骨架：不畫骨架、不出提示、不自動倒數（#114）', (tester) async {
+    // 走正式的 MediaPipePoseEstimator（含「是不是人」的過濾），只換掉相機與模型。
+    // iOS 後鏡頭直拿、正方形畫面：模型座標就是預覽座標。
+    final source = FakeFrameSource();
+    final backend = FakePoseBackend();
+    final real = MediaPipePoseEstimator(
+      source: source,
+      platform: TargetPlatform.iOS,
+      createBackend: () => backend,
+      now: () => clock,
+    );
+    await pumpSession(tester, poseEstimator: real);
+    await enableAuto(tester);
+    expect(source.streaming, isTrue);
+
+    /// 約 0.4 秒內送 12 張畫面，模型每張都回傳 [raw]。
+    Future<void> holdRaw(List<RawPoseLandmark> raw) async {
+      for (var i = 0; i < 12; i++) {
+        source.push(fakeCameraFrame(width: 640, height: 640));
+        backend.emit(backend.detections.length - 1, [raw]);
+        clock = clock.add(const Duration(milliseconds: 33));
+      }
+      await tester.pump();
+    }
+
+    // 誤判的骨架剛好是「雙手上舉」的形狀（角度比對不看大小），沒過濾就會判定到位。
+    final paper = rawPoseFromPoints(
+      _wallArms(scale: 0.06, origin: const math.Point(0.85, 0.08)),
+      visibility: 0.6,
+      coreVisibility: 0.52,
+    );
+    for (var s = 0; s < 3; s++) {
+      await holdRaw(paper);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(LivePoseOverlayKeys.skeleton), findsNothing);
+      expect(find.byKey(CaptureSessionKeys.coachAchieved), findsNothing);
+      expect(find.byKey(CaptureSessionKeys.coachAdjust), findsNothing);
+      expect(bigCountdown(), findsNothing);
+    }
+
+    // 對照：真人站在鏡頭前做同一個姿勢，骨架、到位提示與自動倒數都正常。
+    final person = rawPoseFromPoints(
+      _wallArms(scale: 0.25, origin: const math.Point(0.5, 0.28)),
+    );
+    await holdRaw(person);
+    // estimator 的 frames 不是同步 stream，多 pump 一次讓骨架與提示重建。
+    await tester.pump();
+    expect(find.byKey(LivePoseOverlayKeys.skeleton), findsOneWidget);
+    expect(find.byKey(CaptureSessionKeys.coachAchieved), findsOneWidget);
+    for (var s = 0; s < 3; s++) {
+      await tester.pump(const Duration(milliseconds: 700));
+      await holdRaw(person);
+    }
+    expect(bigCountdown(), findsOneWidget);
+    await leave(tester);
+    unawaited(real.dispose());
+    await tester.pump();
   });
 
   testWidgets('即時教練被關閉：開關停用並說明原因', (tester) async {

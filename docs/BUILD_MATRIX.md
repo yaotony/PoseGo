@@ -207,6 +207,7 @@ Actions 皆以完整 commit SHA pin，下表為 SHA 後註解的版本：
 - Android 轉換：YUV→RGBA 在 Dart 主 isolate 執行，長邊超過 640 px 時以整數倍降取樣（`ResolutionPreset.veryHigh` 的 1920×1080 會取 1/3）。
 - 疊圖以 image stream 的長寬比做 cover 對齊；預覽與 image stream 長寬比不同的 Android 裝置，骨架可能略有偏移。
 - 只取第一個人，只用 2D 座標。前鏡頭在 Android 預覽是鏡像，座標跟著鏡像。
+- 「是不是人」的過濾（#114）：模型回傳的骨架要雙肩、雙髖信心值 ≥ 0.6、骨架外框長邊 ≥ 畫面 1/4、連續 3 個畫面都通過才當成偵測到人，否則當成沒有人（不畫骨架、不出提示、不自動倒數）。門檻集中在 `mobile/lib/core/pose/pose_detection_thresholds.dart`，理由與待實機確認事項見 [AI_SPIKE_REPORT.md](AI_SPIKE_REPORT.md) §4.5。
 - 一個相機同時提供預覽、拍照與 image stream；個別 Android 裝置能否同時綁定三種用途未實測。
 
 ### 實測結果（2026-12-25，本機，`mobile/`，模型已用 `tool/fetch_pose_model.sh` 準備）
