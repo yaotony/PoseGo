@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'camera_frame_source.dart';
 import 'camera_frames.dart';
+import 'person_presence_filter.dart';
 import 'pose_estimator.dart';
 import 'pose_frame_geometry.dart';
 import 'pose_landmarker_backend.dart';
@@ -22,6 +23,9 @@ class _Pending {
 /// - [frames] 對每個處理完的畫面發出一個 [PoseFrame]：偵測到人時有 33 個關鍵點
 ///   （index 依 `BlazePose` 拓撲，座標已轉正、與預覽同向且含鏡像，正規化到 0–1），
 ///   沒偵測到人時 `landmarks` 是空的，讓畫面能即時清掉骨架並估算處理速度。
+/// - 模型回傳的關鍵點要先通過 [PersonPresenceFilter]（核心點信心值、骨架外框大小、
+///   連續畫面，門檻見 `pose_detection_thresholds.dart`）才算偵測到人；不通過時同樣
+///   發出空的 `landmarks`，避免畫面沒有人時的誤判骨架觸發提示或自動倒數（#114）。
 /// - [start] 在模型載入失敗或裝置不支援時丟出例外；執行中出錯會從 [frames]
 ///   發出 error 並自動停止。兩種情況呼叫端都只要停掉即時教練，拍照不受影響。
 /// - 畫面只在記憶體中轉換後交給裝置上的模型，不存檔、不上傳。
@@ -32,15 +36,20 @@ class MediaPipePoseEstimator implements PoseEstimator, PoseFrameGeometry {
     PoseLandmarkerBackend Function()? createBackend,
     DateTime Function()? now,
     double confidenceThreshold = 0.5,
+    PersonPresenceTuning presence = defaultPresence,
   }) : platform = platform ?? defaultTargetPlatform,
        _createBackend = createBackend ?? MediaPipeLandmarkerBackend.new,
-       _now = now ?? DateTime.now {
+       _now = now ?? DateTime.now,
+       _presence = PersonPresenceFilter(presence) {
     this.confidenceThreshold = confidenceThreshold;
     _clock.start();
   }
 
   /// 最多保留多少個還沒回來的畫面資訊；超過就丟掉最舊的。
   static const maxPendingFrames = 64;
+
+  /// 預設的「是不是人」門檻（`pose_detection_thresholds.dart` 的具名常數）。
+  static const defaultPresence = PersonPresenceTuning();
 
   final CameraFrameSource source;
 
@@ -53,6 +62,7 @@ class MediaPipePoseEstimator implements PoseEstimator, PoseFrameGeometry {
   final StreamController<PoseFrame> _frames =
       StreamController<PoseFrame>.broadcast();
   final Map<int, _Pending> _pending = {};
+  final PersonPresenceFilter _presence;
 
   PoseLandmarkerBackend? _backend;
   StreamSubscription<RawPoseResult>? _results;
@@ -109,6 +119,7 @@ class MediaPipePoseEstimator implements PoseEstimator, PoseFrameGeometry {
       _results = backend.results.listen(_onResult, onError: _onError);
     }
     _running = true;
+    _presence.reset();
     try {
       await source.startFrameStream(_onFrame, onError: _onError);
     } catch (_) {
@@ -131,6 +142,7 @@ class MediaPipePoseEstimator implements PoseEstimator, PoseFrameGeometry {
     if (!_running) return;
     _running = false;
     _pending.clear();
+    _presence.reset();
     await source.stopFrameStream();
   }
 
@@ -195,13 +207,15 @@ class MediaPipePoseEstimator implements PoseEstimator, PoseFrameGeometry {
     final pose = result.poses.isEmpty
         ? const <RawPoseLandmark>[]
         : result.poses.first;
+    final landmarks = [
+      for (var i = 0; i < pose.length; i++) _toLandmark(i, pose[i], pending),
+    ];
     _frames.add(
       PoseFrame(
         timestamp: _now(),
-        landmarks: List.unmodifiable([
-          for (var i = 0; i < pose.length; i++)
-            _toLandmark(i, pose[i], pending),
-        ]),
+        landmarks: _presence.accept(landmarks)
+            ? List.unmodifiable(landmarks)
+            : const <PoseLandmark>[],
       ),
     );
   }

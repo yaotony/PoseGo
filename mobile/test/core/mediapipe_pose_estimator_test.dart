@@ -5,6 +5,8 @@ import 'package:flutter/services.dart' show DeviceOrientation;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:posego/core/pose/blazepose_topology.dart';
 import 'package:posego/core/pose/mediapipe_pose_estimator.dart';
+import 'package:posego/core/pose/person_presence_filter.dart';
+import 'package:posego/core/pose/pose_detection_thresholds.dart';
 import 'package:posego/core/pose/pose_estimator.dart';
 import 'package:posego/core/pose/pose_landmarker_backend.dart';
 
@@ -15,11 +17,15 @@ void main() {
   late List<FakePoseBackend> backends;
   Object? nextOpenError;
 
+  // 座標轉換等測試用 uniformPose（33 點疊在一起），關掉「是不是人」的過濾；
+  // 過濾本身另見下方 group 與 person_presence_filter_test。
   MediaPipePoseEstimator build({
     TargetPlatform platform = TargetPlatform.android,
+    PersonPresenceTuning presence = PersonPresenceTuning.off,
   }) => MediaPipePoseEstimator(
     source: source,
     platform: platform,
+    presence: presence,
     createBackend: () {
       final backend = FakePoseBackend(openError: nextOpenError);
       nextOpenError = null;
@@ -258,5 +264,105 @@ void main() {
     expect(backends.single.detections.single.rotation, 0);
     expect(estimator.frameAspectRatio, closeTo(640 / 480, 1e-9));
     await estimator.dispose();
+  });
+
+  group('畫面沒有人時不當成有人（#114）', () {
+    late MediaPipePoseEstimator estimator;
+    late List<PoseFrame> frames;
+
+    setUp(() async {
+      // iOS 後鏡頭直拿、正方形畫面：模型座標與預覽座標相同，方便對照。
+      estimator = build(
+        platform: TargetPlatform.iOS,
+        presence: const PersonPresenceTuning(),
+      );
+      frames = [];
+      estimator.frames.listen(frames.add);
+      await estimator.start();
+    });
+
+    tearDown(() => estimator.dispose());
+
+    /// 送一張畫面並讓模型對它回傳 [pose]。
+    Future<void> detect(List<RawPoseLandmark>? pose) async {
+      source.push(fakeCameraFrame(width: 640, height: 640));
+      final backend = backends.single;
+      backend.emit(backend.detections.length - 1, [?pose]);
+      await pumpEventQueue();
+    }
+
+    test('預設使用具名常數的門檻', () {
+      expect(
+        MediaPipePoseEstimator.defaultPresence,
+        const PersonPresenceTuning(),
+      );
+      expect(
+        MediaPipePoseEstimator.defaultPresence.requiredConsecutiveFrames,
+        kPersonRequiredConsecutiveFrames,
+      );
+    });
+
+    test('實機 #114 的誤判骨架：每個畫面都發出空的 PoseFrame', () async {
+      for (var i = 0; i < 10; i++) {
+        await detect(paperFalsePositiveRaw());
+      }
+      // 畫面照常發出（處理速度量測不受影響），只是沒有關鍵點。
+      expect(frames, hasLength(10));
+      expect(frames.every((f) => f.landmarks.isEmpty), isTrue);
+    });
+
+    test('正常的人連續數個畫面通過後才發出關鍵點', () async {
+      for (var i = 0; i < kPersonRequiredConsecutiveFrames + 2; i++) {
+        await detect(standingPersonRaw());
+      }
+      expect(frames.map((f) => f.landmarks.length), [
+        for (var i = 1; i < kPersonRequiredConsecutiveFrames; i++) 0,
+        BlazePose.landmarkCount,
+        BlazePose.landmarkCount,
+        BlazePose.landmarkCount,
+      ]);
+    });
+
+    test('核心點信心不足或外框太小的畫面清掉骨架並重新累積', () async {
+      for (var i = 0; i < kPersonRequiredConsecutiveFrames; i++) {
+        await detect(standingPersonRaw());
+      }
+      expect(frames.last.landmarks, isNotEmpty);
+
+      await detect(standingPersonRaw(coreVisibility: 0.4));
+      expect(frames.last.landmarks, isEmpty);
+      await detect(standingPersonRaw());
+      expect(frames.last.landmarks, isEmpty, reason: '要重新累積');
+
+      for (var i = 1; i < kPersonRequiredConsecutiveFrames; i++) {
+        await detect(standingPersonRaw());
+      }
+      expect(frames.last.landmarks, isNotEmpty);
+
+      await detect(standingPersonRaw(scale: 0.2, center: (x: 0.85, y: 0.15)));
+      expect(frames.last.landmarks, isEmpty);
+    });
+
+    test('沒偵測到人的畫面中斷累積', () async {
+      await detect(standingPersonRaw());
+      await detect(null);
+      for (var i = 1; i < kPersonRequiredConsecutiveFrames; i++) {
+        await detect(standingPersonRaw());
+      }
+      expect(frames.last.landmarks, isEmpty);
+      await detect(standingPersonRaw());
+      expect(frames.last.landmarks, isNotEmpty);
+    });
+
+    test('stop 後重新 start 要重新累積', () async {
+      for (var i = 0; i < kPersonRequiredConsecutiveFrames; i++) {
+        await detect(standingPersonRaw());
+      }
+      expect(frames.last.landmarks, isNotEmpty);
+      await estimator.stop();
+      await estimator.start();
+      await detect(standingPersonRaw());
+      expect(frames.last.landmarks, isEmpty);
+    });
   });
 }

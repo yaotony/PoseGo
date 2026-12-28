@@ -7,6 +7,7 @@ import 'package:camera_platform_interface/camera_platform_interface.dart'
 import 'package:flutter/services.dart' show DeviceOrientation;
 import 'package:posego/core/pose/blazepose_topology.dart';
 import 'package:posego/core/pose/camera_frame_source.dart';
+import 'package:posego/core/pose/coach/pose_matcher.dart' show BodyPoint;
 import 'package:posego/core/pose/pose_estimator.dart';
 import 'package:posego/core/pose/pose_landmarker_backend.dart';
 
@@ -147,6 +148,121 @@ PoseFrame standingPoseFrame() => PoseFrame(
       ),
   ],
 );
+
+/// 面向鏡頭站立的人形（33 個關鍵點，送進模型的畫面座標）。
+///
+/// 預設人形高度約佔畫面 0.78；[scale] 以 [center] 為中心縮放，[visibility] 是所有點的
+/// 信心值，[coreVisibility] 只改雙肩、雙髖，[overrides] 指定個別點的信心值。
+/// 被拍的人面向鏡頭時，他的左側在畫面右側（x 較大）。
+List<RawPoseLandmark> standingPersonRaw({
+  double scale = 1,
+  ({double x, double y}) center = (x: 0.5, y: 0.53),
+  double visibility = 0.95,
+  double? coreVisibility,
+  Map<int, double> overrides = const {},
+}) {
+  const layout = <int, (double, double)>{
+    BlazePose.nose: (0.50, 0.15),
+    BlazePose.leftEyeInner: (0.51, 0.14),
+    BlazePose.leftEye: (0.52, 0.14),
+    BlazePose.leftEyeOuter: (0.53, 0.14),
+    BlazePose.rightEyeInner: (0.49, 0.14),
+    BlazePose.rightEye: (0.48, 0.14),
+    BlazePose.rightEyeOuter: (0.47, 0.14),
+    BlazePose.leftEar: (0.54, 0.15),
+    BlazePose.rightEar: (0.46, 0.15),
+    BlazePose.mouthLeft: (0.52, 0.18),
+    BlazePose.mouthRight: (0.48, 0.18),
+    BlazePose.leftShoulder: (0.60, 0.30),
+    BlazePose.rightShoulder: (0.40, 0.30),
+    BlazePose.leftElbow: (0.65, 0.45),
+    BlazePose.rightElbow: (0.35, 0.45),
+    BlazePose.leftWrist: (0.67, 0.58),
+    BlazePose.rightWrist: (0.33, 0.58),
+    BlazePose.leftPinky: (0.68, 0.61),
+    BlazePose.rightPinky: (0.32, 0.61),
+    BlazePose.leftIndex: (0.67, 0.62),
+    BlazePose.rightIndex: (0.33, 0.62),
+    BlazePose.leftThumb: (0.66, 0.60),
+    BlazePose.rightThumb: (0.34, 0.60),
+    BlazePose.leftHip: (0.56, 0.58),
+    BlazePose.rightHip: (0.44, 0.58),
+    BlazePose.leftKnee: (0.56, 0.75),
+    BlazePose.rightKnee: (0.44, 0.75),
+    BlazePose.leftAnkle: (0.56, 0.90),
+    BlazePose.rightAnkle: (0.44, 0.90),
+    BlazePose.leftHeel: (0.55, 0.92),
+    BlazePose.rightHeel: (0.45, 0.92),
+    BlazePose.leftFootIndex: (0.58, 0.92),
+    BlazePose.rightFootIndex: (0.42, 0.92),
+  };
+  const core = {
+    BlazePose.leftShoulder,
+    BlazePose.rightShoulder,
+    BlazePose.leftHip,
+    BlazePose.rightHip,
+  };
+  return [
+    for (var i = 0; i < BlazePose.landmarkCount; i++)
+      RawPoseLandmark(
+        x: center.x + (layout[i]!.$1 - 0.5) * scale,
+        y: center.y + (layout[i]!.$2 - 0.53) * scale,
+        visibility:
+            overrides[i] ??
+            (core.contains(i) ? coreVisibility ?? visibility : visibility),
+      ),
+  ];
+}
+
+/// 實機 #114 的誤判：畫面沒有人，模型仍在右上角回傳一副小骨架，
+/// 而且軀幹的信心值只勉強過模型自己的門檻（0.5）。
+List<RawPoseLandmark> paperFalsePositiveRaw() => standingPersonRaw(
+  scale: 0.22,
+  center: (x: 0.85, y: 0.15),
+  visibility: 0.6,
+  coreVisibility: 0.52,
+);
+
+/// 依 [BodyPoints]（12 個主要關節）組出模型輸出：其餘 21 點信心值為 0
+/// （不畫、不算進外框）。[coreVisibility] 只改雙肩、雙髖。
+List<RawPoseLandmark> rawPoseFromPoints(
+  Map<int, BodyPoint> points, {
+  double visibility = 0.95,
+  double? coreVisibility,
+}) {
+  const core = {
+    BlazePose.leftShoulder,
+    BlazePose.rightShoulder,
+    BlazePose.leftHip,
+    BlazePose.rightHip,
+  };
+  final anchor = points[BlazePose.leftShoulder]!;
+  return [
+    for (var i = 0; i < BlazePose.landmarkCount; i++)
+      if (points[i] case final BodyPoint p)
+        RawPoseLandmark(
+          x: p.x,
+          y: p.y,
+          visibility: core.contains(i)
+              ? coreVisibility ?? visibility
+              : visibility,
+        )
+      else
+        RawPoseLandmark(x: anchor.x, y: anchor.y, visibility: 0),
+  ];
+}
+
+/// 把模型輸出原樣轉成 [PoseLandmark]（送進模型的畫面已是正向、不鏡像時，
+/// 例如 iOS 後鏡頭直拿，座標不變），給過濾器的單元測試用。
+List<PoseLandmark> asPoseLandmarks(List<RawPoseLandmark> raw) => [
+  for (var i = 0; i < raw.length; i++)
+    PoseLandmark(
+      index: i,
+      x: raw[i].x,
+      y: raw[i].y,
+      confidence: raw[i].visibility ?? 0,
+    ),
+];
 
 /// [start] 丟出例外的 estimator，模擬模型載入失敗。
 class FailingPoseEstimator extends StubPoseEstimator {

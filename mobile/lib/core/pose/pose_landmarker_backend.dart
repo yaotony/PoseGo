@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mediapipe_vision/mediapipe_vision.dart' as mp;
 
 import 'camera_frames.dart';
+import 'pose_detection_thresholds.dart';
 
 /// 模型輸出的一個關鍵點，座標以「送進模型的畫面」為基準（0–1，未旋轉）。
 @immutable
@@ -82,6 +83,10 @@ class MediaPipeLandmarkerBackend implements PoseLandmarkerBackend {
         runningMode: mp.RunningMode.liveStream,
         delegate: mp.Delegate.cpu,
         numPoses: 1,
+        // 門檻集中在 pose_detection_thresholds.dart（目前等於官方預設 0.5）。
+        minPoseDetectionConfidence: kPoseMinDetectionConfidence,
+        minPosePresenceConfidence: kPoseMinPresenceConfidence,
+        minTrackingConfidence: kPoseMinTrackingConfidence,
       ),
     );
     _task = task;

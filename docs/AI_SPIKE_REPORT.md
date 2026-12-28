@@ -148,6 +148,7 @@ agent 沒有實機，以下全部未測。
 - CPU／GPU 使用率的系統層數據（Xcode Instruments、Android Studio Profiler）；app 內只記錄本程序 CPU 時間。
 - 前鏡頭、橫拿手機、多人同框、穿寬鬆衣物、背景雜亂、逆光。
 - 正式 app 的相機管線（`mobile/` 的 CameraService）與 spike 不同，整合後要重新量測。
+- 畫面沒有人時的誤判率，以及 #114 新增的「是不是人」過濾會不會誤擋真人（門檻見 §4.5）。
 
 ---
 
@@ -283,6 +284,37 @@ agent 沒有實機，以下全部未測。
 
 門檻數字（15 FPS、500 ms、90%、0.7）是依一般即時互動經驗訂的起點，**沒有實測依據**；
 實測後依資料調整，並記錄調整理由。
+
+### 4.5 「是不是人」的過濾（#114，待實機驗證）
+
+實機（iPhone 17 Pro）對著桌上紙張、畫面沒有人時，Pose Landmarker 仍在右上角回傳一副骨架；原本只要模型回傳
+一組點，即時教練就當成有人。現在 `MediaPipePoseEstimator` 在發出 `PoseFrame` 前先經 `PersonPresenceFilter`
+（`mobile/lib/core/pose/person_presence_filter.dart`）判斷，不通過就發出空的 `landmarks`：骨架清掉、
+不出修正提示、不觸發自動倒數；處理速度量測不受影響（空畫面照常發出）。
+
+門檻全部集中在 `mobile/lib/core/pose/pose_detection_thresholds.dart`，數字是起點，**沒有實測依據**：
+
+| 常數 | 值 | 條件 | 理由 |
+|---|---|---|---|
+| `kPersonCoreMinConfidence` | 0.6 | 雙肩、雙髖四點的信心值（visibility，沒有時用 presence）都要達到 | 比單點繪製門檻與模型 presence 門檻（都是 0.5）高一級，勉強過模型門檻的誤判骨架過不了 |
+| `kPersonBoxLandmarkMinConfidence` | 0.5 | 計算外框時只算信心值達到的點 | 與畫面上會畫出來的點一致 |
+| `kPersonMinBoxExtent` | 0.25 | 骨架外框的長邊（以畫面寬高為 1）至少佔畫面 1/4 | 腳架拍攝時人通常佔畫面高度一半以上；太小時角度也不準，實機誤判是角落的小骨架 |
+| `kPersonRequiredConsecutiveFrames` | 3 | 連續 3 個畫面都通過才顯示；任一畫面不通過立刻清掉並重新累積 | 15–30 FPS 下約 0.1–0.2 秒延遲，擋掉單一畫面閃一下 |
+
+MediaPipe 原生選項：`mediapipe_vision` 0.7.0 的 `PoseLandmarkerOptions` 支援 `minPoseDetectionConfidence`、
+`minPosePresenceConfidence`、`minTrackingConfidence`，並經 FFI 傳到原生 C API（查 pub cache 原始碼
+`lib/src/io/native_pose_landmarker.dart`）；官方文件三者預設都是 0.5（Pose Landmarker 頁面 Configuration
+options，查閱日期 2026-12-28）。本次**維持 0.5**，只改成明確傳入具名常數（`kPoseMinDetectionConfidence` 等）：
+模型端門檻會一併影響真人在低光、遠距離的追蹤，沒有實測前先只加可單元測試的 Dart 端過濾。
+
+待 owner 實機確認：
+
+1. 對著紙張、牆面、雜亂桌面等沒有人的畫面，骨架是否不再出現。
+2. 真人正面全身、半身、坐姿、站遠（約 3 m）時，骨架是否照常出現、出現前的延遲是否察覺得到。
+3. 側身姿勢：遠側的肩或髖被擋住時信心值可能低於 0.6，會被當成沒有人；若常發生，考慮降低
+   `kPersonCoreMinConfidence` 或改成「每側至少一點」。
+4. 只拍上半身（髖不在畫面內）時會被當成沒有人；這是 #114 要求「雙肩、雙髖都要達標」的結果，若要支援半身構圖需另開 issue。
+5. 若 Dart 端過濾後仍有誤判，再調高 `kPoseMinDetectionConfidence`／`kPoseMinPresenceConfidence`（例如 0.6）並比較真人偵測率。
 
 ### 4.4 需要 owner 決定的事
 
