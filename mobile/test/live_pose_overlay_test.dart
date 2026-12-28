@@ -29,6 +29,8 @@ void main() {
     bool liveCoachEnabled = true,
   }) async {
     useZhTwPhone(tester);
+    // 關鍵點是真的檔案 I/O，先用 runAsync 載好（#113）。
+    await tester.runAsync(() => CaptureSessionScreen.landmarksStore.load());
     final camera = RecordingCameraService(photoPath: '/tmp/p.jpg');
     await tester.pumpWidget(
       PoseGoApp(

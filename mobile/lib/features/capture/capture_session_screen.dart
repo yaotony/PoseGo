@@ -31,12 +31,14 @@ import '../../core/sync/capture_session_recorder.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/poses/pose.dart';
 import '../../shared/poses/pose_copy.dart';
+import '../../shared/poses/pose_landmarks.dart';
 import '../../shared/poses/pose_source.dart';
 import '../../shared/widgets/sticker_card.dart';
 import 'auto_countdown_controller.dart';
 import 'capture_controls.dart';
 import 'capture_focus_layer.dart';
 import 'capture_overlays.dart';
+import 'pose_target.dart';
 import 'chant_widgets.dart';
 import 'coach_prompt_controller.dart';
 import 'coach_prompt_panel.dart';
@@ -88,6 +90,9 @@ class CaptureSessionScreen extends StatefulWidget {
 
   /// 要對齊的姿勢；未提供時用預設示範姿勢。
   final String? poseId;
+
+  /// 示範照關鍵點（#113），姿勢目標由它產生。測試可換成讀不到資產的 store。
+  static PoseLandmarksStore landmarksStore = PoseLandmarksStore();
 
   /// 計時器可選的秒數（產品規格：3／5／10 秒）。
   static const timerOptions = ShutterController.secondsOptions;
@@ -694,25 +699,40 @@ class _CaptureSessionScreenState extends State<CaptureSessionScreen>
                     ),
                   ),
                 ),
-                Positioned(
-                  top: size.height * 0.3,
-                  left: (size.width - skeletonWidth) / 2,
-                  width: skeletonWidth,
-                  child: IgnorePointer(
-                    child: AspectRatio(
-                      aspectRatio:
-                          PoseSkeletonPainter.designSize.width /
-                          PoseSkeletonPainter.designSize.height,
-                      child: CustomPaint(
-                        key: CaptureSessionKeys.skeleton,
-                        painter: PoseSkeletonPainter(
-                          color: p.stickerEdge.withValues(alpha: 0.85),
-                          shadowColor: p.ink.withValues(alpha: 0.35),
+                if (poseHasTarget(pose))
+                  Positioned(
+                    top: size.height * 0.3,
+                    left: (size.width - skeletonWidth) / 2,
+                    width: skeletonWidth,
+                    child: IgnorePointer(
+                      child: AspectRatio(
+                        aspectRatio:
+                            PoseSkeletonPainter.designSize.width /
+                            PoseSkeletonPainter.designSize.height,
+                        child: FutureBuilder<PoseLandmarks?>(
+                          future: CaptureSessionScreen.landmarksStore.of(
+                            pose.slug,
+                          ),
+                          initialData: CaptureSessionScreen.landmarksStore
+                              .cachedOf(pose.slug),
+                          builder: (context, snapshot) {
+                            final landmarks = snapshot.data;
+                            if (landmarks == null) {
+                              return const SizedBox.shrink();
+                            }
+                            return CustomPaint(
+                              key: CaptureSessionKeys.skeleton,
+                              painter: PoseTargetPainter(
+                                landmarks: landmarks,
+                                color: p.stickerEdge.withValues(alpha: 0.85),
+                                shadowColor: p.ink.withValues(alpha: 0.35),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ),
                   ),
-                ),
                 LivePoseOverlay(
                   cameraReady: _phase == _CameraPhase.ready,
                   coach: _coach,
