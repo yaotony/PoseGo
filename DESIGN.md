@@ -269,6 +269,9 @@ components:
 ### Buttons（一般按鈕）
 `FilledButton` 墨色底白字、高 56px、16px 圓角；`OutlinedButton` 白底墨色字、無框線。圓形 `IconButton` 白底墨色、最小 48px。
 
+### App Icon（手指取景框＋彩色 PG）
+owner 2026-12-28 選定（#111）。兩個白色粗 L 角代表比框手勢；中間是葡萄紫 P 與黃色 G 兩張字母貼紙（白色模切邊＋墨線＋向下柔影），P 左歪 6°、G 右歪 6°，G 的內圈放紅色愛心，再點綴黃、白星星。底色是 icon 專用的粉色漸層（#FF6FB8 → #FF5A7A），這是本系統唯一的粉色，也是「不用天空藍地面」的唯一例外：桌面上要在年輕使用者的圖示堆裡一眼跳出來。App 內畫面不使用這個粉色。黃色在 icon 裡是品牌字母色，不受 The Yellow Is Now Rule 約束。唯一來源是 `design/app-icon/posego_icon.py`，重跑即重產 iOS AppIcon 與 Android legacy／adaptive icon；adaptive 前景縮到 70%，圓形遮罩下不切到取景框。
+
 ## Do's and Don'ts
 
 ### Do:
